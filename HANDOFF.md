@@ -134,3 +134,13 @@ Format:
   - The "busy" page tells the user the project's tests are running.
   - `tests/cli/test_launcher.py`: two layout tests now read the text inside the frame (same checks, new frame).
 - Needs: frontend: review when back.
+
+## 2026-11-29 00:50: backend (Claude Code), merge of the AI/ML integration
+- Done (branch `ui/workspace-look`): merged `origin/main` (AI/ML Perun integration) and ran the whole suite on Linux, as the AI/ML entry asked. On its own, `origin/main` failed 22 tests; after these fixes all 211 pass.
+- What was wrong and what I fixed:
+  - The fixture JSON files had been edited by hand from an outdated copy: they said schema "1" and had lost `project_dir`, and their stored hashes no longer matched their contents. I regenerated them with `fixtures/build_fixtures.py` (which already uses the new model name). Please always regenerate fixtures with that script instead of editing the JSON.
+  - My API tests replaced the old stand-ins in `api.py`. Now that the real AI/ML functions exist, the tests replace those instead (`greenline.mutator.operators.generate`, `greenline.llm.explain.explain_findings`). The missing-key test now also points `GREENLINE_ENV_FILE` at an empty file, so a developer's own key in greenline's `.env` can't make it pass by accident.
+  - Frontend test "unavailable checks are never shown as clean": it used `duplication` as the example of a missing check, which exists now. The test now simulates a missing AI/ML part instead; the rule it protects is unchanged.
+  - Snapshot pictures regenerated: only the AI model name in the explanation header changed.
+  - `.env` is now in `.gitignore` (it holds `PERUN_API_KEY`).
+- Needs: aiml: regenerate fixtures with the script next time. frontend: review the changed test when back.
