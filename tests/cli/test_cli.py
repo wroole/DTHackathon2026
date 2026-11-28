@@ -189,7 +189,11 @@ def test_interactive_disabled_when_piped() -> None:
 
 
 def test_llm_variance_and_bench_commands(tmp_path: Path) -> None:
-    res_var = runner.invoke(app, ["llm-variance", "patch-b", "--repo", str(tmp_path), "--runs", "5", "--no-color"])
+    from greenline.models import VarianceReport  # the real api now validates --repo, so fake it here
+    fake = VarianceReport(runs=5, model="m", verdicts={"approve": 3, "reject": 2}, our_hashes=["h"] * 5)
+    with patch("greenline.cli.api_llm_variance", return_value=fake):
+        res_var = runner.invoke(app, ["llm-variance", "patch-b", "--repo", str(tmp_path), "--runs", "5",
+                                      "--no-color"])
     assert res_var.exit_code == 0
     assert "LLM Reviewer Variance" in res_var.output
 

@@ -1,60 +1,227 @@
 """The single entry point the frontend calls (AGENTS.md "one call in, full data out").
 
-Stub stage: analyze() returns the mock report, filtered to the requested checks, so the frontend
-can build the whole CLI against it. Real steps replace this one by one (BACKEND_AGENT_GUIDE §2.1).
+analyze() validates the request, builds worktrees (+ coverage only when a check needs it), runs ONLY the
+requested checks, scores our own findings, merges imported SARIF (not scored), explains if asked, and
+returns the complete, sorted, hashed Report. AI/ML pieces that don't exist yet fall back to stubs, and
+`meta.stubbed` says which.
 """
-from collections.abc import Callable
+import hashlib
+import os
+import time
+from collections.abc import Callable, Generator
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Any
 
-from greenline import report as report_mod
+import typer
+
+from greenline import git
+from greenline.coverage_map import build_coverage_map
+from greenline.detectors import get_detector, load_optional, stub
 from greenline.errors import GreenlineError
+from greenline.importers.sarif import import_sarif
 from greenline.models import (
     ALL_CHECKS,
     AnalysisRequest,
+    CheckName,
     Context,
+    Finding,
+    MutantResult,
+    MutantSpec,
+    PatchCtx,
     Report,
+    Score,
     VarianceReport,
 )
+from greenline.mutator import engine
+from greenline.report import build_report, placeholder_score
 
 __all__ = ["GreenlineError", "analyze", "bench", "build_context", "llm_variance"]
 
 ProgressFn = Callable[[str, int, int], None]
-# shortcut: reads the repo's fixtures/ dir, so it only works from a source checkout; gone once analyze is real
-_FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
+MAX_MUTANTS_RANGE = (1, 1000)
+COVERAGE_TIMEOUT_S = 600.0
+_COVERAGE_CHECKS = {"mutation", "no_coverage", "crap"}
 
 
-def _mock(request: AnalysisRequest) -> Report:
-    name = "mock_report.json" if request.explain else "mock_report_noexplain.json"
-    mock = Report.model_validate_json((_FIXTURES / name).read_text(encoding="utf-8"))
-    checks = list(request.checks or ALL_CHECKS)
-    findings = [f for f in mock.findings if f.check in checks or f.check == "external"]
-    scores = {p: s.model_copy(update={"parts": [x for x in s.parts if x.check in checks]})
-              for p, s in mock.scores.items()}
-    out = mock.model_copy(update={
-        "request": request, "checks_run": [c for c in mock.checks_run if c in checks],
-        "findings": findings, "scores": scores, "meta": {**mock.meta, "stub": True},
-    })
-    return report_mod.finalize(out)
+def _no_progress(stage: str, done: int, total: int) -> None:
+    pass
 
 
-def analyze(request: AnalysisRequest, on_progress: ProgressFn | None = None) -> Report:
-    """Returns the complete Report. Raises GreenlineError on bad input."""
+def _stub_generate(ctx: Context, seed: int) -> list[MutantSpec]:
+    return []
+
+
+def _placeholder_score(findings: list[Finding], results: list[MutantResult],
+                       checks: list[CheckName]) -> Score:
+    return placeholder_score(findings, checks)
+
+
+def _missing_explain(findings: list[Finding], ctx: Context) -> list[Finding]:
+    raise GreenlineError("explain_failed", {"reason": "explain is not available yet"})
+
+
+# ---------- validation ----------
+def _resolve_checks(request: AnalysisRequest) -> list[CheckName]:
+    """Canonical order and no duplicates, so the same selection always hashes the same."""
+    return [c for c in ALL_CHECKS if request.checks is None or c in request.checks]
+
+
+def _validate(request: AnalysisRequest) -> Path:
     if len(request.refs) not in (1, 2):
         raise GreenlineError("bad_request", {"field": "refs", "count": len(request.refs)})
-    if on_progress:
-        on_progress("checks", 1, 1)
-    return _mock(request)
+    lo, hi = MAX_MUTANTS_RANGE
+    if not lo <= request.max_mutants <= hi:
+        raise GreenlineError("bad_max_mutants", {"value": request.max_mutants})
+    if request.explain and not request.offline and not os.environ.get("ANTHROPIC_API_KEY"):
+        raise GreenlineError("no_api_key", {})  # fail before any slow work
+    if not request.repo.is_dir():
+        raise GreenlineError("not_git", {"repo": request.repo.name})
+    return git.repo_root(request.repo)
 
 
-def build_context(request: AnalysisRequest) -> Context:
-    raise NotImplementedError("step 2: git worktrees + coverage map")
+def _cache_dir(request: AnalysisRequest, root: Path) -> Path:
+    if request.cache_dir is not None:
+        path = request.cache_dir.resolve()
+    else:
+        key = git.remote_url(root) or str(root)
+        repo_id = hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
+        path = Path(typer.get_app_dir("greenline")) / repo_id
+    if path.is_relative_to(root.resolve()):  # the tool never writes into the analyzed repo
+        raise GreenlineError("bad_request", {"field": "cache_dir", "reason": "inside the repo"})
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+# ---------- context ----------
+@contextmanager
+def build_context(request: AnalysisRequest,
+                  on_progress: ProgressFn | None = None) -> Generator[Context]:
+    """Worktrees for every patch (removed on exit, also on Ctrl+C) + coverage if a check needs it."""
+    progress = on_progress or _no_progress
+    root = _validate(request)
+    checks = _resolve_checks(request)
+    base_sha = git.resolve_ref(root, request.base)
+    names = ["head"] if len(request.refs) == 1 else ["A", "B"]
+    shas = [git.resolve_ref(root, ref) for ref in request.refs]
+    cache_dir = _cache_dir(request, root)
+    with ExitStack() as stack:
+        patches = []
+        for i, (name, sha) in enumerate(zip(names, shas, strict=True), start=1):
+            wt = stack.enter_context(git.worktree(root, sha))
+            patches.append(PatchCtx(name=name, ref=sha, worktree=wt,
+                                    changed=git.changed_lines(root, base_sha, sha)))
+            progress("worktree", i, len(names))
+        coverage: dict[str, dict[str, dict[int, list[str]]]] = {p.name: {} for p in patches}
+        if _COVERAGE_CHECKS & set(checks):
+            for i, p in enumerate(patches, start=1):
+                if p.changed:
+                    coverage[p.name] = build_coverage_map(p.worktree, sorted(p.changed),
+                                                          COVERAGE_TIMEOUT_S)
+                progress("coverage", i, len(patches))
+        yield Context(repo_root=root, base_ref=base_sha, patches=patches, coverage=coverage,
+                      checks=checks, seed=request.seed, offline=request.offline,
+                      cache_dir=cache_dir)
+
+
+def _echo(request: AnalysisRequest) -> AnalysisRequest:
+    """The request as asked, minus absolute paths (they would leak home dirs into shared reports)."""
+    return request.model_copy(update={
+        "repo": Path("."), "cache_dir": None,
+        "import_sarif": [Path(p.name) for p in request.import_sarif]})
+
+
+# ---------- checks ----------
+def _run_mutation(ctx: Context, request: AnalysisRequest, progress: ProgressFn,
+                  meta: dict[str, Any]) -> tuple[list[Finding], list[MutantResult]]:
+    generate = load_optional("greenline.mutator.operators", "generate", _stub_generate)
+    if generate is _stub_generate:
+        meta["stubbed"].append("mutation")
+    specs = sorted(generate(ctx, request.seed), key=lambda s: s.id)
+    capped = specs[:request.max_mutants]
+    meta["mutants"] = {"generated": len(specs), "run_limit": request.max_mutants,
+                       "capped": len(specs) > len(capped)}
+    results = engine.execute(capped, ctx, progress)
+    meta["mutants"]["executed"] = len(results)
+    return engine.results_to_findings(results, ctx), results
+
+
+def _run_detectors(ctx: Context, progress: ProgressFn, meta: dict[str, Any]) -> list[Finding]:
+    checks = [c for c in ctx.checks if c != "mutation"]
+    findings: list[Finding] = []
+    for i, check in enumerate(checks, start=1):
+        detect = get_detector(check)
+        if detect is stub:
+            meta["stubbed"].append(check)
+        findings.extend(detect(ctx))
+        progress("checks", i, len(checks))
+    return findings
+
+
+def _scores(ctx: Context, findings: list[Finding], results: list[MutantResult],
+            meta: dict[str, Any]) -> dict[str, Score]:
+    real = load_optional("greenline.scoring", "score", None)
+    if real is None:
+        meta["score"] = "placeholder"
+    out = {}
+    for p in ctx.patches:
+        own = [f for f in findings if f.patch == p.name]
+        mine = [r for r in results if r.spec.patch == p.name]
+        out[p.name] = real(own, mine) if real else _placeholder_score(own, mine, ctx.checks)
+    return out
+
+
+def _explain(findings: list[Finding], ctx: Context, progress: ProgressFn) -> list[Finding]:
+    explain = load_optional("greenline.llm.explain", "explain_findings", _missing_explain)
+    progress("explain", 0, len(findings))
+    explained = explain(findings, ctx)
+    progress("explain", len(findings), len(findings))
+    if len(explained) != len(findings) or any(f.explanation is None for f in explained):
+        raise GreenlineError("explain_failed", {"reason": "some findings have no explanation"})
+    strip = [f.model_copy(update={"explanation": None}) for f in explained]
+    if strip != [f.model_copy(update={"explanation": None}) for f in findings]:
+        raise GreenlineError("explain_failed", {"reason": "explain changed a finding"})  # AI is advice
+    return explained
+
+
+# ---------- entry points ----------
+def analyze(request: AnalysisRequest, on_progress: ProgressFn | None = None) -> Report:
+    """Returns the complete Report. Raises GreenlineError on bad input or a failed stage."""
+    progress = on_progress or _no_progress
+    start = time.monotonic()
+    meta: dict[str, Any] = {"stubbed": []}
+    with build_context(request, progress) as ctx:
+        meta["duration_s"] = {"setup": round(time.monotonic() - start, 2)}
+        own: list[Finding] = []
+        results: list[MutantResult] = []
+        if not any(p.changed for p in ctx.patches):
+            meta["note"] = "no .py changes between base and the requested refs"
+        else:
+            if "mutation" in ctx.checks:
+                own, results = _run_mutation(ctx, request, progress, meta)
+            own += _run_detectors(ctx, progress, meta)
+        scores = _scores(ctx, own, results, meta)  # imported findings are never scored
+        external, tools, counters = import_sarif(request.import_sarif, ctx)
+        if counters:
+            meta["sarif"] = counters
+        findings = own + external
+        if request.explain and findings:
+            findings = _explain(findings, ctx, progress)
+        refs = {"base": ctx.base_ref, **{p.name: p.ref for p in ctx.patches}}
+        meta["duration_s"]["total"] = round(time.monotonic() - start, 2)
+        return build_report(ctx, findings, "check" if len(ctx.patches) == 1 else "compare",
+                            request=_echo(request), refs=refs, scores=scores,
+                            external_tools=tools, meta=meta)
 
 
 def llm_variance(request: AnalysisRequest, runs: int) -> VarianceReport:
-    # shortcut: stub until AI/ML greenline/llm/variance.py exists
-    h = analyze(request).hash
-    return VarianceReport(runs=runs, model="stub", verdicts={}, our_hashes=[h] * runs)
+    real = load_optional("greenline.llm.variance", "llm_variance", None)
+    if real is not None:
+        with build_context(request) as ctx:
+            return real(ctx, runs)
+    hashes = [analyze(request).hash for _ in range(runs)]  # shortcut: no LLM verdicts until AI/ML lands
+    return VarianceReport(runs=runs, model="none (AI/ML variance not available yet)", verdicts={},
+                          our_hashes=hashes)
 
 
 def bench(dataset_dir: Path, seed: int = 0) -> Any:
