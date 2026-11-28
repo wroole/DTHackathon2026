@@ -393,7 +393,7 @@
       }
     },
     {
-      "id": "ext-2b6918db",
+      "id": "ext-3371624c",
       "patch": "B",
       "check": "external",
       "severity": "low",
@@ -411,11 +411,11 @@
       "explanation": {
         "text": "AI, not verified: Do not use mutable data structures for argument defaults. Check dispatch/api.py:30 against its other copies.",
         "model": "deepseek-v4.1-flash",
-        "prompt_hash": "3d01203d8e3c4f3a"
+        "prompt_hash": "c807f0c79675a8e0"
       }
     }
   ],
-  "hash": "8cc62f6a23d5c119beadd46813d6cfcf8ab7c9cd4288b2c6edc703f7b3b14b24",
+  "hash": "aa9007f9486c9a17611ac35149f6f256e3fc3e0e3f751b2858878125009ee61d",
   "meta": {
     "duration_s": {
       "worktree": 0.4,

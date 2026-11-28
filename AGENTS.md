@@ -175,8 +175,9 @@ for something listed here as done, this list is right.
 - **Mutants** come only from fixed rules over the code's structure (`ast` + `tokenize`), never from an
   LLM yet, and test files are never mutated. One rule decides what a test file is:
   `greenline/mutator/arid.is_test_file`.
-- **Not done yet:** the SARIF importer (`--import-sarif` is accepted but imports nothing), LLM-proposed
-  mutants, `bench` measurements, `Dockerfile` and the GitHub Action.
+- **SARIF import** (`--import-sarif`): other tools' findings on changed lines, shown but never scored;
+  skipped results are counted in `report.meta["sarif"]`.
+- **Not done yet:** LLM-proposed mutants, `bench` measurements, `Dockerfile` and the GitHub Action.
 
 ## Docs status
 All role guides and PLAN.md are synced with this architecture: `cli.py` belongs to Frontend, `api.py` to Backend, `--explain` is per finding, `Finding.check` matches `--checks`, and check selection is part of the request. If you find a contradiction, this file wins. Log the contradiction in `HANDOFF.md`.

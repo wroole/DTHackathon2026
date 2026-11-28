@@ -53,7 +53,7 @@ greenline show report.json --interactive
 - `--project-dir PATH` — for repos that hold several projects: the folder (inside the repo) of the Python project to check, e.g. `fastapi_app`. Its tests run from there and only its changes are checked.
 - `--seed N` — deterministic seed for mutant sampling and Hypothesis input generation.
 - `--max-mutants N` — cap executed mutants (default `60`).
-- `--import-sarif PATH` — repeatable; the CLI validates input files, but the backend importer is not implemented yet.
+- `--import-sarif PATH` — repeatable: add findings from other tools' SARIF reports (Ruff, Semgrep, CodeQL, Sonar). They are shown in their own group, only on lines the change touched, and never change the score.
 
 ### Display & CI flags (never alter the score or report hash)
 - `--format text|json|md|sarif`
@@ -95,6 +95,5 @@ If the tests fail before any check starts, greenline says why: the failing tests
   logic and constants. LLM-suggested mutants are planned but not built.
 - Mutation testing runs only on changed, covered lines and never inside test files (`~1s` per mutant).
 - Running your tests needs Linux or WSL (the runner uses POSIX process groups).
-- `--import-sarif` is accepted, but merging other tools' findings into the report is not implemented yet.
 - The scoring weights are heuristics; no benchmark correlation is available yet.
 - AI explanations are labeled "AI, not verified" and never change findings, scores or exit codes.

@@ -36,7 +36,7 @@ def finding_id(check: str, patch: str, file: str, lines: tuple[int, int],
                snippet: str | None = None, *, tool: str = "", rule_id: str = "") -> str:
     """Stable id. It includes the code, so it changes when the code changes."""
     if check == "external":
-        key = f"{tool}|{rule_id}|{file}|{lines[0]}|{lines[1]}"
+        key = f"{tool}|{rule_id}|{patch}|{file}|{lines[0]}|{lines[1]}"  # patch: A and B may both have it
     else:
         normalized = " ".join((snippet or "").split())
         key = f"{check}|{patch}|{file}|{lines[0]}|{lines[1]}|{normalized}"

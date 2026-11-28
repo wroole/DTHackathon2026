@@ -160,3 +160,8 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
 
 ## 2026-11-29 02:30: backend (Claude Code), docs
 - Done: README.md, INSTALL.md, AGENTS.md and the three role guides now describe what exists today: contract v2 with `project_dir`, all seven checks and the real score, Perun explanations and llm-variance, `--project-dir` and the start screen's "Project folder" / "Show results as: interactive (-i)" fields, what a project needs for greenline to run its tests, and what is still missing (SARIF importer, LLM-proposed mutants, bench numbers, Docker, GitHub Action). AGENTS.md has a new "Where the project stands" section; each guide points to it.
+
+## 2026-11-29 03:00: backend (Claude Code)
+- Done (branch `backend/sarif`): `greenline/importers/sarif.py` imports SARIF 2.1.0 results (BACKEND_AGENT_GUIDE §6.1): tool, rule, level (error→high, warning→medium, note→low), message and location; `file://` and absolute paths become repo-relative; paths outside the repo, non-file links and malformed results are skipped and counted in `report.meta["sarif"]`; files over 20 MB or not valid JSON are counted, never fatal. Only results on changed lines are kept, once per patch. Never scored.
+- `report.finding_id` for imported findings now includes the patch, so A and B can both have the same tool result. Fixtures regenerated.
+- Test sample: `fixtures/sarif/ruff_demo_patch_b.sarif`, a real Ruff run on the demo's patch B with the checkout path replaced by `__REPO__`.
