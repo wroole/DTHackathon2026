@@ -203,6 +203,7 @@ INTERACTIVE_SEVERITY = "Minimum severity"
 LAUNCH_ERROR_TITLE = "Run failed"
 LAUNCH_ERROR_SUBTITLE = "Why the run stopped. ← or Esc: back to the settings to fix it. Q: quit."
 LAUNCH_ERROR_NOTICE = "The last run failed. Fix the setting it names, then press R to run again."
+LAUNCH_BUSY_TOTAL = "Running for"
 LAUNCH_BUSY_WAIT = "Your project's tests are running. This can take a minute; the screen updates after each step."
 INTERACTIVE_ONLY_SEVERITY = "Show only severity"  # the in-view [f] filter: exact match
 INTERACTIVE_SELECT_HINT = "↑↓ Move   Space Select   Esc Back"

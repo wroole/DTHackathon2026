@@ -48,6 +48,7 @@ from greenline.render import (
     to_sarif,
 )
 from greenline.render.filters import VALID_EVIDENCE_KINDS
+from greenline.render.progress_view import LiveProgress
 from greenline.render.interactive import browse_report, page, report_title
 from greenline.render.launcher import INTERACTIVE_VIEW, Setup, choose_run
 from greenline.render.screen import Screen, ScreenUnavailable, open_screen
@@ -99,15 +100,13 @@ def _workspace(screen: Screen) -> int:
     setup = Setup()
     notice, code = "", 0
 
-    def progress(stage: str, done: int, total: int) -> None:
-        rows = [f"{done} of {total} done", "", messages.LAUNCH_BUSY_WAIT]
-        screen.draw(messages.LAUNCH_BUSY, messages.STAGE_LABELS.get(stage, stage), rows, "")
-
     while choose_run(screen, setup, notice):
-        screen.draw(messages.LAUNCH_BUSY, messages.LAUNCH_LOADING, [], "")
         try:
-            report = (_read_report(setup.report_path) if setup.action == "show"
-                      else _analyze_request(setup.request(), progress))
+            if setup.action == "show":
+                report = _read_report(setup.report_path)
+            else:
+                with LiveProgress(screen) as live:  # per-step lines with live timers
+                    report = _analyze_request(setup.request(), live.update)
         except (_CliValidationError, GreenlineError) as exc:
             # The whole error gets its own scrollable page: one settings line is far too short for it.
             message = messages.format_error(exc.code, exc.detail)
