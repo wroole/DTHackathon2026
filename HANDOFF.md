@@ -43,3 +43,8 @@ Format:
 - Known limit: a test that calls `setsid()` escapes the group kill. Docker mode (`--network none`) is the real boundary; per-job cgroup/PID namespace if we ever need it outside Docker.
 - Broken/unfinished: `api.analyze` still returns the mock; `build_context`, mutation engine, detectors, SARIF import not started.
 - Needs: none.
+
+## 2026-11-28 19:55: backend (Claude Code)
+- Done: added `jsonschema==4.26.0` to the `[dev]` extra in `pyproject.toml`. `tests/render/test_render.py` on `ui/frontend-cli` imports it, and without it `pytest` fails at collection on a clean `pip install -e ".[dev]"`.
+- Checked `ui/frontend-cli` (5448b76): touches no Backend files, merges into main with no conflicts, 67 tests pass with jsonschema installed.
+- Needs: frontend: merge `ui/frontend-cli` into main after this lands; next time a test needs a new package, write it in HANDOFF.md so Backend adds it to pyproject.

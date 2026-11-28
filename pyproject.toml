@@ -21,6 +21,7 @@ dependencies = [
 dev = [
     "pytest==9.2.0",
     "hypothesis==6.170.23",
+    "jsonschema==4.26.0",   # frontend SARIF 2.1.0 schema test (FRONTEND_AGENT_GUIDE)
 ]
 
 [project.scripts]
