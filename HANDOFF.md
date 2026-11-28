@@ -108,3 +108,9 @@ Format:
 - Done: merged `origin/main` (full-screen workspace) + `backend/better-test-errors`; 117 tests pass. `ui/stubbed-checks` was NOT merged: the frontend's own `meta.stubbed` handling ("partial", never "clean") replaces it.
 - Done (branch `ui/exact-filter`): in the full-screen list, `[f]` now shows ONLY the chosen severity (human request: "medium" must not include HIGH). Subtitle shows "· only medium". The launcher's start option "Minimum severity" and the CLI `--severity` stay a minimum. New text `messages.INTERACTIVE_ONLY_SEVERITY`, test `tests/render/test_interactive_filter.py`.
 - Needs: frontend: review when back.
+
+## 2026-11-28 23:20: backend (Claude Code)
+- Done (branch `backend/project-dir`): **contract v2**, `SCHEMA_VERSION = "2"`. New optional fields `AnalysisRequest.project_dir` and `Context.project_dir` (repo-relative folder, default None = repo root). With it, pytest (coverage map and mutants) runs in `worktree/project_dir`, so the subproject's own `pytest.ini` applies; only changes under that folder are analyzed; finding paths stay repo-relative; test node ids are relative to the project folder. Validation: relative, no `..`, must exist in every ref, else `GreenlineError("bad_request", {field, value, reason})`. Fixtures regenerated. Old v1 reports still load (the field is optional).
+- Why: repos that hold several Python projects, each in its own folder with its own pytest settings, failed with tests_fail_on_base when the tests were run from the repo root.
+- Frontend files (human's request): `--project-dir` on `check`, `compare`, `llm-variance` in `cli.py`; `HELP_PROJECT_DIR` and a `bad_request` template in `messages.py`. Not added to the full-screen launcher's setup form yet.
+- Needs: frontend: add "project dir" to the launcher form. aiml: `ctx.project_dir` exists; `change_sim` should run code from `worktree / ctx.project_dir` if set.

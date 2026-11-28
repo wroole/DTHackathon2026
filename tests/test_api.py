@@ -110,3 +110,56 @@ def test_load_optional_missing_vs_broken(tmp_path: Path, monkeypatch):
     monkeypatch.syspath_prepend(str(tmp_path))
     with pytest.raises(ModuleNotFoundError):                             # exists, but broken
         load_optional("gl_broken_mod", "f", "fb")
+
+
+@pytest.fixture
+def monorepo(tmp_path: Path) -> Path:
+    """A repo that holds several projects. The Python code and its tests live in svc/, which has
+    its own pytest settings; other/ is an unrelated folder that also changes."""
+    from conftest import git, write_files
+    repo = tmp_path / "mono"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "main")
+    write_files(repo, {
+        "svc/pytest.ini": "[pytest]\npythonpath = .\ntestpaths = tests\n",
+        "svc/calc.py": "def add(a, b):\n    return a + b\n",
+        "svc/tests/test_calc.py": "from calc import add\n\n\ndef test_add():\n    assert add(1, 2) == 3\n",
+        "other/tool.py": "x = 1\n",
+    })
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "base")
+    git(repo, "checkout", "-q", "-b", "patch")
+    write_files(repo, {"svc/calc.py": "def add(a, b):\n    total = a + b\n    return total\n",
+                       "other/tool.py": "def g():\n    return 2\n"})
+    git(repo, "commit", "-q", "-am", "patch")
+    return repo
+
+
+# Fake mutant generator: one small change (b + a instead of a + b) that the tests cannot notice,
+# so greenline must report it as a weak spot.
+def _svc_generate(ctx, seed):
+    return [MutantSpec(id="m1", patch="head", file="svc/calc.py", line=2, col=12, end_line=2,
+                       end_col=17, original="a + b", replacement="b + a", operator="swap",
+                       origin="rule")]
+
+
+def test_project_dir_runs_tests_in_the_subproject(monorepo: Path, tmp_path: Path, monkeypatch):
+    # Without project_dir the tests run from the repo root, where `import calc` cannot be found.
+    with pytest.raises(GreenlineError) as e:
+        api.analyze(req(monorepo, tmp_path, checks=["no_coverage"]))
+    assert e.value.code == "tests_fail_on_base" and "pip install" in e.value.detail["hint"]
+
+    monkeypatch.setattr(api, "_stub_generate", _svc_generate)
+    rep = api.analyze(req(monorepo, tmp_path, checks=["mutation", "no_coverage"],
+                          project_dir=Path("svc")))
+    assert rep.request.project_dir == Path("svc")
+    # Only svc/ is analyzed: the change in other/ is outside the chosen folder, so no finding there.
+    assert [(f.check, f.file) for f in rep.findings] == [("mutation", "svc/calc.py")]
+    assert rep.findings[0].evidence[0].tests == ["tests/test_calc.py::test_add"]
+
+
+@pytest.mark.parametrize("bad", ["../outside", "/abs/path", "nope"])
+def test_bad_project_dir(monorepo: Path, tmp_path: Path, bad: str):
+    with pytest.raises(GreenlineError) as e:
+        api.analyze(req(monorepo, tmp_path, project_dir=Path(bad)))
+    assert e.value.code == "bad_request" and e.value.detail["field"] == "project_dir"

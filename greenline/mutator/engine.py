@@ -80,7 +80,8 @@ def _status(res: runner.RunResult) -> str:
     return "killed"  # failing tests, collection errors, crashes caused by the mutant
 
 
-def _run_one(spec: MutantSpec, worktree: Path, tests: list[str], timeout_s: float) -> MutantResult:
+def _run_one(spec: MutantSpec, worktree: Path, tests: list[str], timeout_s: float,
+             project_dir: Path | None = None) -> MutantResult:
     copy = _copy_for(worktree)
     target = copy / spec.file
     original = target.read_text(encoding="utf-8")
@@ -89,7 +90,9 @@ def _run_one(spec: MutantSpec, worktree: Path, tests: list[str], timeout_s: floa
         return MutantResult(spec=spec, status="error", tests=tests)
     try:
         target.write_text(mutated, encoding="utf-8")
-        status = _status(runner.run_tests(copy, tests, timeout_s))
+        # Test names were recorded from inside the project folder, so run them from there too.
+        cwd = copy / project_dir if project_dir else copy
+        status = _status(runner.run_tests(cwd, tests, timeout_s))
     finally:
         target.write_text(original, encoding="utf-8")
     return MutantResult(spec=spec, status=status, tests=tests)
@@ -111,7 +114,8 @@ def execute(specs: list[MutantSpec], ctx: Context,
     with tempfile.TemporaryDirectory(prefix="greenline-mut-") as root, \
             ProcessPoolExecutor(max_workers=workers, initializer=_init_worker,
                                 initargs=(root,)) as pool:
-        futures = [pool.submit(_run_one, spec, wt, tests, MUTANT_TIMEOUT_S) for spec, wt, tests in jobs]
+        futures = [pool.submit(_run_one, spec, wt, tests, MUTANT_TIMEOUT_S, ctx.project_dir)
+                   for spec, wt, tests in jobs]
         for done, fut in enumerate(as_completed(futures), start=1):
             results.append(fut.result())
             if on_progress:

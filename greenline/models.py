@@ -7,7 +7,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
-SCHEMA_VERSION = "1"
+SCHEMA_VERSION = "2"
 Severity = Literal["low", "medium", "high"]
 Lines = tuple[int, int]                     # 1-based, inclusive, repo-relative file paths
 CheckName = Literal["mutation", "duplication", "scattering", "change_sim",
@@ -28,6 +28,8 @@ class AnalysisRequest(BaseModel):
     offline: bool = False                        # LLM from cache only
     cache_dir: Path | None = None                # None = get_app_dir("greenline")/<repo-id>/
     import_sarif: list[Path] = []                # external SARIF files to merge (source="external")
+    project_dir: Path | None = None              # added in v2: folder inside the repo to run the tests from,
+                                                 # for repos that hold several projects (None = repo root)
 
 
 # ---------- evidence (tagged union) ----------
@@ -125,6 +127,7 @@ class Context(BaseModel):
     seed: int
     offline: bool = False
     cache_dir: Path
+    project_dir: Path | None = None              # added in v2: same folder, so mutants are tested where the tests run
 
 
 class MutantSpec(BaseModel):                     # named *Spec* so it never clashes with MutantEv
