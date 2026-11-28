@@ -92,3 +92,15 @@ def test_bad_line_numbers_are_skipped(tmp_path, line):
     path = sarif(tmp_path, [result("a.py", line)])
     findings, _, counts = import_sarif([path], ctx_for(tmp_path, {"a.py": [1, 2, 3]}))
     assert findings == [] and counts["results_outside_repo"] == 1
+
+
+def test_terminal_escape_codes_from_a_report_are_neutralized(tmp_path):
+    # A crafted report could try to clear the screen or fake output when greenline prints it.
+    path = tmp_path / "evil.sarif"
+    path.write_text(json.dumps({"runs": [{"tool": {"driver": {"name": "ev\x1b[31mil"}}, "results": [
+        {"ruleId": "R\x07", "message": {"text": "line one\n\x1b[2Jline two" + "x" * 5000},
+         "locations": [{"physicalLocation": {"artifactLocation": {"uri": "a.py"}, "region": {"startLine": 1}}}]}]}]}))
+    (f,), tools, _ = import_sarif([path], ctx_for(tmp_path, {"a.py": [1]}))
+    assert "\x1b" not in f.why + f.tool + f.rule_id and "\x07" not in f.rule_id
+    assert f.why.startswith("line one\n [2Jline two") and len(f.why) <= 2000
+    assert tools == ["ev [31mil"]

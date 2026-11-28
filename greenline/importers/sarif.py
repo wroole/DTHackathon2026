@@ -21,6 +21,16 @@ MAX_FILE_BYTES = 20 * 1024 * 1024
 _SEVERITY = {"error": "high", "warning": "medium", "note": "low", "none": "low"}
 
 
+MAX_TEXT = 2000  # characters kept from a message; tool and rule names are capped at 100
+
+
+def _clean(value: str, limit: int, keep_newlines: bool = False) -> str:
+    """Untrusted text, made safe to print: control characters (terminal escape codes such as ESC
+    that could clear the screen or fake output) become spaces, and the length is capped."""
+    safe = "".join(ch if ch.isprintable() or (keep_newlines and ch == "\n") else " " for ch in value)
+    return safe[:limit].strip()
+
+
 def _text(value: Any) -> str | None:
     return value if isinstance(value, str) and value.strip() else None
 
@@ -91,7 +101,8 @@ def _load(path: Path, counts: Counter) -> list[dict]:
 
 def _tool_name(run: dict) -> str:
     driver = run.get("tool", {}).get("driver", {}) if isinstance(run.get("tool"), dict) else {}
-    return (_text(driver.get("name")) if isinstance(driver, dict) else None) or "external"
+    name = _text(driver.get("name")) if isinstance(driver, dict) else None
+    return _clean(name, 100) if name and _clean(name, 100) else "external"
 
 
 def import_sarif(paths: list[Path], ctx: Context) -> tuple[list[Finding], list[str], dict[str, int]]:
@@ -120,6 +131,7 @@ def _to_findings(result: Any, tool: str, roots: list[Path], ctx: Context,
         return []
     message = result.get("message")
     why = _text(message.get("text")) if isinstance(message, dict) else None
+    why = _clean(why, MAX_TEXT, keep_newlines=True) or None if why else None
     locations = result.get("locations")
     where = _location(locations[0], roots) if isinstance(locations, list) and locations else None
     if why is None:
@@ -130,6 +142,7 @@ def _to_findings(result: Any, tool: str, roots: list[Path], ctx: Context,
         return []
     file, lines = where
     rule_id = _text(result.get("ruleId"))
+    rule_id = _clean(rule_id, 100) or None if rule_id else None
     level = result.get("level") if result.get("level") in _SEVERITY else "warning"  # SARIF default
     related = []
     related_locations = result.get("relatedLocations")
