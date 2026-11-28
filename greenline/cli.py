@@ -10,6 +10,7 @@ import json
 import sys
 import traceback
 from contextlib import nullcontext
+from io import StringIO, TextIOWrapper
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -47,17 +48,86 @@ from greenline.render import (
     to_sarif,
 )
 from greenline.render.filters import VALID_EVIDENCE_KINDS
+from greenline.render.interactive import browse_report, page, report_title
+from greenline.render.launcher import Setup, choose_run
+from greenline.render.screen import Screen, ScreenUnavailable, open_screen
 from greenline.render.style import make_console
 
 app = typer.Typer(
     name="greenline",
     help=messages.APP_HELP,
-    no_args_is_help=True,
+    no_args_is_help=False,
     add_completion=False,
 )
 
 _VALID_FORMATS = frozenset({"text", "json", "md", "sarif"})
 _VALID_SEVERITIES = frozenset({"low", "medium", "high"})
+
+
+def _launcher_has_terminal() -> bool:
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+@app.callback(invoke_without_command=True)
+def launch(ctx: typer.Context) -> None:
+    # Windows uses an ANSI code page for pipes by default. Reports (including
+    # saved JSON) must round-trip non-ASCII filenames, evidence and labels.
+    if sys.platform == "win32":
+        for stream in (sys.stdout, sys.stderr):
+            if isinstance(stream, TextIOWrapper) and not stream.isatty():
+                stream.reconfigure(encoding="utf-8", errors=stream.errors)
+
+    if ctx.invoked_subcommand is not None:
+        return
+    if not _launcher_has_terminal():
+        typer.echo(messages.LAUNCH_NEEDS_TERMINAL, err=True)
+        raise typer.Exit(code=2)
+
+    try:
+        with open_screen(make_console()) as screen:
+            code = _workspace(screen)
+    except (EOFError, KeyboardInterrupt):
+        return
+    except ScreenUnavailable:
+        typer.echo(messages.LAUNCH_SCREEN_ERROR, err=True)
+        raise typer.Exit(code=2)
+    raise typer.Exit(code=code)
+
+
+def _workspace(screen: Screen) -> int:
+    setup = Setup()
+    notice, code = "", 0
+
+    def progress(stage: str, done: int, total: int) -> None:
+        screen.draw(messages.LAUNCH_BUSY, messages.STAGE_LABELS.get(stage, stage), [f"{done}/{total}"], "")
+
+    while choose_run(screen, setup, notice):
+        screen.draw(messages.LAUNCH_BUSY, messages.LAUNCH_LOADING, [], "")
+        try:
+            report = (_read_report(setup.report_path) if setup.action == "show"
+                      else _analyze_request(setup.request(), progress))
+        except (_CliValidationError, GreenlineError) as exc:
+            notice, code = messages.format_error(exc.code, exc.detail), 2
+            continue
+        except Exception:
+            notice, code = messages.format_error("unexpected"), 2
+            continue
+        notice, code = "", _compute_exit_code(report, setup.fail_above)
+        opts = setup.options()
+        if setup.view == "browse":
+            quit_ui = browse_report(screen, report, opts)
+        else:
+            def content(width: int) -> Text:
+                if setup.view != "text":
+                    return Text(_serialize_report(report, setup.view, opts))
+                stream = StringIO()
+                render_text(report, make_console(no_color=True, width=width, file=stream), opts, fail_above=setup.fail_above)
+                return Text(stream.getvalue())
+
+            quit_ui = page(screen, report_title(setup.view, report), report.hash, content)
+        if quit_ui:
+            break
+    return code
 
 
 def _fail(code: str, detail: dict[str, Any] | None = None, *, no_color: bool = False) -> typer.Exit:
@@ -134,7 +204,7 @@ def _build_render_options(
     parsed_sev = _parse_severity(severity)
     return RenderOptions(
         mode=mode,
-        only=parsed_only,
+        only=parsed_only or None,
         show_checks=[str(c) for c in parsed_show_checks] if parsed_show_checks else None,
         min_severity=parsed_sev,
         file_glob=file_glob,
@@ -152,6 +222,14 @@ def _compute_exit_code(report: Report, fail_above: int | None) -> int:
     return 0
 
 
+def _serialize_report(report: Report, fmt: str, opts: RenderOptions) -> str:
+    if fmt == "json":
+        return report.model_dump_json(indent=2)  # full saved report, including hidden findings
+    if fmt == "md":
+        return render_md(report, opts)
+    return json.dumps(to_sarif(apply_filters(report, opts)), indent=2)
+
+
 def _emit_report(
     report: Report,
     *,
@@ -162,20 +240,30 @@ def _emit_report(
 ) -> int:
     console = make_console(no_color=opts.no_color)
 
-    if fmt == "json":
-        filtered = apply_filters(report, opts)
-        sys.stdout.write(filtered.model_dump_json(indent=2) + "\n")
-    elif fmt == "md":
-        sys.stdout.write(render_md(report, opts) + "\n")
-    elif fmt == "sarif":
-        filtered = apply_filters(report, opts)
-        sys.stdout.write(json.dumps(to_sarif(filtered), indent=2) + "\n")
+    if fmt != "text":
+        sys.stdout.write(_serialize_report(report, fmt, opts) + "\n")
     elif interactive:
         render_interactive(report, console, opts, fail_above=fail_above)
     else:
         render_text(report, console, opts, fail_above=fail_above)
 
     return _compute_exit_code(report, fail_above)
+
+
+def _aux_format(raw: str) -> str:
+    fmt = raw.strip().lower()
+    if fmt not in ("text", "json"):
+        raise _CliValidationError("invalid_aux_format", {"value": raw})
+    return fmt
+
+
+def _analyze_request(request: AnalysisRequest, on_progress: Callable[[str, int, int], None] | None) -> Report:
+    if not request.repo.is_dir():
+        raise _CliValidationError("not_git")
+    if not (1 <= request.max_mutants <= 1000):
+        raise _CliValidationError("bad_max_mutants")
+    _validate_sarif_paths(request.import_sarif)
+    return analyze(request, on_progress=on_progress)
 
 
 def _run_with_progress(
@@ -186,7 +274,7 @@ def _run_with_progress(
 ) -> Report:
     """Invoke api.analyze with a Rich progress callback when interactive on a TTY."""
     if not show_progress:
-        return analyze(request, on_progress=None)
+        return _analyze_request(request, None)
 
     console = make_console(no_color=no_color, file=sys.stderr)
     progress = Progress(
@@ -208,7 +296,7 @@ def _run_with_progress(
         progress.update(tasks[stage], completed=min(done, safe_total), total=safe_total)
 
     with progress if console.is_terminal else nullcontext():
-        return analyze(request, on_progress=on_progress if console.is_terminal else None)
+        return _analyze_request(request, on_progress if console.is_terminal else None)
 
 
 def _execute_analysis(
@@ -243,11 +331,7 @@ def _execute_analysis(
             raise _CliValidationError("invalid_format", {"value": fmt})
         if fail_above is not None and not (0 <= fail_above <= 100):
             raise _CliValidationError("bad_fail_above")
-        if not (1 <= max_mutants <= 1000):
-            raise _CliValidationError("bad_max_mutants")
-
         parsed_checks = _parse_checks(checks)
-        sarif_list = _validate_sarif_paths(list(import_sarif or []))
         opts = _build_render_options(
             quiet=quiet,
             verbose=verbose,
@@ -270,7 +354,7 @@ def _execute_analysis(
             max_mutants=max_mutants,
             offline=offline,
             cache_dir=cache_dir,
-            import_sarif=sarif_list,
+            import_sarif=list(import_sarif or []),
         )
 
         console = make_console(no_color=no_color)
@@ -302,7 +386,7 @@ def _execute_analysis(
 @app.command(help=messages.CMD_CHECK_HELP)
 def check(
     ref: str = typer.Argument("HEAD", help="Git ref or branch to check."),
-    repo: Path = typer.Option(Path("."), "--repo", help=messages.HELP_REPO),
+    repo: Path = typer.Option(Path("."), "--repo", exists=True, file_okay=False, help=messages.HELP_REPO),
     base: str = typer.Option("main", "--base", help=messages.HELP_BASE),
     checks: Optional[str] = typer.Option(None, "--checks", help=messages.HELP_CHECKS),
     explain: bool = typer.Option(False, "--explain", help=messages.HELP_EXPLAIN),
@@ -356,7 +440,7 @@ def check(
 def compare(
     ref_a: str = typer.Argument(..., help="First ref/patch (A)."),
     ref_b: str = typer.Argument(..., help="Second ref/patch (B)."),
-    repo: Path = typer.Option(Path("."), "--repo", help=messages.HELP_REPO),
+    repo: Path = typer.Option(Path("."), "--repo", exists=True, file_okay=False, help=messages.HELP_REPO),
     base: str = typer.Option("main", "--base", help=messages.HELP_BASE),
     checks: Optional[str] = typer.Option(None, "--checks", help=messages.HELP_CHECKS),
     explain: bool = typer.Option(False, "--explain", help=messages.HELP_EXPLAIN),
@@ -406,6 +490,15 @@ def compare(
     )
 
 
+def _read_report(path: Path) -> Report:
+    if not path.is_file():
+        raise _CliValidationError("report_not_found", {"value": str(path)})
+    try:
+        return Report.model_validate_json(path.read_text(encoding="utf-8"))
+    except (OSError, ValidationError, ValueError) as exc:
+        raise _CliValidationError("invalid_report", {"value": str(path)}) from exc
+
+
 @app.command(help=messages.CMD_SHOW_HELP)
 def show(
     report_path: Path = typer.Argument(..., help="Saved greenline JSON report path."),
@@ -429,14 +522,7 @@ def show(
             raise _CliValidationError("invalid_format", {"value": fmt})
         if fail_above is not None and not (0 <= fail_above <= 100):
             raise _CliValidationError("bad_fail_above")
-        if not report_path.exists() or not report_path.is_file():
-            raise _CliValidationError("report_not_found", {"value": str(report_path)})
-
-        try:
-            raw_json = report_path.read_text(encoding="utf-8")
-            report = Report.model_validate_json(raw_json)
-        except (OSError, ValidationError, ValueError) as exc:
-            raise _CliValidationError("invalid_report", {"value": str(report_path)}) from exc
+        report = _read_report(report_path)
 
         opts = _build_render_options(
             quiet=quiet,
@@ -482,14 +568,17 @@ def llm_variance(
     try:
         if not (1 <= runs <= 100):
             raise _CliValidationError("bad_runs")
+        fmt = _aux_format(fmt)
         req = AnalysisRequest(repo=repo, base=base, refs=[ref], seed=seed, cache_dir=cache_dir)
         result: VarianceReport = api_llm_variance(req, runs=runs)
 
-        if fmt.strip().lower() == "json":
+        if fmt == "json":
             sys.stdout.write(result.model_dump_json(indent=2) + "\n")
             raise typer.Exit(code=0)
 
         console = make_console(no_color=no_color)
+        if result.model == "stub":
+            console.print(Text(messages.STUB_VARIANCE_NOTICE))
         verdict_bits = ", ".join(f"{k}: {v}" for k, v in sorted(result.verdicts.items()))
         unique_hashes = len(set(result.our_hashes))
         table = Table(title=Text("LLM Reviewer Variance vs greenline Determinism"))
@@ -522,12 +611,17 @@ def bench(
     debug: bool = typer.Option(False, "--debug", help=messages.HELP_DEBUG),
 ) -> None:
     try:
+        fmt = _aux_format(fmt)
+        if not dataset_dir.is_dir():
+            raise _CliValidationError("bad_path", {"path": str(dataset_dir)})
         res = api_bench(dataset_dir, seed=seed)
-        if fmt.strip().lower() == "json":
+        if fmt == "json":
             sys.stdout.write(json.dumps(res, indent=2, default=str) + "\n")
             raise typer.Exit(code=0)
         console = make_console(no_color=no_color)
         console.print(Text("greenline bench summary", style="bold"))
+        if res == {}:
+            console.print(Text(messages.BENCH_EMPTY))
         if isinstance(res, dict):
             for k, v in res.items():
                 console.print(Text(f"  {k}: {v}"))
@@ -536,6 +630,8 @@ def bench(
         raise typer.Exit(code=0)
     except typer.Exit:
         raise
+    except _CliValidationError as exc:
+        raise _fail(exc.code, exc.detail, no_color=no_color) from exc
     except GreenlineError as exc:
         if debug:
             traceback.print_exc(file=sys.stderr)

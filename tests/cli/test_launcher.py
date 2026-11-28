@@ -1,0 +1,170 @@
+"""The launcher and direct commands share one request, validation and rendering path."""
+
+import os
+import shutil
+import subprocess
+import sys
+import sysconfig
+from contextlib import nullcontext
+from io import StringIO
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+from rich.console import Console
+from rich.text import Text
+from typer.testing import CliRunner
+
+from greenline import messages
+from greenline.api import GreenlineError
+from greenline.cli import app
+from greenline.models import AnalysisRequest, Report
+from greenline.render.interactive import page
+from greenline.render.launcher import Setup, choose_run
+from greenline.render.screen import Screen
+
+runner = CliRunner()
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
+
+
+def keyboard(keys, *, width=100, height=24):
+    console = Console(width=width, height=height, file=StringIO(), color_system=None, legacy_windows=False)
+    frames = []
+    def draw(frame, *, region):
+        assert region == (0, 0, width - 1, height)
+        with console.capture() as capture:
+            console.print(frame)
+        frames.append(capture.get())
+    console.update_screen = draw
+    events = iter(keys)
+    return Screen(console, lambda timeout: next(events)), frames
+
+
+def launch(keys):
+    screen, frames = keyboard(keys)
+    with patch("greenline.cli._launcher_has_terminal", return_value=True), patch(
+        "greenline.cli.open_screen", return_value=nullcontext(screen)
+    ):
+        result = runner.invoke(app, [], catch_exceptions=False)
+    assert not result.output  # no prompts, progress or results outside the viewport
+    return result.exit_code, frames
+
+
+def test_arrows_configure_repo_and_flags_without_enter(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    repo = tmp_path / "repo with [brackets]"
+    repo.mkdir()
+    keys = ["right", "end", " ",                  # select directory without typing a path
+            "down", "right",                     # compare
+            *["down"] * 4, " ", "a", " ", "esc",  # mutation only
+            "down", "right", "down", " ",         # explain and offline
+            "down", "right", "down", "left",      # seed 1, max mutants 59
+            "down", "right", "r",                # CI gate at 0 and run
+            "right", "left", "esc", "q"]           # detail, list, settings, quit
+    preview = Report.model_validate_json((FIXTURES / "mock_report.json").read_bytes())
+    with patch("greenline.cli.analyze", return_value=preview) as analyze:
+        code, frames = launch(keys)
+    assert code == 1
+    analyze.assert_called_once()
+    assert analyze.call_args.args == (AnalysisRequest(repo=repo, refs=["HEAD~1", "HEAD"], checks=["mutation"],
+                                                     explain=True, offline=True, seed=1, max_mutants=59),)
+    assert callable(analyze.call_args.kwargs["on_progress"])
+    assert "Workspace" in frames[0] and "Fixture preview" in frames[-2]
+    assert repo.name in frames[-1] and "[x]" in frames[-1]
+
+
+def test_launcher_can_read_saved_report_in_place_without_analysis(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "-saved [report].json").write_bytes((FIXTURES / "mock_report_noexplain.json").read_bytes())
+    with patch("greenline.cli.analyze", side_effect=AssertionError("show ran analysis")):
+        code, frames = launch(["down", "left", "down", "right", "end", " ", "down", "down",
+                               "right", "right", "r", "pagedown", "q"])
+    assert code == 0
+    assert any("Fixture preview · json" in f and '"schema_version"' in f for f in frames)
+
+
+def test_error_is_correctable_in_same_screen_and_defaults_run_with_one_key(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    report = Report.model_validate_json((FIXTURES / "mock_report.json").read_bytes())
+    with patch("greenline.cli.analyze", side_effect=[GreenlineError("bad_ref", {"ref": "HEAD"}), report]) as analyze:
+        code, frames = launch(["r", "down", "down", "down", " ", "clear", *"topic", "tab", "r", "q"])
+    assert code == 0 and analyze.call_count == 2
+    assert analyze.call_args_list[0].args == (AnalysisRequest(repo=tmp_path, refs=["HEAD"]),)
+    assert analyze.call_args_list[1].args[0].refs == ["topic"]
+    assert any("could not be resolved" in frame for frame in frames)
+
+
+def test_nothing_selected_does_not_fall_back_to_running_all_checks():
+    with patch("greenline.cli.analyze") as analyze:
+        code, frames = launch([*["down"] * 4, "right", "a", "esc", "r", "q"])
+    assert code == 0 and messages.LAUNCH_SELECT_CHECK in frames[-1]
+    analyze.assert_not_called()
+
+
+def test_display_filters_do_not_change_the_gate_or_the_request():
+    report = Report.model_validate_json((FIXTURES / "mock_report.json").read_bytes())
+    with patch("greenline.cli.analyze", return_value=report) as analyze:
+        code, frames = launch(["end", "up", "right",           # display options
+                               "down", "left",                 # high severity
+                               "down", "right", "a", "esc", "esc",  # hide all checks in the view only
+                               *["up"] * 4, "right", "r", "q"])  # gate at zero
+    assert code == 1 and analyze.call_count == 1
+    assert analyze.call_args.args[0].checks is None
+    assert "No findings match" in frames[-1] and "Fixture preview" in frames[-1]
+
+
+@pytest.mark.parametrize("width", [80, 100, 120])
+def test_detail_pager_keeps_long_evidence_in_the_viewport(width):
+    screen, frames = keyboard(["end", "left"], width=width, height=8)
+    payload = Text("\n".join(["first [bold]", *(["middle"] * 100), "last \x1b[2J"]))
+    assert not page(screen, "Detail", "Fixture preview", lambda _: payload)
+    first, last = (frame.splitlines() for frame in frames)
+    assert len(first) == len(last) == 8
+    assert first[3:6] == [" first [bold]", " middle", " middle"]
+    assert last[3:6] == [" middle", " middle", " last  [2J"]
+    assert first[-1] == last[-1] == " " + messages.INTERACTIVE_DETAIL_HINT
+
+
+def test_nonterminal_invocation_gives_direct_usage_without_reading_input():
+    with patch("greenline.cli.open_screen", side_effect=AssertionError("opened a screen without a TTY")):
+        result = runner.invoke(app, [])
+        help_result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 2 and "greenline check --repo PATH" in result.stderr
+    assert help_result.exit_code == 0 and "compare" in help_result.stdout
+
+
+@pytest.mark.parametrize("width", [80, 100, 120])
+def test_fixed_size_opening_frame_and_keyboard_focus(width):
+    screen, frames = keyboard(["\x1b", "[", "B", "q"], width=width, height=12)
+    assert not choose_run(screen, Setup(repo=Path("project")))
+    first, second = (frame.splitlines() for frame in frames)
+    assert len(first) == len(second) == 12
+    assert first[:5] == [" greenline  / Workspace   1–7/15", " " + messages.LAUNCH_READY, "─" * (width - 1),
+                         " › Repository          project", "   Action              check"]
+    assert second[4] == " › Action              check"
+    assert first[-1] == second[-1] == " " + messages.LAUNCH_HINT
+
+
+def test_missing_repo_is_rejected_directly(tmp_path):
+    with patch("greenline.cli.analyze") as analyze:
+        result = runner.invoke(app, ["check", "--repo", str(tmp_path / "missing")])
+    assert result.exit_code == 2 and "--repo" in result.stderr
+    analyze.assert_not_called()
+
+
+def test_installed_command_round_trips_unicode_report_outside_checkout(tmp_path):
+    # Resolve this interpreter's entry point, not a stale copy elsewhere on PATH.
+    executable = shutil.which("greenline", path=sysconfig.get_path("scripts"))
+    assert executable, "Install greenline in the test environment first (INSTALL.md)."
+    path = FIXTURES / "edge" / "non_ascii.json"
+    original = Report.model_validate_json(path.read_bytes())
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    if sys.platform == "win32":
+        env["PYTHONIOENCODING"] = "cp1252"
+    result = subprocess.run(
+        [executable, "show", str(path), "--format", "json"], cwd=tmp_path,
+        env=env, capture_output=True, timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    assert Report.model_validate_json(result.stdout) == original

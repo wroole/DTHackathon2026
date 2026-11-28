@@ -91,3 +91,9 @@ Format:
 - Done (branch `ui/framed-tables`): the interactive view (`-i`, `render/interactive.py`) now uses the same rounded `greenline` header panel and a framed "Findings" table (`framed_table`). Its Location column sizes to content, so `dispatch/routes.py:14` no longer breaks at 100+ columns.
 - Not done: at 80 columns the Why column gets narrow (six columns plus a frame). Possible fix: hide the Patch column for `check` reports, or show the Why text on a second row.
 - Needs: frontend: review when back.
+
+## 2026-11-28 21:22: frontend (OpenCode), main integration
+- Done: `uv tool install --python 3.12 .` installs the application, pytest runner dependency and labeled sample reports. Bare `greenline` opens the alternate-screen keyboard workspace; direct commands and the upstream `api.analyze` pipeline remain available. The framed text tables are retained. `INSTALL.md` covers both launch modes, platform support and the target test environment.
+- Real reports distinguish unavailable checks and placeholder scoring from fixture previews; an unavailable detector cannot produce a clean verdict. The full JSON export remains reusable with `show`.
+- Verified: 114 Linux/WSL tests passed using a Linux-native Python environment. Windows CLI/install checks passed; a clean installed wheel opened the native terminal workspace and found the real demo's `test_invoice_smoke` using `empty_tests` with no Enter key. The direct gate returned exit 1 for that finding.
+- Contract: none. Needs: none for the launcher; the existing backend/AI-ML follow-ups above still apply.

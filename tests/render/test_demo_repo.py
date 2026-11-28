@@ -1,30 +1,16 @@
-"""Verify demo-repo branches materialize and both patch-a and patch-b pass pytest."""
+"""Verify each demo ref passes its unmutated test suite through the project runner."""
 
 from __future__ import annotations
 
-import importlib.util
-import subprocess
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-DEMO_INIT = ROOT / "demo-repo" / "init_demo_repo.py"
+from greenline.git import resolve_ref, worktree
+from greenline.runner import run_tests
 
 
-def test_demo_repo_branches_both_pass_pytest(tmp_path: Path) -> None:
-    spec = importlib.util.spec_from_file_location("init_demo_repo", DEMO_INIT)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-
-    repo = mod.create_demo_git_repo(tmp_path / "demo")
-
+def test_demo_repo_branches_both_pass_pytest(materialized_demo_repo: Path) -> None:
     for branch in ("main", "patch-a", "patch-b"):
-        subprocess.run(["git", "checkout", branch], cwd=repo, check=True, capture_output=True)
-        res = subprocess.run(
-            [sys.executable, "-m", "pytest", "-q"],
-            cwd=repo,
-            capture_output=True,
-            text=True,
-        )
-        assert res.returncode == 0, f"{branch} pytest failed:\n{res.stdout}\n{res.stderr}"
+        sha = resolve_ref(materialized_demo_repo, branch)
+        with worktree(materialized_demo_repo, sha) as tree:
+            result = run_tests(tree, [], timeout_s=60)
+        assert not result.timed_out and result.returncode == 0, (branch, result.stdout_tail, result.stderr_tail)

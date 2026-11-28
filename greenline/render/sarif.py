@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import quote
 
 from greenline import messages
 from greenline._compat import Finding, Report
 
-SARIF_SCHEMA_URL = (
-    "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json"
-)
+SARIF_SCHEMA_URL = "https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/schemas/sarif-schema-2.1.0.json"
 
 _SEVERITY_TO_SARIF: dict[str, str] = {
     "high": "error",
@@ -49,7 +48,7 @@ def _related_locations(finding: Finding) -> list[dict[str, Any]]:
             {
                 "id": idx,
                 "physicalLocation": {
-                    "artifactLocation": {"uri": str(r_file)},
+                    "artifactLocation": {"uri": quote(str(r_file), safe="/")},
                     "region": {
                         "startLine": max(1, int(r_lines[0])),
                         "endLine": max(1, int(r_lines[1])),
@@ -80,7 +79,7 @@ def to_sarif(report: Report) -> dict[str, Any]:
             "locations": [
                 {
                     "physicalLocation": {
-                        "artifactLocation": {"uri": f.file},
+                        "artifactLocation": {"uri": quote(f.file, safe="/")},
                         "region": {
                             "startLine": start_line,
                             "endLine": end_line,
@@ -95,7 +94,7 @@ def to_sarif(report: Report) -> dict[str, Any]:
             entry["relatedLocations"] = related
         results.append(entry)
 
-    return {
+    document = {
         "$schema": SARIF_SCHEMA_URL,
         "version": "2.1.0",
         "runs": [
@@ -112,3 +111,8 @@ def to_sarif(report: Report) -> dict[str, Any]:
             }
         ],
     }
+    if report.meta.get("stub"):
+        document["runs"][0]["properties"] = {"greenlinePreview": True}
+    elif notice := messages.report_notice(report.meta):
+        document["runs"][0]["properties"] = {"greenlineAnalysisNotice": notice}
+    return document

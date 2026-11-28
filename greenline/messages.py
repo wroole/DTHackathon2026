@@ -9,12 +9,13 @@ from typing import Any
 # ---------------------------------------------------------------------------
 APP_HELP = (
     "Expose where a passing green CI hides duplicated rules, weak tests, "
-    "and maintainability risk."
+    "and maintainability risk. Run greenline with no arguments in a terminal "
+    "to choose a repository and action."
 )
 
 CMD_CHECK_HELP = (
     "Analyze a single ref/branch against base.\n\n"
-    "Example: greenline check HEAD --base main --checks mutation,duplication"
+    "Example: greenline check --repo ./my-project --base main --checks mutation,duplication"
 )
 
 CMD_COMPARE_HELP = (
@@ -52,7 +53,7 @@ HELP_MAX_MUTANTS = "Maximum number of mutants to execute (default: 60)."
 HELP_OFFLINE = "Use cached LLM responses only; never call the network."
 HELP_CACHE_DIR = "Override LLM/analysis cache directory."
 HELP_IMPORT_SARIF = "Import external SARIF 2.1.0 file (Ruff, Semgrep, Sonar). Repeatable."
-HELP_FORMAT = "Output format: text, json, md, or sarif."
+HELP_FORMAT = "Output format: text, json, md, or sarif. JSON saves the complete report, including hidden findings."
 HELP_INTERACTIVE = "Open interactive terminal finding browser (disabled when piped)."
 HELP_QUIET = "Single-line summary output for CI logs."
 HELP_VERBOSE = "Show all finding cards, full evidence, score formula breakdown, and hash."
@@ -92,8 +93,9 @@ STAGE_LABELS: dict[str, str] = {
 # ---------------------------------------------------------------------------
 # Verdicts, Labels & Hints
 # ---------------------------------------------------------------------------
-VERDICT_MUTATION_LIES = "Tests lie: {survived} of {total} mutants survived · Risk {score}/100"
+VERDICT_MUTATION_LIES = "Surviving mutants: {survived} · Risk {score}/100"
 VERDICT_COMPARE_RISK = "Patch {worst} carries higher risk ({worst_score}/100 vs {best} {best_score}/100)"
+VERDICT_EQUAL = "Patches A and B have the same risk score ({score}/100)"
 VERDICT_CLEAN = "Clean: no maintainability lies detected · Risk {score}/100"
 VERDICT_ISSUES = "Maintainability risks found ({count} findings) · Risk {score}/100"
 VERDICT_QUIET = "{verdict} | score={score}/100 | findings={findings} | exit={exit_code}"
@@ -106,8 +108,15 @@ EXPLANATION_MARKER_HINT = "ⓘ = AI explanation attached"
 
 PARTIAL_CHECKS_NOTE = "score from {run} of {total} checks ({checks})"
 FILTERED_COUNT_NOTE = "showing {shown} of {total} findings"
-STUB_MODE_NOTICE = "Preview mode: backend not wired yet — showing deterministic stub/SARIF results."
+STUB_MODE_NOTICE = "Fixture preview: no repository analysis was run."
+STUB_BADGE = "Fixture preview"
+PARTIAL_BADGE = "Partial report"
+INCOMPLETE_EMPTY = "No findings from the implemented checks."
+PLACEHOLDER_SCORE = "Placeholder score."
+STUB_VARIANCE_NOTICE = "Fixture preview: no live reviews or repeated analyses were run."
+BENCH_EMPTY = "No benchmark measurements were returned."
 EMPTY_REPORT_MESSAGE = "No findings to display. All requested checks passed cleanly."
+FILTERED_EMPTY_MESSAGE = "No findings match the display filters."
 
 FOOTER_RERUN_HINT = "Re-run with --verbose for full cards & score formula, or -i to browse interactively."
 FOOTER_EXPLAIN_HINT = "Add --explain to generate per-finding explanations (requires ANTHROPIC_API_KEY)."
@@ -121,11 +130,66 @@ MD_TITLE = "## greenline Maintainability Risk Report"
 # ---------------------------------------------------------------------------
 # Interactive Mode Prompts & Keys
 # ---------------------------------------------------------------------------
-INTERACTIVE_HEADER = "Interactive finding browser — enter number to inspect, [f] filter, [q] quit"
-INTERACTIVE_PROMPT = "Select finding #, [f]ilter, or [q]uit"
-INTERACTIVE_DETAIL_PROMPT = "Press Enter to return to list, or [q]uit"
-INTERACTIVE_FILTER_PROMPT = "Filter min severity (high/medium/low/all)"
-INTERACTIVE_INVALID_CHOICE = "Enter a valid finding number, 'f' to filter, or 'q' to quit."
+LAUNCH_HEADER = "Workspace"
+LAUNCH_HINT = "↑↓ Move   ←→ Change   Space Open   R Run   Q Quit"
+LAUNCH_ACTION = "Action"
+LAUNCH_REPO = "Repository"
+LAUNCH_BASE = "Base ref"
+LAUNCH_REF = "Ref to check"
+LAUNCH_REF_A = "First ref (A)"
+LAUNCH_REF_B = "Second ref (B)"
+LAUNCH_REPORT = "Saved report"
+LAUNCH_CHECKS = "Checks to run"
+LAUNCH_EXPLAIN = "AI explanations"
+LAUNCH_OUTPUT = "Report view"
+LAUNCH_DISPLAY = "Display options"
+LAUNCH_MODE = "Verbosity"
+LAUNCH_VISIBLE = "Visible checks"
+LAUNCH_EVIDENCE = "Evidence kinds"
+LAUNCH_TOP = "Finding limit"
+LAUNCH_FILE = "File glob"
+LAUNCH_FINDING = "Finding ID"
+LAUNCH_NO_COLOR = "No color"
+LAUNCH_DISPLAY_HINT = "↑↓ Move   ←→ Change   Space Edit   Delete Reset   Esc Back"
+LAUNCH_DISPLAY_HELP = "Display filters change the view only. JSON keeps the complete report."
+LAUNCH_REF_HINT = "←→ Common refs   Space Edit a custom ref"
+LAUNCH_OFFLINE = "Offline"
+LAUNCH_SEED = "Seed"
+LAUNCH_MAX_MUTANTS = "Max mutants"
+LAUNCH_GATE = "Fail above"
+LAUNCH_CACHE = "Cache directory"
+LAUNCH_SARIF = "Import SARIF"
+LAUNCH_RUN = "Run"
+LAUNCH_READY = "Space to browse folders. Press R to run with the settings below."
+LAUNCH_ACTION_HELP = "Check one ref, compare two refs, or open a saved report."
+LAUNCH_DEFAULT = "default"
+LAUNCH_OFF = "off"
+LAUNCH_NONE = "none"
+LAUNCH_CURRENT = "Use this directory"
+LAUNCH_PARENT = "..  Parent directory"
+LAUNCH_PICK_HINT = "↑↓ Move   → Open   ← Parent   Space Select   / Path   Esc Back"
+LAUNCH_PICK_ERROR = "Cannot open that directory. Choose another path."
+LAUNCH_BAD_PATH = "Choose an existing directory or matching file."
+LAUNCH_SELECT_CHECK = "Select at least one check to run."
+LAUNCH_CHECK_HINT = "↑↓ Move   Space Toggle   A All/none   ← or Esc Back"
+LAUNCH_CHECK_HELP = "Select the checks to run. Display filters are separate."
+LAUNCH_EDIT_HINT = "Type a value   ←→ Cursor   Ctrl+U Clear   Tab Save   Esc Cancel"
+LAUNCH_VALUE_ERROR = "Enter a value within the displayed range."
+LAUNCH_OPTION_HINT = "←→ Adjust   Space Edit   Delete Reset"
+LAUNCH_PICK_OPTION = "Space Browse   Delete Clear"
+LAUNCH_BUSY = "Running"
+LAUNCH_LOADING = "Preparing report…"
+LAUNCH_SCREEN_ERROR = "This UI needs a terminal with an alternate screen. Open Windows Terminal or a Linux terminal."
+LAUNCH_NEEDS_TERMINAL = (
+    "The launcher needs an interactive terminal. Use 'greenline check --repo PATH' "
+    "to run directly, or 'greenline --help' for all commands."
+)
+
+INTERACTIVE_HEADER = "Findings"
+INTERACTIVE_HINT = "↑↓ Move   → or Space Inspect   F Severity   Esc Back   Q Quit"
+INTERACTIVE_DETAIL_HINT = "↑↓ Scroll   PgUp/PgDn Page   ← or Esc Back   Q Quit"
+INTERACTIVE_SEVERITY = "Minimum severity"
+INTERACTIVE_SELECT_HINT = "↑↓ Move   Space Select   Esc Back"
 
 # ---------------------------------------------------------------------------
 # Error Messages (what happened + what to do; never paths/secrets/tracebacks)
@@ -148,11 +212,28 @@ ERROR_TEMPLATES: dict[str, str] = {
     "invalid_severity": "Invalid --severity '{value}'. Choose one of: low, medium, high.",
     "invalid_only": "Invalid --only evidence kind '{value}'. Choose from: mutant, related, counterexample, explanation.",
     "invalid_format": "Invalid --format '{value}'. Choose one of: text, json, md, sarif.",
+    "invalid_aux_format": "Invalid --format '{value}'. Choose text or json.",
     "bad_fail_above": "--fail-above must be between 0 and 100.",
     "bad_max_mutants": "--max-mutants must be between 1 and 1000.",
     "bad_runs": "--runs must be between 1 and 100.",
     "bad_path": "Directory '{path}' does not exist. Provide an existing dataset directory.",
 }
+
+
+def report_notice(meta: dict[str, Any]) -> str:
+    """Distinguish saved samples from real runs with unavailable components."""
+    if meta.get("stub"):
+        return STUB_MODE_NOTICE
+    stubbed = meta.get("stubbed")
+    names = [name for name in CHECK_LABELS if name in stubbed] if isinstance(stubbed, list) else []
+    parts = ["Unavailable checks: " + ", ".join(names) + "."] if names else []
+    if meta.get("score") == "placeholder":
+        parts.append(PLACEHOLDER_SCORE)
+    return " ".join(parts)
+
+
+def empty_message(meta: dict[str, Any]) -> str:
+    return INCOMPLETE_EMPTY if meta.get("stubbed") else EMPTY_REPORT_MESSAGE
 
 
 def format_error(code: str, detail: dict[str, Any] | None = None) -> str:

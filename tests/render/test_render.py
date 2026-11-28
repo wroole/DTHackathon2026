@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from io import StringIO
 from pathlib import Path
 
 import jsonschema
@@ -79,6 +80,7 @@ def _load(name: str) -> Report:
 def _render_to_str(report: Report, *, width: int, no_color: bool = True, mode: str = "normal") -> str:
     console = Console(
         record=True,
+        file=StringIO(),
         width=width,
         color_system=None if no_color else "truecolor",
         no_color=no_color,
@@ -171,7 +173,7 @@ def test_partial_checks_footer() -> None:
 
 def test_unknown_evidence_kind_fallback() -> None:
     items = render_evidence_item({"kind": "future_ast_proof", "score_delta": 12, "note": "[bold]ok[/]"})
-    console = Console(record=True, width=100, color_system=None)
+    console = Console(record=True, file=StringIO(), width=100, color_system=None)
     for item in items:
         console.print(item)
     txt = console.export_text()
@@ -210,3 +212,21 @@ def test_filters_do_not_mutate_hash_or_scores() -> None:
     assert len(filtered.findings) == 1
     assert filtered.findings[0].severity == "high"
     assert filtered.findings[0].check == "mutation"
+
+
+def test_reserved_path_characters_and_nested_markdown_fences_are_preserved():
+    from greenline.models import RelatedEv
+
+    report = _load("one_finding.json")
+    peer = RelatedEv(file="dispatch/fee #2.py", lines=(3, 4))
+    snippet = '"""Example:\n````python\nprint(1)\n````\n"""'
+    finding = report.findings[0].model_copy(update={
+        "file": "dispatch/fee #1.py", "snippet": snippet, "evidence": [peer], "why": "See [rates](notes.md) and *fees*",
+    })
+    report = report.model_copy(update={"findings": [finding]})
+    result, = to_sarif(report)["runs"][0]["results"]
+    assert result["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] == "dispatch/fee%20%231.py"
+    assert result["relatedLocations"][0]["physicalLocation"]["artifactLocation"]["uri"] == "dispatch/fee%20%232.py"
+    markdown = render_md(report, RenderOptions())
+    assert f"`````python\n{snippet}\n`````" in markdown
+    assert r"\[rates\](notes.md) and \*fees\*" in markdown

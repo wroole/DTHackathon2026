@@ -6,12 +6,14 @@ build-backend = "setuptools.build_meta"
 name = "greenline"
 version = "0.1.0"
 description = "Shows where a green CI lies about AI-generated code."
+readme = "INSTALL.md"
 requires-python = ">=3.12"
 # Pinned so results are reproducible (BACKEND_AGENT_GUIDE §7).
 dependencies = [
     "pydantic==2.14.4",
     "typer==0.29.3",
     "rich==15.0.0",
+    "pytest==9.2.0",  # coverage_map and runner invoke python -m pytest
     "coverage==7.17.5",
     "radon==6.0.1",
     "anthropic==2.14.0",
@@ -19,7 +21,6 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "pytest==9.2.0",
     "hypothesis==6.170.23",
     "jsonschema==4.26.0",   # frontend SARIF 2.1.0 schema test (FRONTEND_AGENT_GUIDE)
 ]
@@ -27,8 +28,13 @@ dev = [
 [project.scripts]
 greenline = "greenline.cli:app"
 
-[tool.setuptools.packages.find]
-include = ["greenline*"]
+[tool.setuptools.package-dir]
+greenline = "greenline"
+# Keep discovering greenline subpackages and ship the canonical samples without a second source copy.
+"greenline._preview" = "fixtures"
+
+[tool.setuptools.package-data]
+"greenline._preview" = ["mock_report.json", "mock_report_noexplain.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

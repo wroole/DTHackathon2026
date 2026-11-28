@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import defaultdict
+from html import escape
 from typing import Any
 
 from greenline import messages
@@ -16,20 +18,24 @@ MAX_MD_CHARS = 60_000
 
 
 def _md_escape_cell(text: str) -> str:
-    """Escape markdown table cell characters and neutralize newlines."""
-    return (
-        text.replace("\\", "\\\\")
-        .replace("|", "\\|")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\r\n", " ")
-        .replace("\n", " ")
-    )
+    """Keep report text literal inside a Markdown table, heading or summary."""
+    plain = escape(" ".join(text.splitlines()), quote=False)
+    return re.sub(r"([\\|`*_\[\]~])", r"\\\1", plain)
+
+
+def _code_span(value: str) -> str:
+    text = " ".join(value.splitlines()).replace("|", r"\|")
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    fence = "`" * (longest + 1)
+    if longest or text != text.strip():
+        text = f" {text} "
+    return f"{fence}{text}{fence}"
 
 
 def _fence_block(content: str, lang: str = "") -> str:
     """Wrap untrusted content in a safe fenced block using enough backticks."""
-    fence = "````" if "```" in content else "```"
+    longest = max((len(run) for run in re.findall(r"`+", content)), default=0)
+    fence = "`" * max(3, longest + 1)
     return f"{fence}{lang}\n{content.rstrip()}\n{fence}"
 
 
@@ -41,20 +47,21 @@ def _format_evidence_md(ev: Any) -> list[str]:
     if kind == "mutant":
         status = str(data.get("status", "unknown")).upper()
         op = str(data.get("operator", ""))
-        lines.append(f"- **Mutant** `{status}` (`{op}`)")
+        lines.append(f"- **Mutant** {_code_span(status)} ({_code_span(op)})")
         diff = str(data.get("diff", ""))
         if diff:
             lines.append(_fence_block(diff, "diff"))
         tests = data.get("tests") or []
         if tests:
-            lines.append(f"- Tests hitting line: {', '.join(f'`{t}`' for t in tests)}")
+            lines.append(f"- Tests hitting line: {', '.join(_code_span(t) for t in tests)}")
     elif kind == "related":
         r_lines = data.get("lines", (1, 1))
-        lines.append(f"- **Related**: `{data.get('file', '')}:{r_lines[0]}-{r_lines[1]}`")
+        loc = f"{data.get('file', '')}:{r_lines[0]}-{r_lines[1]}"
+        lines.append(f"- **Related**: {_code_span(loc)}")
         if data.get("snippet"):
             lines.append(_fence_block(str(data["snippet"]), "python"))
     elif kind == "counterexample":
-        lines.append(f"- **Counterexample**: `{data.get('change', '')}`")
+        lines.append(f"- **Counterexample**: {_code_span(str(data.get('change', '')))}")
         lines.append(_fence_block(json.dumps({"input": data.get("input"), "outputs": data.get("outputs")}, indent=2), "json"))
     else:
         lines.append(f"- **Evidence ({_md_escape_cell(kind)})**:")
@@ -100,9 +107,11 @@ def render_md(report: Report, opts: RenderOptions) -> str:
         f"**{_md_escape_cell(verdict_text)}**",
         "",
     ]
+    if notice := messages.report_notice(report.meta):
+        header_lines.extend((_md_escape_cell(notice), ""))
 
     if report.scores:
-        score_bits = [f"`{k}`: **{v.total}/100**" for k, v in report.scores.items()]
+        score_bits = [f"{_code_span(k)}: **{v.total}/100**" for k, v in report.scores.items()]
         header_lines.append("Scores: " + " · ".join(score_bits))
         if len(report.checks_run) < len(ALL_CHECKS):
             header_lines.append(
@@ -114,9 +123,9 @@ def render_md(report: Report, opts: RenderOptions) -> str:
     external = [f for f in filtered.findings if f.source == "external"]
 
     if not filtered.findings:
-        header_lines.append(messages.EMPTY_REPORT_MESSAGE)
+        header_lines.append(messages.FILTERED_EMPTY_MESSAGE if report.findings else messages.empty_message(report.meta))
         header_lines.append("")
-        header_lines.append(f"`hash={report.hash}` · `seed={report.request.seed}`")
+        header_lines.append(f"{_code_span('hash=' + report.hash)} · `seed={report.request.seed}`")
         return "\n".join(header_lines)
 
     table_lines: list[str] = []
@@ -129,14 +138,14 @@ def render_md(report: Report, opts: RenderOptions) -> str:
         )
         for f in internal:
             sev = f.severity.upper()
-            loc = f"`{_md_escape_cell(f.file)}:{f.lines[0]}`"
+            loc = _code_span(f"{f.file}:{f.lines[0]}")
             chk = _md_escape_cell(f.check)
             if f.source == "llm":
                 chk += " (AI)"
             if f.explanation is not None:
                 chk += " ⓘ"
             table_lines.append(
-                f"| {sev} | `{_md_escape_cell(f.patch)}` | {loc} | {chk} | {_md_escape_cell(f.why)} |"
+                f"| {sev} | {_code_span(f.patch)} | {loc} | {chk} | {_md_escape_cell(f.why)} |"
             )
         table_lines.append("")
 
@@ -150,13 +159,13 @@ def render_md(report: Report, opts: RenderOptions) -> str:
             table_lines.append("| Sev | Rule | Location | Message |")
             table_lines.append("|---|---|---|---|")
             for f in by_tool[tool]:
+                loc = _code_span(f"{f.file}:{f.lines[0]}")
                 table_lines.append(
-                    f"| {f.severity.upper()} | `{_md_escape_cell(f.rule_id or '-')}` | "
-                    f"`{_md_escape_cell(f.file)}:{f.lines[0]}` | {_md_escape_cell(f.why)} |"
+                    f"| {f.severity.upper()} | {_code_span(f.rule_id or '-')} | {loc} | {_md_escape_cell(f.why)} |"
                 )
             table_lines.append("")
 
-    footer = f"\n---\n`hash={report.hash}` · `seed={report.request.seed}`"
+    footer = f"\n---\n{_code_span('hash=' + report.hash)} · `seed={report.request.seed}`"
 
     base_text = "\n".join(header_lines + table_lines)
     # Truncate finding table/details safely if the report is huge (e.g. 200 findings)
@@ -167,8 +176,8 @@ def render_md(report: Report, opts: RenderOptions) -> str:
         used = 0
         rows_header = ["| Sev | Patch | Location | Check | Why |", "|---|---|---|---|---|"]
         all_rows = [
-            f"| {f.severity.upper()} | `{_md_escape_cell(f.patch)}` | "
-            f"`{_md_escape_cell(f.file)}:{f.lines[0]}` | {_md_escape_cell(f.check)} | {_md_escape_cell(f.why)} |"
+            f"| {f.severity.upper()} | {_code_span(f.patch)} | "
+            f"{_code_span(f'{f.file}:{f.lines[0]}')} | {_md_escape_cell(f.check)} | {_md_escape_cell(f.why)} |"
             for f in filtered.findings
         ]
         for row in all_rows:

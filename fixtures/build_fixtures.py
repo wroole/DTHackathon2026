@@ -130,8 +130,10 @@ def build() -> dict[Path, str]:
         HERE / "mock_report.json": _report([_explained(f) for f in plain], checks=checks,
                                            external_tools=["ruff"]),
         HERE / "mock_report_noexplain.json": _report(plain, checks=checks, external_tools=["ruff"]),
-        **{HERE / "edge" / f"{k}.json": v for k, v in edge_reports().items()},
     }
+    for preview in out.values():  # also label the samples opened directly with `greenline show`
+        preview.meta["stub"] = True
+    out.update({HERE / "edge" / f"{k}.json": v for k, v in edge_reports().items()})
     return {p: r.model_dump_json(indent=2) + "\n" for p, r in out.items()}
 
 

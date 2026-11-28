@@ -1,0 +1,90 @@
+# Install greenline
+
+From the greenline checkout (the directory containing `pyproject.toml`), run
+this command in PowerShell, Bash, or WSL:
+
+```sh
+uv tool install --python 3.12 .
+```
+
+This builds a wheel, installs greenline and its application dependencies (including
+the runner's `pytest`) in an isolated tool environment, and puts `greenline` in
+uv's user executable directory. The wheel includes the preview data. After
+installation you can move or remove the checkout and use a new terminal without
+activating a virtual environment.
+
+**Prerequisites:** [uv](https://docs.astral.sh/uv/getting-started/installation/),
+Python 3.12 (uv can download it if needed), and access to the dependency index
+or a populated uv cache. For Git operations, have `git` on `PATH`. Make sure
+the directory printed by `uv tool dir --bin` is on `PATH`; if it isn't, run
+`uv tool update-shell` once and open a new terminal. If another copy of
+`greenline` is installed, check `command -v greenline` (PowerShell:
+`Get-Command greenline -All`) to see which one your shell will run. Put uv's
+executable directory before the old copy on `PATH` if necessary.
+
+To update a previous **uv tool** installation to this copy, run once:
+`uv tool install --reinstall --python 3.12 .` from the checkout. To remove it,
+run `uv tool uninstall greenline`. The `dev` extra is only needed for work on
+greenline's own test suite.
+
+## Run it from any directory
+
+```sh
+greenline
+```
+
+The bare command immediately opens a full-screen workspace, with the current
+directory and **check HEAD against main** selected. No startup confirmation is
+needed. Use **↑/↓** to move between settings, **←/→** to change values, and
+**Space** to open a picker or toggle a checkbox. In **Repository**, browse with
+the arrows and press **Space** on a folder to select it. **Action** also offers
+**compare** and **show** (a saved JSON report). For refs, cycle common values
+with **←/→**, or use **Space** to edit a custom branch name and **Tab** to save. **Display options**
+sets verbosity, severity, visible checks, evidence, and other display filters.
+
+Press **R** from the workspace to run. In the report, use **↑/↓** to select a
+finding, **→** to inspect it, and **Esc** to go back. **Q** quits from the
+workspace or report and restores your original terminal screen. The menu, progress,
+results and errors stay within the terminal window. For scripts or pipes, use a subcommand:
+
+```sh
+greenline check --repo "/path/to/my project" --checks empty_tests --offline
+greenline compare patch-a patch-b --repo "/path/to/my project" --base main --format json > report.json
+greenline show report.json --interactive
+```
+
+Replace the example paths and refs with your own. For instance, use
+`--repo "C:\work\my project"` in PowerShell or `--repo "/mnt/c/work/my project"`
+for the same directory in WSL. Save JSON as UTF-8 (for
+example, using Bash or PowerShell 7.4+ redirection). `--repo` defaults to the
+current directory; `check` defaults to `HEAD` against `main`. `greenline --help`
+lists all commands, including `llm-variance` and `bench`. `greenline check --help`
+lists the analysis, display and CI flags. Exit codes are `0` for success, `1`
+when a score exceeds `--fail-above`, and `2` for a usage or analysis error.
+
+## What runs in this build?
+
+`check` and `compare` analyze the selected Git refs. `empty_tests`, `crap`, and
+`no_coverage` are implemented. This build reports unavailable detectors and
+mutant generation in `meta.stubbed`, and labels the current scoring fallback
+with `meta.score: "placeholder"`. The gate uses that reported score.
+The explanation provider, LLM reviewer, benchmark measurements and SARIF import
+are not yet implemented. `llm-variance` can still rerun the mechanical analysis.
+
+To try the UI without a target environment, choose **show** and select
+`fixtures/mock_report.json` from the checkout. Saved reports open without any
+analysis; the supplied sample reports are explicitly labeled **Fixture preview**
+(`meta.stub: true` in JSON, `greenlinePreview: true` on SARIF export).
+
+**The target's environment is separate from installation.** `--repo` selects
+a directory. It does not install that project's requirements or select its
+`.venv`. The existing test runner uses greenline's own Python interpreter. To
+run checks that execute target tests, use a dedicated environment containing
+both greenline and the target's test dependencies. For those checks use Linux
+or WSL: process-group cleanup in the runner uses POSIX APIs. On native Windows
+the workspace, saved reports and the static `--checks empty_tests` check work.
+
+To reproduce the clean-install check from a development checkout, run
+`python -m pytest tests/packaging/install.py`. It uses temporary uv tool and
+executable directories, removes its unpacked source copy, then runs the installed
+command from an unrelated directory.

@@ -1,4 +1,5 @@
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -40,4 +41,17 @@ def tiny_repo(tmp_path: Path) -> Path:
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "patch")
     git(repo, "checkout", "-q", "main")
+    return repo
+
+
+@pytest.fixture(scope="session")
+def materialized_demo_repo(tmp_path_factory) -> Path:
+    """Create the documented demo refs once, in a new temporary repository."""
+    from greenline.runner import run
+
+    scratch = tmp_path_factory.mktemp("greenline-demo")
+    repo = scratch / "repo"
+    initializer = Path(__file__).resolve().parents[1] / "demo-repo" / "init_demo_repo.py"
+    result = run([sys.executable, str(initializer), str(repo)], scratch, timeout_s=60)
+    assert not result.timed_out and result.returncode == 0, result.stderr_tail
     return repo

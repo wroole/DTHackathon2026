@@ -380,6 +380,7 @@
       "worktree": 0.4,
       "coverage": 3.1,
       "mutation": 41.0
-    }
+    },
+    "stub": true
   }
 }

@@ -27,12 +27,16 @@ from greenline.render.style import (
 def _compute_verdict(report: Report) -> tuple[str, int]:
     """Build the primary 1-line verdict and headline risk score from report fields."""
     scores = report.scores
+    if report.meta.get("stubbed") and not any(f.source != "external" for f in report.findings):
+        return messages.INCOMPLETE_EMPTY, max((s.total for s in scores.values()), default=0)
     if report.command == "compare" and "A" in scores and "B" in scores:
         score_a = scores["A"].total
         score_b = scores["B"].total
         if score_a == score_b == 0 and not report.findings:
             return messages.VERDICT_CLEAN.format(score=0), 0
-        if score_b >= score_a:
+        if score_a == score_b:
+            return messages.VERDICT_EQUAL.format(score=score_a), score_a
+        if score_b > score_a:
             worst, worst_s, best, best_s = "B", score_b, "A", score_a
         else:
             worst, worst_s, best, best_s = "A", score_a, "B", score_b
@@ -44,23 +48,13 @@ def _compute_verdict(report: Report) -> tuple[str, int]:
         )
 
     headline_score = max((s.total for s in scores.values()), default=0)
-    survived = sum(
-        1
-        for f in report.findings
-        if f.check == "mutation" and f.source != "external"
-    )
-    if survived > 0:
-        total_mut = survived
-        for s in scores.values():
-            for part in s.parts:
-                if part.check == "mutation":
-                    total_mut = max(total_mut, part.count)
-        return (
-            messages.VERDICT_MUTATION_LIES.format(
-                survived=survived, total=total_mut, score=headline_score
-            ),
-            headline_score,
-        )
+    survived = {
+        ev.mutant_id
+        for f in report.findings if f.check == "mutation" and f.source == "mechanical"
+        for ev in f.evidence if ev.kind == "mutant" and ev.status == "survived"
+    }
+    if survived:
+        return messages.VERDICT_MUTATION_LIES.format(survived=len(survived), score=headline_score), headline_score
     non_ext = [f for f in report.findings if f.source != "external"]
     if non_ext:
         return (
@@ -89,6 +83,8 @@ def _render_summary_header(
     verdict_text, headline_score = _compute_verdict(full_report)
 
     header = Text()
+    if notice := messages.report_notice(full_report.meta):
+        header.append(notice + "\n", style="bold")
     header.append(verdict_text, style=score_color(headline_score))
 
     ref_bits = [f"{k}={v}" for k, v in full_report.refs.items()]
@@ -266,8 +262,6 @@ def _render_footer(
 
     console.print(Text(" · ".join(parts), style="dim"))
 
-    if full_report.meta.get("stub"):
-        console.print(Text(messages.STUB_MODE_NOTICE, style="dim"))
     if opts.mode == "normal":
         console.print(Text(messages.FOOTER_RERUN_HINT, style="dim"))
     if not full_report.request.explain and total_count > 0:
@@ -286,6 +280,8 @@ def render_text(
 
     if opts.mode == "quiet":
         verdict_text, headline_score = _compute_verdict(report)
+        if notice := messages.report_notice(report.meta):
+            verdict_text = f"{notice} {verdict_text}"
         exit_code = 1 if (fail_above is not None and any(s.total > fail_above for s in report.scores.values())) else 0
         console.print(
             Text(
@@ -303,7 +299,8 @@ def render_text(
 
     if not filtered.findings:
         console.print()
-        console.print(Text(messages.EMPTY_REPORT_MESSAGE, style="green"))
+        note = messages.FILTERED_EMPTY_MESSAGE if report.findings else messages.empty_message(report.meta)
+        console.print(Text(note))
         if opts.mode == "verbose":
             _render_score_breakdown(report, console)
         _render_footer(report, 0, opts, console)

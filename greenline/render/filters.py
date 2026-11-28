@@ -73,7 +73,7 @@ def apply_filters(report: Report, opts: RenderOptions) -> Report:
     if opts.finding_id:
         findings = [f for f in findings if f.id == opts.finding_id]
 
-    if opts.show_checks:
+    if opts.show_checks is not None:  # an explicitly empty UI selection shows no findings
         allowed_checks = set(opts.show_checks)
         findings = [f for f in findings if f.check in allowed_checks]
 
@@ -84,7 +84,7 @@ def apply_filters(report: Report, opts: RenderOptions) -> Report:
     if opts.file_glob:
         findings = [f for f in findings if fnmatch.fnmatch(f.file, opts.file_glob)]
 
-    if opts.only:
+    if opts.only is not None:
         only_set = set(opts.only)
         filtered_only: list[Finding] = []
         for f in findings:

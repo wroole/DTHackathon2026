@@ -45,5 +45,6 @@ def test_mock_covers_contract():
     assert "scattering" not in mock.checks_run  # partial on purpose
     plain = Report.model_validate_json(
         (FIXTURES / "mock_report_noexplain.json").read_text(encoding="utf-8"))
+    assert mock.meta["stub"] is True and plain.meta["stub"] is True
     assert all(f.explanation is None for f in plain.findings)
     assert plain.hash == mock.hash  # explanations are not hashed

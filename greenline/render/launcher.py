@@ -1,0 +1,240 @@
+"""Keyboard-operated settings for the no-argument terminal workspace."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Literal
+
+from greenline import messages as m
+from greenline.models import ALL_CHECKS, AnalysisRequest, CheckName, Severity
+from greenline.render.filters import VALID_EVIDENCE_KINDS, RenderOptions
+from greenline.render.picker import pick_path
+from greenline.render.screen import Screen, move, tail
+
+
+_VISIBLE = (*ALL_CHECKS, "external")
+_EVIDENCE = tuple(sorted(VALID_EVIDENCE_KINDS))
+
+
+@dataclass
+class Setup:
+    repo: Path = field(default_factory=Path.cwd)
+    action: str = "check"
+    report_path: Path = field(default_factory=lambda: Path("report.json"))
+    base: str = "main"
+    ref: str = "HEAD"
+    ref_a: str = "HEAD~1"
+    ref_b: str = "HEAD"
+    checks: set[CheckName] = field(default_factory=lambda: set(ALL_CHECKS))
+    explain: bool = False
+    offline: bool = False
+    seed: int = 0
+    max_mutants: int = 60
+    fail_above: int | None = None
+    cache_dir: Path | None = None
+    sarif: list[Path] = field(default_factory=list)
+    view: str = "browse"
+    mode: Literal["normal", "quiet", "verbose"] = "normal"
+    severity: Severity | Literal["all"] = "all"
+    visible: set[str] = field(default_factory=lambda: set(_VISIBLE))
+    evidence: set[str] = field(default_factory=lambda: set(_EVIDENCE))
+    top: int | None = None
+    file_glob: str = ""
+    finding_id: str = ""
+    no_color: bool = False
+    focus: str = "repo"
+
+    def request(self) -> AnalysisRequest:
+        checks = [c for c in ALL_CHECKS if c in self.checks]
+        return AnalysisRequest(repo=self.repo, base=self.base,
+                               refs=[self.ref] if self.action == "check" else [self.ref_a, self.ref_b],
+                               checks=None if len(checks) == len(ALL_CHECKS) else checks,
+                               explain=self.explain, offline=self.offline, seed=self.seed,
+                               max_mutants=self.max_mutants, cache_dir=self.cache_dir, import_sarif=self.sarif)
+
+    def options(self) -> RenderOptions:
+        return RenderOptions(mode=self.mode, min_severity=None if self.severity == "all" else self.severity,
+                             show_checks=None if len(self.visible) == len(_VISIBLE) else sorted(self.visible),
+                             only=None if len(self.evidence) == len(_EVIDENCE) else sorted(self.evidence),
+                             top=self.top, file_glob=self.file_glob or None, finding_id=self.finding_id or None,
+                             no_color=self.no_color)
+
+    def fields(self) -> list[str]:
+        if self.action == "show":
+            return ["action", "report_path", "fail_above", "view", "display_opts", "run"]
+        refs = ["ref"] if self.action == "check" else ["ref_a", "ref_b"]
+        return ["repo", "action", "base", *refs, "checks", "explain", "offline", "seed", "max_mutants",
+                "fail_above", "cache_dir", "sarif", "view", "display_opts", "run"]
+
+    def display(self, name: str) -> str:
+        if name == "run":
+            return "[R]"
+        if name in _MULTI:
+            return f"{len(getattr(self, name))} / {len(_MULTI[name])}"
+        if name == "display_opts":
+            return self.mode
+        if name == "sarif":
+            return ", ".join(p.name for p in self.sarif) or m.LAUNCH_NONE
+        value = getattr(self, name)
+        if isinstance(value, bool):
+            return "[x]" if value else "[ ]"
+        if value is None:
+            return m.LAUNCH_OFF if name == "fail_above" else m.LAUNCH_DEFAULT
+        return str(value) or m.LAUNCH_NONE
+
+
+_LABELS = {"repo": m.LAUNCH_REPO, "action": m.LAUNCH_ACTION, "base": m.LAUNCH_BASE, "ref": m.LAUNCH_REF,
+           "ref_a": m.LAUNCH_REF_A, "ref_b": m.LAUNCH_REF_B, "checks": m.LAUNCH_CHECKS,
+           "explain": m.LAUNCH_EXPLAIN, "offline": m.LAUNCH_OFFLINE, "seed": m.LAUNCH_SEED,
+           "max_mutants": m.LAUNCH_MAX_MUTANTS, "fail_above": m.LAUNCH_GATE, "cache_dir": m.LAUNCH_CACHE,
+           "sarif": m.LAUNCH_SARIF, "view": m.LAUNCH_OUTPUT, "report_path": m.LAUNCH_REPORT, "run": m.LAUNCH_RUN,
+           "display_opts": m.LAUNCH_DISPLAY, "mode": m.LAUNCH_MODE, "severity": m.INTERACTIVE_SEVERITY,
+           "visible": m.LAUNCH_VISIBLE, "evidence": m.LAUNCH_EVIDENCE, "top": m.LAUNCH_TOP,
+           "file_glob": m.LAUNCH_FILE, "finding_id": m.LAUNCH_FINDING, "no_color": m.LAUNCH_NO_COLOR}
+_CHOICES = {"action": ("check", "compare", "show"), "view": ("browse", "text", "json", "md", "sarif"),
+            "mode": ("normal", "quiet", "verbose"), "severity": ("all", "low", "medium", "high")}
+_MULTI = {"checks": ALL_CHECKS, "visible": _VISIBLE, "evidence": _EVIDENCE}
+_BOUNDS = {"seed": (None, None), "max_mutants": (1, 1000), "fail_above": (0, 100), "top": (0, None)}
+_PATHS = {"repo": (), "cache_dir": (), "report_path": (".json",), "sarif": (".sarif", ".json")}
+_REFS = ("ref", "ref_a", "ref_b", "base")
+_HELP = {"repo": m.LAUNCH_READY, "action": m.LAUNCH_ACTION_HELP, "checks": m.LAUNCH_CHECK_HELP,
+         "explain": m.HELP_EXPLAIN, "offline": m.HELP_OFFLINE, "view": m.HELP_FORMAT,
+         "display_opts": m.LAUNCH_DISPLAY_HELP, "report_path": m.LAUNCH_PICK_HINT,
+         **dict.fromkeys(_REFS, m.LAUNCH_REF_HINT), **dict.fromkeys(_BOUNDS, m.LAUNCH_OPTION_HINT),
+         **dict.fromkeys(("cache_dir", "sarif"), m.LAUNCH_PICK_OPTION)}
+
+
+def _toggle_many(screen: Screen, name: str, selected: set[str]) -> None:
+    choices = _MULTI[name]
+    index = 0
+    while True:
+        rows = [f"[{'x' if c in selected else ' '}]  {m.CHECK_LABELS.get(c, c)}" for c in choices]
+        help_text = m.LAUNCH_CHECK_HELP if name == "checks" else m.LAUNCH_DISPLAY_HELP
+        screen.draw(_LABELS[name], help_text, rows, m.LAUNCH_CHECK_HINT, focus=index)
+        key = screen.key()
+        if key in ("left", "esc", "q"):
+            return
+        if key in (" ", "enter", "right"):
+            selected.symmetric_difference_update([choices[index]])
+        elif key.lower() == "a":
+            if len(selected) == len(choices):
+                selected.clear()
+            else:
+                selected.update(choices)
+        else:
+            index = move(key, index, len(rows), screen.capacity)
+
+
+def _number(screen: Screen, name: str, value: int | None, key: str) -> int | None:
+    lo, hi = _BOUNDS[name]
+    optional = name in ("fail_above", "top")
+    if key in ("left", "right"):
+        if value is None:
+            return 0 if key == "right" else None
+        n = value + (1 if key == "right" else -1)
+        if optional and n < 0:
+            return None
+        n = max(lo, n) if lo is not None else n
+        return min(hi, n) if hi is not None else n
+    limits = "" if lo is None else f"{lo}+" if hi is None else f"{lo}–{hi}"
+    text = screen.edit(_LABELS[name], "" if value is None else str(value), limits)
+    if text is None:
+        return value
+    if not text and optional:
+        return None
+    n = int(text)
+    if (lo is not None and n < lo) or (hi is not None and n > hi):
+        raise ValueError
+    return n
+
+
+def _change(screen: Screen, setup: Setup, name: str, key: str) -> str:
+    label = _LABELS[name]
+    value = getattr(setup, name)
+    if key == "delete":
+        setattr(setup, name, getattr(Setup(), name))
+    elif name in _REFS and key in ("left", "right"):
+        refs = list(dict.fromkeys(("HEAD", "HEAD~1", setup.base, "main", "master", "develop", value)))
+        setattr(setup, name, refs[(refs.index(value) + (1 if key == "right" else -1)) % len(refs)])
+    elif name in _CHOICES:
+        choices = _CHOICES[name]
+        index = choices.index(value)
+        if key in ("left", "right"):
+            index = (index + (1 if key == "right" else -1)) % len(choices)
+        else:
+            index = screen.select(label, "", choices, index)
+        if index is not None:
+            setattr(setup, name, choices[index])
+    elif isinstance(value, bool):
+        setattr(setup, name, not value)
+    elif name in _BOUNDS:
+        try:
+            setattr(setup, name, _number(screen, name, value, key))
+        except ValueError:
+            return m.LAUNCH_VALUE_ERROR
+    elif key != "left":
+        if name in _PATHS:
+            start = value if isinstance(value, Path) else setup.repo
+            path = pick_path(screen, label, start, suffixes=_PATHS[name])
+            if path is not None:
+                if name == "sarif":
+                    if path in setup.sarif:
+                        setup.sarif.remove(path)
+                    else:
+                        setup.sarif.append(path)
+                else:
+                    setattr(setup, name, path)
+        elif name in _MULTI:
+            _toggle_many(screen, name, value)
+        else:
+            text = screen.edit(label, value)
+            if text is not None and (text.strip() or name not in _REFS):
+                setattr(setup, name, text.strip())
+    return ""
+
+
+def _rows(screen: Screen, setup: Setup, fields: list[str]) -> list[str]:
+    return [f"{_LABELS[k]:<19} {tail(setup.display(k), screen.console.width - 24)}" for k in fields]
+
+
+def _display_options(screen: Screen, setup: Setup) -> None:
+    fields = ["mode", "severity", "visible", "evidence", "top", "file_glob", "finding_id", "no_color"]
+    index, notice = 0, ""
+    while True:
+        screen.set_no_color(setup.no_color)
+        screen.draw(m.LAUNCH_DISPLAY, notice or m.LAUNCH_DISPLAY_HELP, _rows(screen, setup, fields),
+                    m.LAUNCH_DISPLAY_HINT, focus=index)
+        key = screen.key()
+        if key in ("esc", "q"):
+            return
+        if key in ("left", "right", " ", "enter", "delete"):
+            notice = _change(screen, setup, fields[index], key)
+        else:
+            index = move(key, index, len(fields), screen.capacity)
+
+
+def choose_run(screen: Screen, setup: Setup, notice: str = "") -> bool:
+    """Return on Run or Quit; all settings stay available when returning from a report."""
+    while True:
+        fields = setup.fields()
+        name = setup.focus
+        index = fields.index(name)
+        screen.draw(m.LAUNCH_HEADER, notice or _HELP.get(name, m.LAUNCH_HINT), _rows(screen, setup, fields),
+                    m.LAUNCH_HINT, focus=index)
+        key = screen.key()
+        if key.lower() in ("q", "esc"):
+            return False
+        if key.lower() == "r" or (name == "run" and key in (" ", "enter", "right")):
+            if setup.action != "show" and not setup.checks:
+                notice = m.LAUNCH_SELECT_CHECK
+                setup.focus = "checks"
+                continue
+            return True
+        if name == "display_opts" and key in ("right", " ", "enter"):
+            _display_options(screen, setup)
+            notice = ""
+        elif name not in ("run", "display_opts") and key in ("left", "right", " ", "enter", "delete"):
+            notice = _change(screen, setup, name, key)
+        else:
+            setup.focus = fields[move(key, index, len(fields), screen.capacity)]

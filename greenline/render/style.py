@@ -54,6 +54,10 @@ SOURCE_BADGE_STYLES: dict[str, tuple[str, str]] = {
     "external": ("blue", "IMPORTED"),
 }
 
+TUI_BRAND = "bold green"
+TUI_FOCUS = "bold reverse"
+TUI_HINT = "dim"
+
 
 def get_severity_style(severity: str) -> SeverityStyle:
     """Return SeverityStyle for a severity level, defaulting safely to low."""

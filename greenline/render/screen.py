@@ -1,0 +1,228 @@
+"""Alternate-screen viewport and single-key input shared by setup and reports."""
+
+from __future__ import annotations
+
+import codecs
+import os
+import sys
+import time
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
+
+from rich.console import Console, Group
+from rich.text import Text
+
+from greenline import messages
+from greenline.render.style import TUI_BRAND, TUI_FOCUS, TUI_HINT
+
+
+class ScreenUnavailable(Exception):
+    pass
+
+
+_ANSI = {"A": "up", "B": "down", "C": "right", "D": "left", "H": "home", "F": "end",
+         "1~": "home", "7~": "home", "4~": "end", "8~": "end", "3~": "delete",
+         "5~": "pageup", "6~": "pagedown", "Z": "backtab"}
+_WINDOWS = {"H": "up", "P": "down", "M": "right", "K": "left", "G": "home", "O": "end",
+            "I": "pageup", "Q": "pagedown", "S": "delete", "\x0f": "backtab"}
+_SINGLE = {"\r": "enter", "\n": "enter", "\t": "tab", "\x08": "backspace", "\x7f": "backspace",
+           "\x15": "clear"}
+
+
+@contextmanager
+def _input_mode(console: Console) -> Iterator[Callable[[float], str | None]]:
+    if os.name == "nt":
+        import ctypes
+        import msvcrt
+        from ctypes import wintypes
+
+        kernel = ctypes.windll.kernel32
+        handle = wintypes.HANDLE(msvcrt.get_osfhandle(console.file.fileno()))
+        mode = wintypes.DWORD()
+        vt_output = 0x0001 | 0x0004  # ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING
+        if not kernel.GetConsoleMode(handle, ctypes.byref(mode)) or not kernel.SetConsoleMode(handle, mode.value | vt_output):
+            raise ScreenUnavailable
+        legacy = console.legacy_windows
+        try:
+            console.legacy_windows = False  # VT processing is now enabled on this handle
+
+            def read_win(timeout: float) -> str | None:
+                deadline = time.monotonic() + timeout
+                while not msvcrt.kbhit():
+                    if time.monotonic() >= deadline:
+                        return None
+                    time.sleep(0.015)
+                ch = msvcrt.getwch()
+                if ch in ("\x00", "\xe0"):
+                    return _WINDOWS.get(msvcrt.getwch(), "unknown")
+                return ch
+
+            yield read_win
+        finally:
+            console.legacy_windows = legacy
+            kernel.SetConsoleMode(handle, mode.value)
+    else:
+        import select
+        import termios
+        import tty
+
+        fd = sys.stdin.fileno()
+        original = termios.tcgetattr(fd)
+        decoder = codecs.getincrementaldecoder(sys.stdin.encoding or "utf-8")(errors="replace")
+
+        def read_posix(timeout: float) -> str | None:
+            while select.select([fd], [], [], timeout)[0]:
+                data = os.read(fd, 1)
+                if not data:
+                    raise EOFError
+                char = decoder.decode(data)
+                if char:
+                    return char
+            return None
+
+        try:
+            tty.setcbreak(fd, termios.TCSANOW)
+            yield read_posix
+        finally:
+            termios.tcsetattr(fd, termios.TCSADRAIN, original)
+
+
+def single_line(value: str) -> str:
+    # Filenames and evidence must not introduce terminal controls or extra rows.
+    return "".join(ch if ch.isprintable() else " " for ch in value)
+
+
+def tail(value: str, width: int) -> str:
+    """Keep the filename / insertion point visible at the end of a long path."""
+    value = single_line(value)
+    reverse = Text(value[::-1])
+    if reverse.cell_len <= width:
+        return value
+    reverse.truncate(max(0, width - 1))
+    return "…" + reverse.plain[::-1]
+
+
+def move(key: str, index: int, count: int, page: int = 1) -> int:
+    delta = {"up": -1, "down": 1, "tab": 1, "backtab": -1, "pageup": -page, "pagedown": page,
+             "home": -count, "end": count}.get(key, 0)
+    return max(0, min(index + delta, count - 1))
+
+
+class Screen:
+    def __init__(self, console: Console, read: Callable[[float], str | None]):
+        self.console = console
+        self._read = read
+        self._size = console.size
+        self._pending: str | None = None
+        self._original_no_color = console.no_color
+
+    def set_no_color(self, enabled: bool) -> None:
+        self.console.no_color = self._original_no_color or enabled
+
+    @property
+    def capacity(self) -> int:
+        height = self.console.height
+        return max(1, height - (5 if height >= 6 else 2))
+
+    def draw(self, title: str, subtitle: str, rows: Sequence[str | Text], hint: str, *,
+             focus: int | None = None, offset: int = 0) -> None:
+        self._size = self.console.size
+        width, height = self._size
+        width = max(1, width - 1)  # leave the last cell alone, including on auto-wrapping Windows consoles
+        capacity = self.capacity
+        if focus is not None:
+            offset = min(focus // capacity * capacity, max(0, len(rows) - capacity))
+        head = Text(" greenline ", style=TUI_BRAND)
+        head.append(" / " + single_line(title), style="bold")
+        if len(rows) > capacity:
+            head.append(f"   {offset + 1}–{min(len(rows), offset + capacity)}/{len(rows)}", style=TUI_HINT)
+        rule = Text("─" * width, style=TUI_HINT)
+        lines = [head] if height > 1 else []
+        if height >= 6:
+            lines.extend((Text(" " + single_line(subtitle)), rule))
+        for i in range(capacity):
+            n = offset + i
+            prefix = (" › " if n == focus else "   ") if focus is not None else " "
+            row = Text(style=TUI_FOCUS if n == focus else "")
+            if n < len(rows):
+                row.append(prefix)
+                cell = rows[n]
+                row.append(cell if isinstance(cell, Text) else single_line(cell))
+            lines.append(row)
+        if height >= 6:
+            lines.append(rule)
+        if height >= 3:
+            lines.append(Text(" " + hint, style=TUI_HINT))
+        for line in lines:
+            line.truncate(width, overflow="ellipsis")
+        self.console.update_screen(Group(*lines), region=(0, 0, width, height))
+
+    def key(self) -> str:
+        while True:
+            if self.console.size != self._size:
+                return "resize"
+            ch, self._pending = self._pending, None
+            ch = ch or self._read(0.15)
+            if ch is None:
+                continue
+            if ch in ("\x03", "\x04", "\x1a"):
+                raise EOFError
+            if ch != "\x1b":
+                return _SINGLE.get(ch, ch)
+            prefix = self._read(0.06)
+            if prefix not in ("[", "O"):
+                self._pending = prefix
+                return "esc"
+            seq = ""
+            while len(seq) < 16:
+                c = self._read(0.06)
+                if not c:
+                    break
+                seq += c
+                if "@" <= c <= "~":
+                    break
+            return _ANSI.get(seq, "unknown")
+
+    def select(self, title: str, subtitle: str, rows: Sequence[str], index: int = 0) -> int | None:
+        while True:
+            self.draw(title, subtitle, rows, messages.INTERACTIVE_SELECT_HINT, focus=index)
+            key = self.key()
+            if key in ("esc", "left", "q"):
+                return None
+            if key in ("enter", "right", " ") and rows:
+                return index
+            index = move(key, index, len(rows), self.capacity)
+
+    def edit(self, title: str, value: str, subtitle: str = "") -> str | None:
+        cursor = len(value)
+        while True:
+            # Keep the insertion point visible for long paths / refs.
+            width = max(1, self.console.width - 6)
+            prefix = tail(value[:cursor], width)
+            self.draw(title, subtitle, [prefix + "▏" + value[cursor:]], messages.LAUNCH_EDIT_HINT)
+            key = self.key()
+            if key == "esc":
+                return None
+            if key in ("tab", "enter"):
+                return value
+            if key == "clear":
+                value, cursor = "", 0
+            elif key in ("left", "right", "home", "end"):
+                cursor = {"left": max(0, cursor - 1), "right": min(len(value), cursor + 1),
+                          "home": 0, "end": len(value)}[key]
+            elif key == "backspace" and cursor:
+                value, cursor = value[:cursor - 1] + value[cursor:], cursor - 1
+            elif key == "delete":
+                value = value[:cursor] + value[cursor + 1:]
+            elif len(key) == 1 and key.isprintable():
+                value, cursor = value[:cursor] + key + value[cursor:], cursor + 1
+
+
+@contextmanager
+def open_screen(console: Console) -> Iterator[Screen]:
+    if not console.is_terminal or console.is_dumb_terminal:
+        raise ScreenUnavailable
+    with _input_mode(console) as read, console.screen(hide_cursor=True):
+        if not console.is_alt_screen:
+            raise ScreenUnavailable
+        yield Screen(console, read)
