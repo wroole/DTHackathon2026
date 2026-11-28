@@ -17,6 +17,10 @@ _VISIBLE = (*ALL_CHECKS, "external")
 _EVIDENCE = tuple(sorted(VALID_EVIDENCE_KINDS))
 
 
+# The same full-screen finding list that `greenline check ... -i` opens.
+INTERACTIVE_VIEW = "interactive (-i)"
+
+
 @dataclass
 class Setup:
     repo: Path = field(default_factory=Path.cwd)
@@ -34,7 +38,7 @@ class Setup:
     fail_above: int | None = None
     cache_dir: Path | None = None
     sarif: list[Path] = field(default_factory=list)
-    view: str = "browse"
+    view: str = INTERACTIVE_VIEW
     mode: Literal["normal", "quiet", "verbose"] = "normal"
     severity: Severity | Literal["all"] = "all"
     visible: set[str] = field(default_factory=lambda: set(_VISIBLE))
@@ -92,14 +96,14 @@ _LABELS = {"repo": m.LAUNCH_REPO, "action": m.LAUNCH_ACTION, "base": m.LAUNCH_BA
            "display_opts": m.LAUNCH_DISPLAY, "mode": m.LAUNCH_MODE, "severity": m.INTERACTIVE_SEVERITY,
            "visible": m.LAUNCH_VISIBLE, "evidence": m.LAUNCH_EVIDENCE, "top": m.LAUNCH_TOP,
            "file_glob": m.LAUNCH_FILE, "finding_id": m.LAUNCH_FINDING, "no_color": m.LAUNCH_NO_COLOR}
-_CHOICES = {"action": ("check", "compare", "show"), "view": ("browse", "text", "json", "md", "sarif"),
+_CHOICES = {"action": ("check", "compare", "show"), "view": (INTERACTIVE_VIEW, "text", "json", "md", "sarif"),
             "mode": ("normal", "quiet", "verbose"), "severity": ("all", "low", "medium", "high")}
 _MULTI = {"checks": ALL_CHECKS, "visible": _VISIBLE, "evidence": _EVIDENCE}
 _BOUNDS = {"seed": (None, None), "max_mutants": (1, 1000), "fail_above": (0, 100), "top": (0, None)}
 _PATHS = {"repo": (), "cache_dir": (), "report_path": (".json",), "sarif": (".sarif", ".json")}
 _REFS = ("ref", "ref_a", "ref_b", "base")
 _HELP = {"repo": m.LAUNCH_READY, "action": m.LAUNCH_ACTION_HELP, "checks": m.LAUNCH_CHECK_HELP,
-         "explain": m.HELP_EXPLAIN, "offline": m.HELP_OFFLINE, "view": m.HELP_FORMAT,
+         "explain": m.HELP_EXPLAIN, "offline": m.HELP_OFFLINE, "view": m.LAUNCH_VIEW_HELP,
          "display_opts": m.LAUNCH_DISPLAY_HELP, "report_path": m.LAUNCH_PICK_HINT,
          **dict.fromkeys(_REFS, m.LAUNCH_REF_HINT), **dict.fromkeys(_BOUNDS, m.LAUNCH_OPTION_HINT),
          **dict.fromkeys(("cache_dir", "sarif"), m.LAUNCH_PICK_OPTION)}

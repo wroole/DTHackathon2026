@@ -144,3 +144,8 @@ Format:
   - Snapshot pictures regenerated: only the AI model name in the explanation header changed.
   - `.env` is now in `.gitignore` (it holds `PERUN_API_KEY`).
 - Needs: aiml: regenerate fixtures with the script next time. frontend: review the changed test when back.
+
+## 2026-11-29 01:15: backend (Claude Code), frontend files on the human's request
+- Done (branch `ui/workspace-look`): in the start screen (plain `greenline`), the result view that opens the interactive finding list is now called "interactive (-i)" (was "browse"), the field is labelled "Show results as", and its help line explains it is the same view as `greenline check ... -i`. One constant, `launcher.INTERACTIVE_VIEW`, is used by both the form and `cli._workspace`. Test: `tests/cli/test_launcher_view.py`.
+- Found while running a check through the start screen on demo-repo (22 findings, risk 96/100): mutants are also generated inside **test files** (e.g. `tests/test_dispatch.py:10`, `'250.0' -> '251.0'`). Changing a test's own input values says nothing about how well the code is tested, so these "survived mutants" are noise and inflate the score.
+- Needs: aiml: skip test files in `generate()` (the same rule as `detectors.no_coverage.is_test_file`). If you prefer, Backend can also refuse such specs in the engine; say so here.
