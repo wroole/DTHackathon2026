@@ -91,3 +91,9 @@ Format:
 - Done (branch `ui/framed-tables`): the interactive view (`-i`, `render/interactive.py`) now uses the same rounded `greenline` header panel and a framed "Findings" table (`framed_table`). Its Location column sizes to content, so `dispatch/routes.py:14` no longer breaks at 100+ columns.
 - Not done: at 80 columns the Why column gets narrow (six columns plus a frame). Possible fix: hide the Patch column for `check` reports, or show the Why text on a second row.
 - Needs: frontend: review when back.
+
+## 2026-11-28 22:30: backend (Claude Code), also frontend files on the human's request
+- Done (branch `backend/better-test-errors`): `GreenlineError("tests_fail_on_base").detail` now has `patch`, `returncode`, `reason` (what pytest's exit code means), `failed` (test ids), `summary`, `hint` (missing module → install deps in greenline's env; missing env var → greenline's clean env) and `output_tail` / `stderr_tail` (worktree paths replaced by "."). `cli._fail` prints `messages.format_error_details(code, detail)` under the error line, as plain Text.
+- Why: on a real project the message only said "tests already fail", with no way to see which test or why. The usual cause is greenline's sandbox (its own Python, clean env), not a real failure.
+- Note: there is no coverage minimum; only a passing unmutated suite is required. Uncovered lines are simply not mutated.
+- Needs: frontend: review the `messages.py` / `cli.py` change when back.

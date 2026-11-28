@@ -133,7 +133,7 @@ INTERACTIVE_INVALID_CHOICE = "Enter a valid finding number, 'f' to filter, or 'q
 ERROR_TEMPLATES: dict[str, str] = {
     "not_git": "Target repository is not a valid git repository. Pass --repo PATH pointing to a git repo.",
     "bad_ref": "Git reference '{ref}' could not be resolved. Check branch/commit name with 'git branch -a'.",
-    "tests_fail_on_base": "Tests already fail on the unmutated code. Fix failing tests before running mutation analysis.",
+    "tests_fail_on_base": "Tests fail on the unmutated code of patch {patch}: {reason}. greenline needs a passing test suite before it can check anything (no minimum coverage is required).",
     "no_coverage_data": "No Python line coverage data was collected. Ensure pytest runs and covers Python files.",
     "timeout": "Analysis timed out while executing repository tests. Reduce scope with --max-mutants or --checks.",
     "no_api_key": "ANTHROPIC_API_KEY is not set. Run without --explain, use --offline with a warm cache, or export ANTHROPIC_API_KEY.",
@@ -170,3 +170,28 @@ def format_error(code: str, detail: dict[str, Any] | None = None) -> str:
 class _SafeDict(dict):
     def __missing__(self, key: str) -> str:
         return f"<{key}>"
+
+
+ERROR_OUTPUT_LINES = 25
+
+
+def format_error_details(code: str, detail: dict[str, Any] | None = None) -> list[str]:
+    """Extra lines printed under the error line. Values are repo/test output: render as plain text."""
+    d = detail or {}
+    if code != "tests_fail_on_base":
+        return []
+    lines: list[str] = []
+    failed = d.get("failed") or []
+    if failed:
+        lines.append(f"Failing tests ({len(failed)}):")
+        lines.extend(f"  - {t}" for t in failed)
+    if d.get("summary"):
+        lines.append(f"pytest summary: {d['summary']}")
+    if d.get("hint"):
+        lines.append(f"Hint: {d['hint']}")
+    output = str(d.get("output_tail") or d.get("stderr_tail") or "").rstrip()
+    if output:
+        tail = output.splitlines()[-ERROR_OUTPUT_LINES:]
+        lines.append(f"Last {len(tail)} lines of the test output:")
+        lines.extend(f"  | {line}" for line in tail)
+    return lines
