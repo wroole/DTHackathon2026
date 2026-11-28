@@ -196,9 +196,13 @@ def _scores(ctx: Context, findings: list[Finding], results: list[MutantResult],
 
 def _explain(findings: list[Finding], ctx: Context, progress: ProgressFn) -> list[Finding]:
     explain = load_optional("greenline.llm.explain", "explain_findings", _missing_explain)
+    # One finding at a time, so the progress moves after every AI answer instead of jumping from
+    # 0 to done at the end. Each finding gets its own AI call either way, so the result is the same.
     progress("explain", 0, len(findings))
-    explained = explain(findings, ctx)
-    progress("explain", len(findings), len(findings))
+    explained: list[Finding] = []
+    for done, finding in enumerate(findings, start=1):
+        explained.extend(explain([finding], ctx))
+        progress("explain", done, len(findings))
     if len(explained) != len(findings) or any(f.explanation is None for f in explained):
         raise GreenlineError("explain_failed", {"reason": "some findings have no explanation"})
     strip = [f.model_copy(update={"explanation": None}) for f in explained]
