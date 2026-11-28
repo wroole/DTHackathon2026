@@ -33,3 +33,13 @@ Format:
 - Contract: frozen v1. Changes only through CONTRACT_REQUESTS.md; optional fields are cheap, renames/removals are not.
 - Needs: frontend: build `cli.py` + renders against `greenline.api.analyze` (stub returns `fixtures/mock_report*.json`) and `fixtures/edge/*.json`. Catch `greenline.api.GreenlineError` (`.code`, `.detail`) → messages.py + exit 2.
 - Needs: aiml: implement `detect(ctx)` in `greenline/detectors/{duplication,scattering,change_sim}.py`; the registry picks them up automatically once the module exists. Until `scoring.py` exists, `report.placeholder_score` is used.
+
+## 2026-11-28 19:40: backend (Claude Code)
+- Done (branch `backend/foundations`, on top of `backend/contract-v1`):
+  - `runner.py`: argv only, timeout + process-group kill, allowlisted env (no secrets), stdin closed, output tail from disk (64 KB), rlimits CPU / 4 GB memory / 256 MB per file, parent made non-dumpable so children can't read `/proc/<ppid>/environ` (holds the API key).
+  - `git.py`: `repo_root`, `resolve_ref` (rev-parse --verify, `--end-of-options`), `worktree()` context manager (cleaned up on error/Ctrl+C), `changed_lines` via `git diff -U0 base...ref` (only .py, renames by new path, deleted skipped, `..`/absolute paths dropped). Repo hooks and external diff drivers are disabled.
+  - `coverage_map.py`: one `coverage run -m pytest` per worktree with our own rcfile; contexts are **pytest node ids** via a tiny plugin `greenline/_pytest_ctx.py` (coverage's `test_function` only gives dotted names). Failing suite → `GreenlineError("tests_fail_on_base")`, hang → `"timeout"`, no tests → empty map.
+- For AI/ML: `runner.run_python(worktree, code, timeout_s)` is ready for change_sim. It uses greenline's own Python (`sys.executable`), so the analyzed repo's deps must be installed in the same env (true for demo-repo; Docker image installs both).
+- Known limit: a test that calls `setsid()` escapes the group kill. Docker mode (`--network none`) is the real boundary; per-job cgroup/PID namespace if we ever need it outside Docker.
+- Broken/unfinished: `api.analyze` still returns the mock; `build_context`, mutation engine, detectors, SARIF import not started.
+- Needs: none.

@@ -41,10 +41,9 @@ def test_parse_diff_rename_delete_and_unsafe_paths():
 
 def test_worktree_is_cleaned_up_even_on_error(tiny_repo: Path):
     sha = g.resolve_ref(tiny_repo, "patch")
-    with pytest.raises(RuntimeError):
-        with g.worktree(tiny_repo, sha) as wt:
-            assert "ship" in (wt / "calc.py").read_text()
-            raise RuntimeError("boom")
+    with pytest.raises(RuntimeError), g.worktree(tiny_repo, sha) as wt:
+        assert "ship" in (wt / "calc.py").read_text()
+        raise RuntimeError("boom")
     assert not wt.exists()
     listed = subprocess.run(["git", "-C", str(tiny_repo), "worktree", "list"],
                             capture_output=True, text=True).stdout
@@ -66,6 +65,5 @@ def test_worktree_does_not_run_repo_hooks(tiny_repo: Path, tmp_path: Path):
 
 
 def test_worktree_rejects_unresolved_ref(tiny_repo: Path):
-    with pytest.raises(ValueError):
-        with g.worktree(tiny_repo, "main"):
-            pass
+    with pytest.raises(ValueError), g.worktree(tiny_repo, "main"):
+        pass
