@@ -16,8 +16,8 @@ OUTPUT_TAIL_BYTES = 64 * 1024
 MEMORY_LIMIT_BYTES = 4 * 1024**3
 FILE_SIZE_LIMIT_BYTES = 256 * 1024**2   # per file the child writes, incl. its stdout/stderr files
 _PR_SET_DUMPABLE = 4
-# shortcut: a test that calls setsid() escapes the group kill; Docker mode is the real boundary,
-# upgrade to a cgroup / PID namespace per job if we ever run outside Docker by default
+# shortcut: a test that calls setsid() escapes the group kill; a cgroup / PID namespace per job
+# would close that gap if analyzing untrusted code ever needs a stronger boundary
 _ENV_ALLOWLIST = ("PATH", "HOME", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "TMPDIR", "SYSTEMROOT")
 
 

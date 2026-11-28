@@ -7,12 +7,15 @@ an explicit text label so output remains unambiguous under NO_COLOR or CI logs.
 from __future__ import annotations
 
 import os
+import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import TextIO
 
 from rich import box
 from rich.cells import cell_len
 from rich.console import Console
+from rich.segment import Segment
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
@@ -82,6 +85,25 @@ def score_color(score: int) -> str:
     return "bold green"
 
 
+# Control characters except tab and newline, including C1 codes (\x9b starts an escape sequence too).
+_UNSAFE_CONTROLS = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+
+
+class SafeConsole(Console):
+    """A console that never lets printed text drive the terminal.
+
+    Repo code, file names, test output, imported reports and AI text are all untrusted, and rich
+    prints an ESC inside text as-is, so a crafted string could clear the screen or fake output.
+    Control characters inside text become spaces here, in the one place all output passes; rich's
+    own colors and cursor moves are kept, because rich adds them separately from the text.
+    (Hooks rich's output step; rich is pinned to an exact version in pyproject.toml.)"""
+
+    def _render_buffer(self, buffer: Iterable[Segment]) -> str:
+        return super()._render_buffer(
+            seg if seg.control else Segment(_UNSAFE_CONTROLS.sub(" ", seg.text), seg.style)
+            for seg in buffer)
+
+
 def make_console(
     *,
     no_color: bool = False,
@@ -93,7 +115,7 @@ def make_console(
     """Create a Rich Console honoring NO_COLOR and explicit flags."""
     env_no_color = bool(os.environ.get("NO_COLOR"))
     disable_color = no_color or env_no_color
-    return Console(
+    return SafeConsole(
         no_color=disable_color,
         color_system=None if disable_color else "auto",
         width=width,
