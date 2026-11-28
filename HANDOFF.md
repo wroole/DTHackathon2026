@@ -103,3 +103,8 @@ Format:
 - Why: on a real project the message only said "tests already fail", with no way to see which test or why. The usual cause is greenline's sandbox (its own Python, clean env), not a real failure.
 - Note: there is no coverage minimum; only a passing unmutated suite is required. Uncovered lines are simply not mutated.
 - Needs: frontend: review the `messages.py` / `cli.py` change when back.
+
+## 2026-11-28 22:50: backend (Claude Code), frontend files on the human's request
+- Done: merged `origin/main` (full-screen workspace) + `backend/better-test-errors`; 117 tests pass. `ui/stubbed-checks` was NOT merged: the frontend's own `meta.stubbed` handling ("partial", never "clean") replaces it.
+- Done (branch `ui/exact-filter`): in the full-screen list, `[f]` now shows ONLY the chosen severity (human request: "medium" must not include HIGH). Subtitle shows "· only medium". The launcher's start option "Minimum severity" and the CLI `--severity` stay a minimum. New text `messages.INTERACTIVE_ONLY_SEVERITY`, test `tests/render/test_interactive_filter.py`.
+- Needs: frontend: review when back.
