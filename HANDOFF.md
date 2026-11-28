@@ -71,3 +71,8 @@ Format:
 - Why Backend did it: the frontend agent is offline; the human asked for the change directly.
 - Not done: at ~60 columns the Findings header wraps "Location" into "Locati/on". That was already the case on main before this change.
 - Needs: frontend: review `framed_table` when back; reuse it for any new table.
+
+## 2026-11-28 21:35: backend (Claude Code), frontend files edited on the human's request
+- Done (branch `ui/framed-tables`): the interactive view (`-i`, `render/interactive.py`) now uses the same rounded `greenline` header panel and a framed "Findings" table (`framed_table`). Its Location column sizes to content, so `dispatch/routes.py:14` no longer breaks at 100+ columns.
+- Not done: at 80 columns the Why column gets narrow (six columns plus a frame). Possible fix: hide the Patch column for `check` reports, or show the Why text on a second row.
+- Needs: frontend: review when back.
