@@ -4,6 +4,8 @@ Guidelines for the LLM agent (and the human) who builds the greenline engine: ev
 Write your prompts from this file. Product and plan: [PLAN.md](PLAN.md), [PROJECT.md](PROJECT.md). Shared rules for all agents: [AGENTS.md](AGENTS.md).
 The other two guides: [AIML_AGENT_GUIDE.md](AIML_AGENT_GUIDE.md) (what to check), [FRONTEND_AGENT_GUIDE.md](FRONTEND_AGENT_GUIDE.md) (what the human sees).
 
+> **Status (2026-11-29):** most of the work this guide plans is done. See "Where the project stands" in [AGENTS.md](AGENTS.md) before starting anything.
+
 ## 0. Role and boundaries
 
 Backend answers **"how to run"**. AI/ML answers **"what to check"**. The frontend answers **"how it looks"**.
@@ -55,7 +57,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal, Union
 from pydantic import BaseModel, Field
 
-SCHEMA_VERSION = "1"
+SCHEMA_VERSION = "2"   # v2 added the optional project_dir fields below
 Severity = Literal["low", "medium", "high"]
 Lines = tuple[int, int]                     # 1-based, inclusive, repo-relative file paths
 CheckName = Literal["mutation", "duplication", "scattering", "change_sim",
@@ -75,6 +77,7 @@ class AnalysisRequest(BaseModel):
     offline: bool = False                        # LLM from cache only
     cache_dir: Path | None = None                # None = get_app_dir("greenline")/<repo-id>/
     import_sarif: list[Path] = []                # external SARIF files to merge (source="external")
+    project_dir: Path | None = None              # v2: repo-relative folder the tests run from (None = repo root)
 
 # ---------- evidence (tagged union) ----------
 class RelatedEv(BaseModel):
@@ -162,6 +165,7 @@ class Context(BaseModel):
     seed: int
     offline: bool = False
     cache_dir: Path
+    project_dir: Path | None = None              # v2: same folder, so mutants are tested where the tests run
 
 class MutantSpec(BaseModel):                     # named *Spec* so it never clashes with MutantEv
     id: str
@@ -205,7 +209,7 @@ def llm_variance(request: AnalysisRequest, runs: int) -> VarianceReport       # 
 def bench(dataset_dir: Path, seed: int = 0) -> Any                            # thin wrapper over AI/ML (internal tool)
 
 # Backend provides to AI/ML
-def build_context(request: AnalysisRequest) -> Context
+def build_context(request: AnalysisRequest) -> ContextManager[Context]  # `with build_context(req) as ctx:`; removes worktrees on exit
 def run_python(worktree: Path, code: str, timeout_s: float) -> RunResult      # runner.py, used by AI/ML change_sim
 def run_tests(worktree: Path, test_ids: list[str], timeout_s: float) -> RunResult
 def execute(specs: list[MutantSpec], ctx: Context,

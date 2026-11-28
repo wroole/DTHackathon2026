@@ -56,6 +56,7 @@ class AnalysisRequest(BaseModel):          # built by Frontend, consumed by Back
     offline: bool = False                  # LLM from cache only
     cache_dir: Path | None = None          # None = app dir (get_app_dir("greenline"))
     import_sarif: list[Path] = []          # external SARIF reports (Ruff, Semgrep, Sonar…) to merge in
+    project_dir: Path | None = None        # v2: folder inside the repo to run the tests from (repos with several projects)
 
 class Explanation(BaseModel):              # AI text, never proof
     text: str
@@ -124,7 +125,8 @@ greenline show <report.json>             # re-render a saved Report, no analysis
 greenline llm-variance <ref> --runs N
 greenline bench <dir>
 Common: --format text|json|md|sarif, --fail-above N, --offline, --cache-dir PATH, --max-mutants N,
-        --import-sarif PATH (repeatable: merge findings from Ruff/Semgrep/Sonar/…)
+        --import-sarif PATH (repeatable: merge findings from Ruff/Semgrep/Sonar/…),
+        --project-dir PATH (repos with several projects: tests run from that folder, only its changes are checked)
 ```
 - Default `--checks` is all checks. `--explain` is off by default, because it needs `PERUN_API_KEY` or a warm cache with `--offline`.
 - Display options (filters, collapse/expand, verbosity) are frontend-only. They never change the request, the hash or the exit code.
@@ -159,6 +161,22 @@ Install with `pip install -e ".[dev]"`. Test with `pytest`. Run `greenline compa
 - **Claude Code:** reads `CLAUDE.md`, which imports this file.
 - **Antigravity:** check in the first 10 minutes whether it picks up `AGENTS.md`. If it doesn't, add a workspace rule that says "Follow AGENTS.md and your role guide".
 - **ChatGPT (chat):** no repo access. Paste this file, your role guide and the files you change, and bring the result back through a PR.
+
+## Where the project stands (2026-11-29)
+The guides below were written as plans; this is what exists now. If a guide says "stub" or "later"
+for something listed here as done, this list is right.
+- **Contract v2** (`SCHEMA_VERSION = "2"`): v1 plus the optional `AnalysisRequest.project_dir` and
+  `Context.project_dir`. Saved v1 reports still load.
+- **Done:** the real `api.analyze` pipeline; git worktrees; coverage map with pytest test names; the
+  safe test runner; the mutation engine; all seven checks (mutation, duplication, scattering,
+  change_sim, empty_tests, crap, no_coverage); the real score; Perun explanations (`--explain`) and
+  `llm-variance`; `--project-dir`; detailed errors when the tests fail before analysis; the CLI, the
+  full-screen start screen and finding list, and all output formats.
+- **Mutants** come only from fixed rules over the code's structure (`ast` + `tokenize`), never from an
+  LLM yet, and test files are never mutated. One rule decides what a test file is:
+  `greenline/mutator/arid.is_test_file`.
+- **Not done yet:** the SARIF importer (`--import-sarif` is accepted but imports nothing), LLM-proposed
+  mutants, `bench` measurements, `Dockerfile` and the GitHub Action.
 
 ## Docs status
 All role guides and PLAN.md are synced with this architecture: `cli.py` belongs to Frontend, `api.py` to Backend, `--explain` is per finding, `Finding.check` matches `--checks`, and check selection is part of the request. If you find a contradiction, this file wins. Log the contradiction in `HANDOFF.md`.

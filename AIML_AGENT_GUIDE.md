@@ -4,6 +4,8 @@ Guidelines for the LLM agent (and the human) who builds the greenline analysis: 
 Write your prompts from this file. Product and plan: [PLAN.md](PLAN.md), [PROJECT.md](PROJECT.md). Shared rules for all agents: [AGENTS.md](AGENTS.md).
 The contract (`greenline/models.py`) and all interfaces are defined in [BACKEND_AGENT_GUIDE.md](BACKEND_AGENT_GUIDE.md) §1–2. Read those two sections first.
 
+> **Status (2026-11-29):** most of the work this guide plans is done. See "Where the project stands" in [AGENTS.md](AGENTS.md) before starting anything.
+
 ## 0. Role and boundaries
 
 Backend answers **"how to run"**. AI/ML answers **"what to check"**. The frontend answers **"how it looks"**.

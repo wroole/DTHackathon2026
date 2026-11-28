@@ -157,3 +157,6 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
 - Start screen: new "Project folder" field under Repository (empty = whole repo), sent as `project_dir`. Launcher tests that count arrow presses got one extra press.
 - no_coverage: one finding per function, naming its untested lines ("lines 14-16, 18-23"), instead of one finding per uncovered fragment.
 - Full-screen view: unread typed-ahead input is discarded on exit (it used to run in the shell), and SIGTERM/SIGHUP now exit normally so the terminal is restored. PTY test covers quit, Ctrl+C, SIGTERM, SIGHUP and typed-ahead text.
+
+## 2026-11-29 02:30: backend (Claude Code), docs
+- Done: README.md, INSTALL.md, AGENTS.md and the three role guides now describe what exists today: contract v2 with `project_dir`, all seven checks and the real score, Perun explanations and llm-variance, `--project-dir` and the start screen's "Project folder" / "Show results as: interactive (-i)" fields, what a project needs for greenline to run its tests, and what is still missing (SARIF importer, LLM-proposed mutants, bench numbers, Docker, GitHub Action). AGENTS.md has a new "Where the project stands" section; each guide points to it.
