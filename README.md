@@ -42,14 +42,15 @@ greenline show report.json --interactive
 - `greenline check [REF]` — analyze one ref against `--base` (default `main`).
 - `greenline compare <REF_A> <REF_B>` — compare two candidate patches side by side.
 - `greenline show <REPORT_JSON>` — re-render a saved `Report` with display filters or another output format.
-- `greenline llm-variance <REF> --runs N` — rerun the mechanical analysis and compare hashes. No live LLM reviewer is included yet.
+- `greenline llm-variance <REF> --runs N` — ask the Perun reviewer N times whether the change may be merged and count its answers; greenline's own analysis is rerun 3 times to show that its report hash never changes.
 - `greenline bench <DATASET_DIR>` — benchmark entry point; this build returns no measurements.
 
 ## Key flags
 
 ### Analysis flags (select what runs)
 - `--checks mutation,duplication,scattering,change_sim,empty_tests,crap,no_coverage` — run only listed checks (default: all).
-- `--explain` — request per-finding AI explanations. The provider is not yet included in this build.
+- `--explain` — add an AI explanation (Perun) to every finding. Needs `PERUN_API_KEY` (see INSTALL.md) or, with `--offline`, a cache from an earlier online run.
+- `--project-dir PATH` — for repos that hold several projects: the folder (inside the repo) of the Python project to check, e.g. `fastapi_app`. Its tests run from there and only its changes are checked.
 - `--seed N` — deterministic seed for mutant sampling and Hypothesis input generation.
 - `--max-mutants N` — cap executed mutants (default `60`).
 - `--import-sarif PATH` — repeatable; the CLI validates input files, but the backend importer is not implemented yet.
@@ -62,9 +63,7 @@ greenline show report.json --interactive
 - `--show-checks ...`, `--severity high|medium|low`, `--file "dispatch/*.py"`, `--top N`, `--finding ID`
 - `--fail-above N` — exit `1` when any patch score exceeds `N` (exit `2` on tool/validation error).
 
-## Planned scoring formula (`0–100`)
-
-This build marks the temporary severity-based score as `meta.score: "placeholder"`.
+## Scoring formula (`0–100`)
 
 `score = min(100, sum_of_parts)` computed **only** from `checks_run` (imported SARIF findings are never scored):
 
@@ -72,12 +71,30 @@ This build marks the temporary severity-based score as `meta.score: "placeholder
 - **Duplication / Scattering:** `min(25, 8 × (places_to_edit - 1))` per group, capped at `30`
 - **Change Simulation:** `+20` per rule with a counterexample disagreement, capped at `30`
 - **Empty Tests:** `+5` per empty/trivial test, capped at `15`
-- **No Coverage:** `+3` per uncovered changed range, capped at `15`
+- **No Coverage:** `+3` per function with untested changed lines, capped at `15`
 - **CRAP Score:** `+4` per function with `CRAP > 30` (`+8` if `> 60`), capped at `15`
+
+## Running it on your own project
+
+greenline runs your project's test suite itself, so it needs what your tests need:
+
+- **Your project's packages** installed in the same Python environment as greenline.
+- **Services your tests use** (a database, Redis, …) running before you start.
+- **No secrets in the environment:** tests run with a clean environment (only `PATH`, `HOME`, `LANG` and
+  similar) so API keys never reach your code. Tests that read settings from environment variables need a default.
+- **A passing test suite** on the code as it is. No minimum coverage is required; untested lines are simply
+  reported instead of mutated.
+
+If the tests fail before any check starts, greenline says why: the failing tests, the reason, a hint
+(missing package, service not running, environment variable) and the end of the test output.
 
 ## Honest limitations
 
 - Analyzes Python code only (`ast`, `coverage`, `radon`, `hypothesis`).
-- Mutation testing runs only on changed and covered lines to stay fast (`~1s` per mutant).
-- The planned scoring weights are heuristics; no benchmark correlation is available yet.
-- AI explanations and LLM-suggested mutants are explicitly labeled unverified/unproven and never alter scores or exit codes.
+- Mutants come from fixed rules over the code's structure (`ast` + `tokenize`): comparisons, arithmetic,
+  logic and constants. LLM-suggested mutants are planned but not built.
+- Mutation testing runs only on changed, covered lines and never inside test files (`~1s` per mutant).
+- Running your tests needs Linux or WSL (the runner uses POSIX process groups).
+- `--import-sarif` is accepted, but merging other tools' findings into the report is not implemented yet.
+- The scoring weights are heuristics; no benchmark correlation is available yet.
+- AI explanations are labeled "AI, not verified" and never change findings, scores or exit codes.

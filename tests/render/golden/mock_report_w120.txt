@@ -41,7 +41,7 @@ Summary: 3 HIGH · 4 MED · 0 LOW  |  Checks: Mutation, Duplication, Scattering,
 │ Related: dispatch/invoice.py:41-46                                                                                   │
 │ if invoice.total > 100:                                                                                              │
 │     shipping_cost = 0                                                                                                │
-│ ╭──────────────────────────── AI explanation, not verified · claude-sonnet-5-5 (stub) ─────────────────────────────╮ │
+│ ╭─────────────────────────── AI explanation, not verified · deepseek-v4.1-flash (stub) ────────────────────────────╮ │
 │ │ In dispatch/shipping.py:11-16, Same rule in 3 places — change it in one place, forget it in two. Centralize the  │ │
 │ │ rule or add a boundary assertion so future edits cannot drift.                                                   │ │
 │ ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯ │
@@ -57,7 +57,7 @@ Summary: 3 HIGH · 4 MED · 0 LOW  |  Checks: Mutation, Duplication, Scattering,
 │ -    if order.total > 100:                                                                                           │
 │ +    if order.total >= 100:                                                                                          │
 │ Tests hitting this line: tests/test_dispatch.py::test_free_delivery_large_order                                      │
-│ ╭──────────────────────────── AI explanation, not verified · claude-sonnet-5-5 (stub) ─────────────────────────────╮ │
+│ ╭─────────────────────────── AI explanation, not verified · deepseek-v4.1-flash (stub) ────────────────────────────╮ │
 │ │ In dispatch/shipping.py:12-12, Mutant survived: boundary > 100 changed to >= 100 and all tests stayed green.     │ │
 │ │ Centralize the rule or add a boundary assertion so future edits cannot drift.                                    │ │
 │ ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯ │
@@ -72,7 +72,7 @@ Summary: 3 HIGH · 4 MED · 0 LOW  |  Checks: Mutation, Duplication, Scattering,
 │ │ dispatch/shipping.py:select_tier   "standard"                      │                                               │
 │ │ dispatch/pricing.py:delivery_fee   "free"                          │                                               │
 │ ╰────────────────────────────────────────────────────────────────────╯                                               │
-│ ╭──────────────────────────── AI explanation, not verified · claude-sonnet-5-5 (stub) ─────────────────────────────╮ │
+│ ╭─────────────────────────── AI explanation, not verified · deepseek-v4.1-flash (stub) ────────────────────────────╮ │
 │ │ In dispatch/shipping.py:12-15, Changing threshold 100 -> 200 in shipping.py breaks agreement with pricing.py.    │ │
 │ │ Centralize the rule or add a boundary assertion so future edits cannot drift.                                    │ │
 │ ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯ │

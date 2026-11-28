@@ -121,3 +121,16 @@ def test_patch_specs_preserve_encoding_paths_and_order(tmp_path):
     assert all(spec["patch"] == "B" and spec["origin"] == "rule" for spec in specs)
     assert [spec["id"] for spec in specs] == sorted({spec["id"] for spec in specs})
     assert specs == patch_specs("B", root, dict(reversed(changed.items())), seed=3)
+
+
+def test_test_files_are_never_mutated(tmp_path):
+    # Changing a test's own inputs or expected values says nothing about how well the code is tested.
+    files = {"shop/price.py": "def fee(total):\n    return 0 if total > 100 else 5\n",
+             "tests/test_price.py": "def test_fee():\n    assert fee(250.0) == 0\n",
+             "conftest.py": "LIMIT = 100\n"}
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text)
+    changed = {name: list(range(1, 3)) for name in files}
+    mutated = {spec["file"] for spec in patch_specs("B", tmp_path, changed, seed=0)}
+    assert mutated == {"shop/price.py"}

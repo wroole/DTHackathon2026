@@ -194,10 +194,15 @@ def observe(config):
 '''
 
 
-def worker_script(group: RuleGroup, new_value: int, seed: int) -> tuple[str, set[str]]:
+def worker_script(group: RuleGroup, new_value: int, seed: int,
+                  project_dir: Path | None = None) -> tuple[str, set[str]]:
     entries = {}
     for place in group.places:
         parts = list(Path(place.file).with_suffix("").parts)
+        # With a project folder, the code runs from inside it, so module names start there
+        # (fastapi_app/services/flow.py is imported as services.flow).
+        if project_dir is not None and parts[:len(project_dir.parts)] == list(project_dir.parts):
+            parts = parts[len(project_dir.parts):]
         if parts[:1] == ["src"]:
             parts = parts[1:]
         if parts[-1:] == ["__init__"]:
@@ -365,7 +370,8 @@ def ignored_files(directory: str, names: list[str]) -> list[str]:
     return ignored
 
 
-def simulate_patch(patch: str, worktree: Path, changed: dict, seed: int, run_python) -> list[dict]:
+def simulate_patch(patch: str, worktree: Path, changed: dict, seed: int, run_python,
+                   project_dir: Path | None = None) -> list[dict]:
     sources = patch_sources(worktree, changed)
     findings = []
     for group in rule_groups(sources, changed):
@@ -373,7 +379,7 @@ def simulate_patch(patch: str, worktree: Path, changed: dict, seed: int, run_pyt
             continue
         value = group.value
         new_value = value * 2 if abs(value) > 1 else value + 1
-        script, labels = worker_script(group, new_value, seed)
+        script, labels = worker_script(group, new_value, seed, project_dir)
         if len(labels) < 2:
             continue
         place = next(p for p in group.places if any(p.span.line <= n <= p.span.end_line for n in changed[p.file]))
@@ -383,7 +389,7 @@ def simulate_patch(patch: str, worktree: Path, changed: dict, seed: int, run_pyt
             base = Path(temp, "original")
             edited = Path(temp, "edited")
             shutil.copytree(worktree, base, ignore=ignored_files)
-            baseline = observations(run_python(base, script, 10), labels)
+            baseline = observations(run_python(base / project_dir if project_dir else base, script, 10), labels)
             if not baseline:
                 continue
             mixed = any(row.get("mixed_returns") for row in baseline.values())
@@ -406,7 +412,8 @@ def simulate_patch(patch: str, worktree: Path, changed: dict, seed: int, run_pyt
                 spans = SourceSpans(source)
                 result = spans.replace(place.literal_span, str(new_value))
                 path.write_bytes(result.encode(encoding))
-                observed = observations(run_python(edited, script, 10), labels)
+                observed = observations(run_python(edited / project_dir if project_dir else edited, script, 10),
+                                        labels)
                 target = f"{place.file}:{place.function}"
                 if mixed:
                     proof = controlled_disagreement(baseline, observed, target, group, new_value)
@@ -443,6 +450,7 @@ def detect(ctx: Context) -> list[Finding]:
 
     findings = []
     for patch in sorted(ctx.patches, key=lambda p: p.name):
-        items = simulate_patch(patch.name, patch.worktree, patch.changed, ctx.seed, run_python)
+        items = simulate_patch(patch.name, patch.worktree, patch.changed, ctx.seed, run_python,
+                               project_dir=ctx.project_dir)
         findings.extend(Finding(**item) for item in items)
     return findings

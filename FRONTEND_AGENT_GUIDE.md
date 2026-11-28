@@ -3,6 +3,8 @@
 Guidelines for the LLM agent that builds everything a human sees in greenline. Write your prompts from this file.
 The product and the overall plan are in [PLAN.md](PLAN.md) and [PROJECT.md](PROJECT.md).
 
+> **Status (2026-11-29):** most of the work this guide plans is done. See "Where the project stands" in [AGENTS.md](AGENTS.md) before starting anything.
+
 ## 0. Role and boundaries
 
 **The agent owns:** `greenline/cli.py` (the whole CLI: commands, flags, exit codes), `greenline/render/` (interactive view, text, md, sarif), `greenline/messages.py`, `demo-repo/`, `bench/tasks.md`, `README.md`, `slides/`, and the CLI/render tests.
@@ -63,7 +65,7 @@ Nothing here reads a `Report` field, so none of it gets thrown away when the con
 
 ### 1.4 The CLI itself (`cli.py`, typer): the frontend builds it
 - Commands: `check [--base main]`, `compare <ref_a> <ref_b> [--base main]`, `show <report.json>`, `llm-variance <ref> --runs N`, `bench <dir>`.
-- Request flags, which go into `AnalysisRequest`: `--checks mutation,duplication,...` (comma list, validated against `CheckName`, default all), `--explain`, `--seed N`, `--max-mutants N`, `--offline`, `--cache-dir PATH`, `--import-sarif PATH` (repeatable; check that the file exists before calling the backend).
+- Request flags, which go into `AnalysisRequest`: `--checks mutation,duplication,...` (comma list, validated against `CheckName`, default all), `--explain`, `--seed N`, `--max-mutants N`, `--offline`, `--cache-dir PATH`, `--import-sarif PATH` (repeatable; check that the file exists before calling the backend), `--project-dir PATH` (repos with several projects; also the "Project folder" field in the start screen).
 - Output flags (frontend-only): `--format text|json|md|sarif`, `--interactive`/`-i`, `--quiet`/`--verbose`, the filters from section 2, `--fail-above N`.
 - **Exit codes:** `0` OK, `1` any patch score above `--fail-above`, `2` tool error (`GreenlineError`). `--debug` shows tracebacks, nothing else does.
 - A `--help` text for each command and flag, with an example, from `messages.py`.

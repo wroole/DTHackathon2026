@@ -38,12 +38,16 @@ directory and **check HEAD against main** selected. No startup confirmation is
 needed. Use **↑/↓** to move between settings, **←/→** to change values, and
 **Space** to open a picker or toggle a checkbox. In **Repository**, browse with
 the arrows and press **Space** on a folder to select it. **Action** also offers
-**compare** and **show** (a saved JSON report). For refs, cycle common values
+**compare** and **show** (a saved JSON report). **Project folder** is only for repos that hold several
+projects: type the folder of the Python project to check (e.g. `fastapi_app`); empty means the whole
+repo. For refs, cycle common values
 with **←/→**, or use **Space** to edit a custom branch name and **Tab** to save. **Display options**
-sets verbosity, severity, visible checks, evidence, and other display filters.
+sets verbosity, severity, visible checks, evidence, and other display filters. **Show results as**
+chooses how the result opens: **interactive (-i)** (the default) is the full-screen list of findings,
+the same as `greenline check ... -i`; text, json, md and sarif show the report as a scrollable page.
 
 Press **R** from the workspace to run. In the report, use **↑/↓** to select a
-finding, **→** to inspect it, and **Esc** to go back. **Q** quits from the
+finding, **→** to inspect it, **F** to show only one severity, and **Esc** to go back. **Q** quits from the
 workspace or report and restores your original terminal screen. The menu, progress,
 results and errors stay within the terminal window. For scripts or pipes, use a subcommand:
 
@@ -64,12 +68,10 @@ when a score exceeds `--fail-above`, and `2` for a usage or analysis error.
 
 ## What runs in this build?
 
-`check` and `compare` analyze the selected Git refs. `empty_tests`, `crap`, and
-`no_coverage` are implemented. This build reports unavailable detectors and
-mutant generation in `meta.stubbed`, and labels the current scoring fallback
-with `meta.score: "placeholder"`. The gate uses that reported score.
-Perun explanations and the AI/ML checks are now connected. Benchmark measurements
-are not yet available. `llm-variance` can still rerun the mechanical analysis.
+`check` and `compare` analyze the selected Git refs with all seven checks: mutation, duplication,
+scattering, change_sim, empty_tests, crap and no_coverage, plus the real score. A check that cannot run
+is listed as unavailable (`meta.stubbed`), and such a report is never shown as clean. AI explanations
+come from Perun (below). Benchmark measurements are not yet available.
 
 To try the UI without a target environment, choose **show** and select
 `fixtures/mock_report.json` from the checkout. Saved reports open without any
@@ -83,6 +85,11 @@ run checks that execute target tests, use a dedicated environment containing
 both greenline and the target's test dependencies. For those checks use Linux
 or WSL: process-group cleanup in the runner uses POSIX APIs. On native Windows
 the workspace, saved reports and the static `--checks empty_tests` check work.
+
+Tests run with a clean environment (no API keys or other secrets), so start any service they need
+(database, Redis, …) yourself first. In a repo with several projects, pass `--project-dir` (or set
+**Project folder**) so the tests run from that project's folder with its own pytest settings. If the
+tests fail before analysis starts, the error lists the failing tests, the reason and a hint.
 
 To reproduce the clean-install check from a development checkout, run
 `python -m pytest tests/packaging/install.py`. It uses temporary uv tool and

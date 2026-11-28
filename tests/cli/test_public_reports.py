@@ -65,7 +65,13 @@ def test_compare_totals_match_only_the_selected_parts(tiny_repo, tmp_path, selec
 
 
 @pytest.mark.parametrize("fmt", ["text", "md", "sarif"])
-def test_unavailable_checks_are_not_reported_as_a_clean_or_synthetic_run(tiny_repo, tmp_path, fmt):
+def test_unavailable_checks_are_not_reported_as_a_clean_or_synthetic_run(tiny_repo, tmp_path, fmt, monkeypatch):
+    # Pretend the AI/ML part is not installed, so "duplication" has no implementation and scoring
+    # falls back to the placeholder. Such a run must never be shown as clean.
+    def absent(module_name, attr, fallback):
+        return fallback
+    monkeypatch.setattr("greenline.detectors.load_optional", absent)
+    monkeypatch.setattr("greenline.api.load_optional", absent)
     result = runner.invoke(app, ["check", "patch", "--repo", str(tiny_repo), "--checks", "duplication",
                                  "--cache-dir", str(tmp_path / "cache"), "--quiet", "--format", fmt])
     assert result.exit_code == 0, result.output

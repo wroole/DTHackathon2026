@@ -12,8 +12,8 @@ import pytest
 
 
 @pytest.mark.skipif(os.name != "posix", reason="uses a POSIX pseudo-terminal")
-@pytest.mark.parametrize("interrupt", [False, True], ids=["quit", "interrupt"])
-def test_fullscreen_lifecycle(tmp_path, interrupt):
+@pytest.mark.parametrize("ending", ["quit", "interrupt", "terminate", "hangup", "typed_ahead"])
+def test_fullscreen_lifecycle(tmp_path, ending):
     import fcntl
     import pty
     import select
@@ -50,7 +50,7 @@ def test_fullscreen_lifecycle(tmp_path, interrupt):
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 12, 80, 0, 0))
         until(b"\x1b[12;1H")  # resize redraws the footer without another key
         until(b"R Run")
-        os.write(master, b"\x1b[B\x1b[C")
+        os.write(master, b"\x1b[B\x1b[B\x1b[C")  # skip "Project folder", then next action
         until(b"Second ref (B)")
         os.write(master, b"\x1b[C")  # show the saved fixture without calling the real analyzer
         until(b"Saved report")
@@ -61,14 +61,20 @@ def test_fullscreen_lifecycle(tmp_path, interrupt):
         until(b"PgUp/PgDn")
         os.write(master, b"\x1b[D\x1b[D")
         until(b"Workspace")
-        if interrupt:
+        if ending == "interrupt":
             proc.send_signal(signal.SIGINT)
+        elif ending in ("terminate", "hangup"):  # killed, or the terminal tab was closed
+            proc.send_signal(signal.SIGTERM if ending == "terminate" else signal.SIGHUP)
+        elif ending == "typed_ahead":  # a pasted command after the quit key must not reach the shell
+            os.write(master, b"qecho leaked\r")
         else:
             os.write(master, b"q")
         until(b"\x1b[?1049l")
         until(b"\x1b[?25h")
-        assert proc.wait(timeout=5) == 0
+        expected = {"terminate": 128 + signal.SIGTERM, "hangup": 128 + signal.SIGHUP}.get(ending, 0)
+        assert proc.wait(timeout=5) == expected
         assert termios.tcgetattr(slave) == saved
+        assert not select.select([slave], [], [], 0.2)[0]  # no leftover input waiting for the shell
         assert output.count(b"\x1b[?1049h") == 1
         assert b"\n" not in output  # only cursor-addressed writes, never advancing shell history
     finally:

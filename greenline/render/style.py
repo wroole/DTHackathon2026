@@ -55,7 +55,8 @@ SOURCE_BADGE_STYLES: dict[str, tuple[str, str]] = {
 }
 
 TUI_BRAND = "bold green"
-TUI_FOCUS = "bold reverse"
+TUI_FOCUS = "bold on grey23"  # a soft highlight; the › marker still shows it without color
+TUI_BORDER = "green"  # the frame matches the green "greenline" title
 TUI_HINT = "dim"
 
 

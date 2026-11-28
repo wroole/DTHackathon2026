@@ -41,3 +41,14 @@ def test_filter_medium_then_low_then_all():
     assert "2/10" in low and "only low" in low
     assert "HIGH" not in low and "MED " not in low
     assert "10/10" in everything and "· only " not in everything
+
+
+def test_findings_list_is_an_aligned_table():
+    frames = _frames(["q"])
+    lines = frames[0].splitlines()
+    header = next(line for line in lines if "Sev" in line and "Location" in line and "Why" in line)
+    rows = [line for line in lines if "HIGH" in line or "MED " in line or "LOW " in line]
+    assert lines[0].startswith("╭") and lines[-1].startswith("╰")  # rounded frame
+    where = header.index("Location")
+    assert all(row[where - 1] == " " and row[where] != " " for row in rows)  # every location starts in its column
+    assert "Duplication" in frames[0] and "No Coverage" in frames[0]  # readable check names, as in normal output

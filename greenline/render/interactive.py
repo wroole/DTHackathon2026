@@ -9,9 +9,9 @@ from rich.console import Console, RenderableType
 from rich.text import Text
 
 from greenline import messages
-from greenline.models import Report, Severity
+from greenline.models import Finding, Report, Severity
 from greenline.render.filters import RenderOptions, apply_filters
-from greenline.render.screen import Screen, ScreenUnavailable, move, open_screen, single_line
+from greenline.render.screen import Screen, ScreenUnavailable, move, open_screen, single_line, tail
 from greenline.render.style import get_severity_style
 from greenline.render.text import _compute_verdict, render_finding_card, render_text
 
@@ -27,7 +27,7 @@ def page(screen: Screen, title: str, subtitle: str, content: Callable[[int], Ren
     offset, width = 0, 0
     lines: list[Text] = []
     while True:
-        available = max(1, screen.console.width - 2)
+        available = screen.inner_width
         if width != available:
             width = available
             segments = screen.console.render_lines(content(width), screen.console.options.update(width=width), pad=False)
@@ -43,20 +43,41 @@ def page(screen: Screen, title: str, subtitle: str, content: Callable[[int], Ren
         offset = move(key, offset, last + 1, screen.capacity)
 
 
+LOCATION_MAX = 36  # longer paths are cut at the start, so the file name and line stay visible
+
+
+def finding_table(findings: list[Finding], *, show_patch: bool) -> tuple[Text, list[str | Text]]:
+    """Column header and one aligned row per finding, like the table in the normal (non-interactive)
+    output: severity, patch (when comparing two), location, check, and why it was flagged."""
+    locations = [tail(f"{f.file}:{f.lines[0]}", LOCATION_MAX) for f in findings]
+    checks = [messages.CHECK_LABELS.get(f.check, f.check) + (" [AI]" if f.source == "llm" else "")
+              for f in findings]
+    loc_w = max([len("Location"), *map(len, locations)])
+    check_w = max([len("Check"), *map(len, checks)])
+    cols = [("Sev", 8)] + ([("Patch", 6)] if show_patch else []) + [("Location", loc_w + 2),
+                                                                     ("Check", check_w + 2), ("Why", 0)]
+    header = Text("".join(name.ljust(w) if w else name for name, w in cols), style="bold")
+    rows: list[str | Text] = []
+    for f, loc, check in zip(findings, locations, checks, strict=True):
+        sev = get_severity_style(f.severity)
+        row = Text(f"{sev.icon} {sev.label}".ljust(8), style=sev.color)
+        if show_patch:
+            row.append(single_line(f.patch).ljust(6))
+        row.append(loc.ljust(loc_w + 2))
+        row.append(check.ljust(check_w + 2), style="magenta" if f.source == "llm" else
+                   "blue" if f.source == "external" else "")
+        row.append(single_line(f.why))
+        rows.append(row)
+    return header, rows
+
+
 def browse_report(screen: Screen, report: Report, opts: RenderOptions) -> bool:
     index = 0
     verdict, _ = _compute_verdict(report)
     only: Severity | None = None  # the [f] filter is exact; opts.min_severity (start option) is a minimum
     while True:
         findings = [f for f in apply_filters(report, opts).findings if only is None or f.severity == only]
-        rows: list[str | Text] = []
-        for f in findings:
-            severity = get_severity_style(f.severity)
-            source = (messages.AI_FINDING_BADGE if f.source == "llm" else
-                      messages.EXTERNAL_GROUP_HEADER.format(tool=f.tool) if f.source == "external" else "")
-            row = Text(f"{severity.label:<4}", style=severity.color)
-            row.append(single_line(f"  {f.patch:<4}  {f.file}:{f.lines[0]}  {f.check}  {source}  {f.why}"), style="default")
-            rows.append(row)
+        header, rows = finding_table(findings, show_patch=report.command == "compare")
         if not rows:
             rows = [messages.FILTERED_EMPTY_MESSAGE if report.findings else messages.empty_message(report.meta)]
         title = report_title(f"{messages.INTERACTIVE_HEADER} · {len(findings)}/{len(report.findings)}", report)
@@ -65,7 +86,8 @@ def browse_report(screen: Screen, report: Report, opts: RenderOptions) -> bool:
         if notice := messages.report_notice(report.meta):
             subtitle = f"{notice}  {subtitle}"
         while True:
-            screen.draw(title, subtitle, rows, messages.INTERACTIVE_HINT, focus=index if findings else None)
+            screen.draw(title, subtitle, rows, messages.INTERACTIVE_HINT, focus=index if findings else None,
+                        header=header if findings else None)
             key = screen.key()
             if key.lower() == "q":
                 return True

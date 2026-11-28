@@ -115,6 +115,10 @@ Format:
 - Frontend files (human's request): `--project-dir` on `check`, `compare`, `llm-variance` in `cli.py`; `HELP_PROJECT_DIR` and a `bad_request` template in `messages.py`. Not added to the full-screen launcher's setup form yet.
 - Needs: frontend: add "project dir" to the launcher form. aiml: `ctx.project_dir` exists; `change_sim` should run code from `worktree / ctx.project_dir` if set.
 
+## 2026-11-28 23:45: backend (Claude Code)
+- Done (branch `backend/service-hint`): when a project's own test setup stops the run with `pytest.exit(...)`, the `tests_fail_on_base` reason now quotes its message ("the project's test setup stopped the run: Redis is not reachable at …"). New hint when a service the tests need isn't running (database, Redis). The exit-code-2 text now names both causes. Test added.
+- Why: a real run stopped because Redis wasn't started, and the old text blamed an import error with no hint.
+- Needs: none.
 
 ## 2026-11-28: Perun AI integration (Codex)
 - User requested publication directly to main, without git pull. Prepared on origin/main 02607d6, retaining the real Backend pipeline, contract v2/project-dir and the new UI. Local preview API and older UI were NOT copied.
@@ -122,3 +126,37 @@ Format:
 - Dependencies: replace anthropic with openai==2.8.0 and python-dotenv==1.2.1; move existing hypothesis pin to runtime. Backend passes checks_run to scoring. Missing credentials are checked on cold provider calls so warm/offline caches work.
 - Full native Windows suite encounters existing POSIX runner requirements (os.killpg, shell tools); no WSL distribution is installed. Original checkout: targeted Perun SDK/cache/error tests passed. Main integration validation is recorded below.
 - Needs: backend/aiml: review real runner end-to-end behavior on Linux. No benchmark measurements or calibration claims.
+
+## 2026-11-29 00:20: backend (Claude Code), also frontend files on the human's request
+- Done (branch `ui/workspace-look`, on top of `backend/service-hint`):
+  - Progress: `analyze` now announces each slow stage when it starts (`coverage` 0/N before the test run, `checks` 0/N, `mutation` 0/N), so the progress bar and its timer keep moving. Before, the screen showed only the finished "Preparing git worktrees 1/1" for the whole test run (about 30 s on a real project) and looked frozen.
+  - Full-screen view: `Screen.draw` draws every page as a rounded frame with the title in the top border and the key hints in the bottom border, with an optional column header and a caller-chosen border color. The findings list is now an aligned table (Sev, Patch, Location, Check, Why) like the normal output, framed in the color of its worst severity. Focus is a soft highlight plus "›" instead of inverse video. `Screen.inner_width` is the single source for content width (setup form values, detail pager).
+  - The "busy" page tells the user the project's tests are running.
+  - `tests/cli/test_launcher.py`: two layout tests now read the text inside the frame (same checks, new frame).
+- Needs: frontend: review when back.
+
+## 2026-11-29 00:50: backend (Claude Code), merge of the AI/ML integration
+- Done (branch `ui/workspace-look`): merged `origin/main` (AI/ML Perun integration) and ran the whole suite on Linux, as the AI/ML entry asked. On its own, `origin/main` failed 22 tests; after these fixes all 211 pass.
+- What was wrong and what I fixed:
+  - The fixture JSON files had been edited by hand from an outdated copy: they said schema "1" and had lost `project_dir`, and their stored hashes no longer matched their contents. I regenerated them with `fixtures/build_fixtures.py` (which already uses the new model name). Please always regenerate fixtures with that script instead of editing the JSON.
+  - My API tests replaced the old stand-ins in `api.py`. Now that the real AI/ML functions exist, the tests replace those instead (`greenline.mutator.operators.generate`, `greenline.llm.explain.explain_findings`). The missing-key test now also points `GREENLINE_ENV_FILE` at an empty file, so a developer's own key in greenline's `.env` can't make it pass by accident.
+  - Frontend test "unavailable checks are never shown as clean": it used `duplication` as the example of a missing check, which exists now. The test now simulates a missing AI/ML part instead; the rule it protects is unchanged.
+  - Snapshot pictures regenerated: only the AI model name in the explanation header changed.
+  - `.env` is now in `.gitignore` (it holds `PERUN_API_KEY`).
+- Needs: aiml: regenerate fixtures with the script next time. frontend: review the changed test when back.
+
+## 2026-11-29 01:15: backend (Claude Code), frontend files on the human's request
+- Done (branch `ui/workspace-look`): in the start screen (plain `greenline`), the result view that opens the interactive finding list is now called "interactive (-i)" (was "browse"), the field is labelled "Show results as", and its help line explains it is the same view as `greenline check ... -i`. One constant, `launcher.INTERACTIVE_VIEW`, is used by both the form and `cli._workspace`. Test: `tests/cli/test_launcher_view.py`.
+- Found while running a check through the start screen on demo-repo (22 findings, risk 96/100): mutants are also generated inside **test files** (e.g. `tests/test_dispatch.py:10`, `'250.0' -> '251.0'`). Changing a test's own input values says nothing about how well the code is tested, so these "survived mutants" are noise and inflate the score.
+- Needs: aiml: skip test files in `generate()` (the same rule as `detectors.no_coverage.is_test_file`). If you prefer, Backend can also refuse such specs in the engine; say so here.
+
+## 2026-11-29 02:00: backend (Claude Code), fixes across all roles on the human's request
+The human asked Backend to fix these directly instead of handing them off. Nothing is left for other roles from the earlier "Needs" lines about them.
+- Mutation: test files are never mutated (`operators.patch_specs`). There is now one "is this a test file?" rule, `mutator/arid.is_test_file` (also counts `conftest.py`), used by every check.
+- change_sim: with a project folder, code runs from inside it and module names start there (`simulate_patch(..., project_dir=)`). Before, the sub-project's own imports failed and the check silently found nothing.
+- Start screen: new "Project folder" field under Repository (empty = whole repo), sent as `project_dir`. Launcher tests that count arrow presses got one extra press.
+- no_coverage: one finding per function, naming its untested lines ("lines 14-16, 18-23"), instead of one finding per uncovered fragment.
+- Full-screen view: unread typed-ahead input is discarded on exit (it used to run in the shell), and SIGTERM/SIGHUP now exit normally so the terminal is restored. PTY test covers quit, Ctrl+C, SIGTERM, SIGHUP and typed-ahead text.
+
+## 2026-11-29 02:30: backend (Claude Code), docs
+- Done: README.md, INSTALL.md, AGENTS.md and the three role guides now describe what exists today: contract v2 with `project_dir`, all seven checks and the real score, Perun explanations and llm-variance, `--project-dir` and the start screen's "Project folder" / "Show results as: interactive (-i)" fields, what a project needs for greenline to run its tests, and what is still missing (SARIF importer, LLM-proposed mutants, bench numbers, Docker, GitHub Action). AGENTS.md has a new "Where the project stands" section; each guide points to it.

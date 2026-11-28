@@ -49,7 +49,7 @@ from greenline.render import (
 )
 from greenline.render.filters import VALID_EVIDENCE_KINDS
 from greenline.render.interactive import browse_report, page, report_title
-from greenline.render.launcher import Setup, choose_run
+from greenline.render.launcher import INTERACTIVE_VIEW, Setup, choose_run
 from greenline.render.screen import Screen, ScreenUnavailable, open_screen
 from greenline.render.style import make_console
 
@@ -99,7 +99,8 @@ def _workspace(screen: Screen) -> int:
     notice, code = "", 0
 
     def progress(stage: str, done: int, total: int) -> None:
-        screen.draw(messages.LAUNCH_BUSY, messages.STAGE_LABELS.get(stage, stage), [f"{done}/{total}"], "")
+        rows = [f"{done} of {total} done", "", messages.LAUNCH_BUSY_WAIT]
+        screen.draw(messages.LAUNCH_BUSY, messages.STAGE_LABELS.get(stage, stage), rows, "")
 
     while choose_run(screen, setup, notice):
         screen.draw(messages.LAUNCH_BUSY, messages.LAUNCH_LOADING, [], "")
@@ -114,7 +115,7 @@ def _workspace(screen: Screen) -> int:
             continue
         notice, code = "", _compute_exit_code(report, setup.fail_above)
         opts = setup.options()
-        if setup.view == "browse":
+        if setup.view == INTERACTIVE_VIEW:
             quit_ui = browse_report(screen, report, opts)
         else:
             def content(width: int) -> Text:

@@ -25,13 +25,15 @@ def _fake_explain(findings, ctx):
 
 def test_check_runs_everything_and_cleans_up(tiny_repo: Path, tmp_path: Path):
     stages = []
-    rep = api.analyze(req(tiny_repo, tmp_path), on_progress=lambda s, d, t: stages.append(s))
+    rep = api.analyze(req(tiny_repo, tmp_path), on_progress=lambda s, d, t: stages.append((s, d, t)))
     assert rep.command == "check" and list(rep.scores) == ["head"]
     assert rep.checks_run == list(api.ALL_CHECKS)
     assert set(rep.refs) == {"base", "head"} and len(rep.refs["head"]) == 40
-    assert {"worktree", "coverage", "checks"} <= set(stages)
+    assert {"worktree", "coverage", "checks"} <= {s for s, _, _ in stages}
+    # Each slow stage is announced before it finishes, so the progress timer keeps running.
+    assert stages.index(("coverage", 0, 1)) < stages.index(("coverage", 1, 1))
     assert rep.request.repo == Path(".") and rep.request.cache_dir is None  # no absolute paths
-    assert "mutation" in rep.meta["stubbed"]
+    assert rep.meta["stubbed"] == []  # every check now has its real implementation
     worktrees = subprocess.run(["git", "-C", str(tiny_repo), "worktree", "list"], check=True,
                                capture_output=True, text=True).stdout.splitlines()
     assert len(worktrees) == 1
@@ -48,7 +50,7 @@ def test_only_requested_checks_run(tiny_repo: Path, tmp_path: Path, monkeypatch)
 
 
 def test_mutation_finds_survivor_and_caps(tiny_repo: Path, tmp_path: Path, monkeypatch):
-    monkeypatch.setattr(api, "_stub_generate", _fake_generate)
+    monkeypatch.setattr("greenline.mutator.operators.generate", _fake_generate)
     rep = api.analyze(req(tiny_repo, tmp_path, checks=["mutation"]))
     assert [(f.check, f.file, f.lines) for f in rep.findings] == [("mutation", "calc.py", (2, 2))]
     assert rep.meta["mutants"] == {"generated": 1, "run_limit": 60, "capped": False, "executed": 1}
@@ -61,8 +63,8 @@ def test_compare_names_patches_a_and_b(tiny_repo: Path, tmp_path: Path):
 
 def test_explain_fills_every_finding_without_changing_hash(tiny_repo: Path, tmp_path: Path,
                                                           monkeypatch):
-    monkeypatch.setattr(api, "_stub_generate", _fake_generate)
-    monkeypatch.setattr(api, "_missing_explain", _fake_explain)
+    monkeypatch.setattr("greenline.mutator.operators.generate", _fake_generate)
+    monkeypatch.setattr("greenline.llm.explain.explain_findings", _fake_explain)
     plain = api.analyze(req(tiny_repo, tmp_path, checks=["mutation"]))
     explained = api.analyze(req(tiny_repo, tmp_path, checks=["mutation"], explain=True, offline=True))
     assert explained.findings and all(f.explanation for f in explained.findings)
@@ -70,8 +72,8 @@ def test_explain_fills_every_finding_without_changing_hash(tiny_repo: Path, tmp_
 
 
 def test_explain_may_not_change_findings(tiny_repo: Path, tmp_path: Path, monkeypatch):
-    monkeypatch.setattr(api, "_stub_generate", _fake_generate)
-    monkeypatch.setattr(api, "_missing_explain", lambda fs, ctx: [
+    monkeypatch.setattr("greenline.mutator.operators.generate", _fake_generate)
+    monkeypatch.setattr("greenline.llm.explain.explain_findings", lambda fs, ctx: [
         f.model_copy(update={"severity": "low", "explanation": Explanation(
             text="t", model="m", prompt_hash="p")}) for f in fs])
     with pytest.raises(GreenlineError) as e:
@@ -87,7 +89,10 @@ def test_explain_may_not_change_findings(tiny_repo: Path, tmp_path: Path, monkey
     ({"explain": True}, "no_api_key"),
 ])
 def test_request_errors(tiny_repo: Path, tmp_path: Path, monkeypatch, kw, code):
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    # No AI key anywhere: not in the environment and not in a settings file (an empty one is used).
+    monkeypatch.delenv("PERUN_API_KEY", raising=False)
+    (tmp_path / "empty.env").write_text("")
+    monkeypatch.setenv("GREENLINE_ENV_FILE", str(tmp_path / "empty.env"))
     with pytest.raises(GreenlineError) as e:
         api.analyze(req(tiny_repo, tmp_path, **kw))
     assert e.value.code == code
@@ -149,7 +154,7 @@ def test_project_dir_runs_tests_in_the_subproject(monorepo: Path, tmp_path: Path
         api.analyze(req(monorepo, tmp_path, checks=["no_coverage"]))
     assert e.value.code == "tests_fail_on_base" and "pip install" in e.value.detail["hint"]
 
-    monkeypatch.setattr(api, "_stub_generate", _svc_generate)
+    monkeypatch.setattr("greenline.mutator.operators.generate", _svc_generate)
     rep = api.analyze(req(monorepo, tmp_path, checks=["mutation", "no_coverage"],
                           project_dir=Path("svc")))
     assert rep.request.project_dir == Path("svc")

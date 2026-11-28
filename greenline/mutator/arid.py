@@ -5,10 +5,13 @@ from pathlib import PurePosixPath
 
 
 def is_test_file(file: str) -> bool:
+    """True for test code (test_*.py, *_test.py, conftest.py, anything under a test/ or tests/ folder).
+    The one rule every check uses, so they all agree on what is a test."""
     path = PurePosixPath(file.replace("\\", "/"))
     return (
         path.name.startswith("test_")
         or path.name.endswith("_test.py")
+        or path.name == "conftest.py"
         or any(part in ("test", "tests") for part in path.parts[:-1])
     )
 
