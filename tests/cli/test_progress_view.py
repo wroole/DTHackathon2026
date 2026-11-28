@@ -52,3 +52,12 @@ def test_the_screen_keeps_redrawing_while_a_step_is_silent():
     count = len(frames)
     time.sleep(0.5)
     assert len(frames) == count  # leaving the block stops the redraws for good
+
+
+def test_the_final_state_is_drawn_even_if_it_arrives_between_redraws():
+    screen, frames = _screen()
+    with LiveProgress(screen) as live:
+        live.update("explain", 0, 15)
+        time.sleep(0.3)
+        live.update("explain", 15, 15)  # the last answer arrives right before the run ends
+    assert "15/15" in frames[-1][1]

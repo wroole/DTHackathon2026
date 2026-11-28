@@ -100,3 +100,5 @@ class LiveProgress:
     def __exit__(self, *exc: object) -> None:
         self._stop.set()
         self._thread.join()  # never draw over whatever the main thread shows next
+        if exc[0] is None:
+            self._draw(0)  # the final state (e.g. 15/15 done), which the last redraw may have missed
