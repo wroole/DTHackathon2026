@@ -18,6 +18,7 @@ from greenline.render.filters import RenderOptions, apply_filters
 from greenline.render.style import (
     SOURCE_BADGE_STYLES,
     framed_table,
+    worst_severity_color,
     get_severity_style,
     score_color,
 )
@@ -136,7 +137,8 @@ def _render_findings_table(
         row.extend([_format_location(f), check_label, Text(f.why)])
         table.add_row(*row)
 
-    console.print(framed_table(table, "Findings"))
+    border = worst_severity_color([f.severity for f in findings])
+    console.print(framed_table(table, "Findings", border_style=border))
     if has_explained:
         console.print(Text(messages.EXPLANATION_MARKER_HINT, style="dim"))
 

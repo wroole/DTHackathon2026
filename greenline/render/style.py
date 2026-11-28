@@ -60,6 +60,14 @@ def get_severity_style(severity: str) -> SeverityStyle:
     return SEVERITY_STYLES.get(severity, SEVERITY_STYLES["low"])
 
 
+def worst_severity_color(severities: list[str]) -> str:
+    """Border color for a list of findings: the color of its most severe one."""
+    for level in ("high", "medium", "low"):
+        if level in severities:
+            return SEVERITY_STYLES[level].color
+    return "none"
+
+
 def score_color(score: int) -> str:
     """Return Rich style string for a 0..100 risk score."""
     if score >= 60:

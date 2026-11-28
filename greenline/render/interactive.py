@@ -12,7 +12,7 @@ from rich.text import Text
 from greenline import messages
 from greenline._compat import Report, Severity
 from greenline.render.filters import RenderOptions, apply_filters
-from greenline.render.style import framed_table, get_severity_style
+from greenline.render.style import framed_table, get_severity_style, worst_severity_color
 from greenline.render.text import (
     _compute_verdict,
     render_finding_card,
@@ -64,7 +64,8 @@ def render_interactive(
                     Text(check_txt),
                     Text(f.why),
                 )
-            console.print(framed_table(table, "Findings"))
+            border = worst_severity_color([f.severity for f in filtered.findings])
+            console.print(framed_table(table, "Findings", border_style=border))
 
         try:
             choice = console.input(f"\n{messages.INTERACTIVE_PROMPT}: ").strip().lower()
