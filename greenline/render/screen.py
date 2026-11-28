@@ -85,6 +85,9 @@ def _input_mode(console: Console) -> Iterator[Callable[[float], str | None]]:
             tty.setcbreak(fd, termios.TCSANOW)
             yield read_posix
         finally:
+            # Drop keys typed or pasted ahead that the screen never read; otherwise the shell would
+            # run them as commands right after greenline exits.
+            termios.tcflush(fd, termios.TCIFLUSH)
             termios.tcsetattr(fd, termios.TCSADRAIN, original)
 
 
@@ -240,10 +243,28 @@ class Screen:
 
 
 @contextmanager
+def _exit_on_signal() -> Iterator[None]:
+    """Being killed (SIGTERM) or losing the terminal (SIGHUP, e.g. a closed tab) normally skips all
+    clean-up and leaves the terminal unusable. Turn those signals into a normal exit instead."""
+    import signal
+
+    def stop(signum: int, frame: object) -> None:
+        raise SystemExit(128 + signum)
+
+    wanted = [s for s in ("SIGTERM", "SIGHUP") if hasattr(signal, s)]
+    previous = {name: signal.signal(getattr(signal, name), stop) for name in wanted}
+    try:
+        yield
+    finally:
+        for name, handler in previous.items():
+            signal.signal(getattr(signal, name), handler)
+
+
+@contextmanager
 def open_screen(console: Console) -> Iterator[Screen]:
     if not console.is_terminal or console.is_dumb_terminal:
         raise ScreenUnavailable
-    with _input_mode(console) as read, console.screen(hide_cursor=True):
+    with _exit_on_signal(), _input_mode(console) as read, console.screen(hide_cursor=True):
         if not console.is_alt_screen:
             raise ScreenUnavailable
         yield Screen(console, read)
