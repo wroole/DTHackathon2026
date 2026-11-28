@@ -5,50 +5,49 @@
 Summary: 3 HIGH · 4 MED · 0 LOW  |  Checks: Mutation, Duplication, Scattering, 
 Change Sim, Empty Tests, CRAP Score
 
-┏━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Sev     ┃ Patch ┃ Location       ┃ Check              ┃ Why                  ┃
-┡━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━┩
-│ ✖ HIGH  │ B     │ dispatch/shipp │ Duplication ⓘ      │ Same rule in 3       │
-│         │       │ ing.py:11-16   │                    │ places — change it   │
-│         │       │                │                    │ in one place, forget │
-│         │       │                │                    │ it in two            │
-│ ✖ HIGH  │ B     │ dispatch/shipp │ Mutation ⓘ         │ Mutant survived:     │
-│         │       │ ing.py:12      │                    │ boundary > 100       │
-│         │       │                │                    │ changed to >= 100    │
-│         │       │                │                    │ and all tests stayed │
-│         │       │                │                    │ green                │
-│ ✖ HIGH  │ B     │ dispatch/shipp │ Change Sim ⓘ       │ Changing threshold   │
-│         │       │ ing.py:12-15   │                    │ 100 -> 200 in        │
-│         │       │                │                    │ shipping.py breaks   │
-│         │       │                │                    │ agreement with       │
-│         │       │                │                    │ pricing.py           │
-│ ▲ MED   │ B     │ dispatch/invoi │ CRAP Score ⓘ       │ CRAP 44 (CC 6,       │
-│         │       │ ce.py:38-56    │                    │ coverage 22%) —      │
-│         │       │                │                    │ complex and poorly   │
-│         │       │                │                    │ covered              │
-│ ▲ MED   │ B     │ dispatch/prici │ Scattering ⓘ       │ Places to edit to    │
-│         │       │ ng.py:24       │                    │ change this rule = 3 │
-│         │       │                │                    │ (total > 100)        │
-│ ▲ MED   │ B     │ dispatch/prici │ Mutation [AI] ⓘ    │ LLM-proposed         │
-│         │       │ ng.py:26       │                    │ boundary bug         │
-│         │       │                │                    │ survived: urgent     │
-│         │       │                │                    │ surcharge skipped at │
-│         │       │                │                    │ boundary             │
-│ ▲ MED   │ B     │ tests/test_inv │ Empty Tests ⓘ      │ Test calls           │
-│         │       │ oice.py:18-22  │                    │ summarize_invoice()  │
-│         │       │                │                    │ with no assert       │
-│         │       │                │                    │ statement            │
-└─────────┴───────┴────────────────┴────────────────────┴──────────────────────┘
+╭────────────────────────────────── Findings ──────────────────────────────────╮
+│ Sev       Patch   Location         Check                Why                  │
+│──────────────────────────────────────────────────────────────────────────────│
+│ ✖ HIGH    B       dispatch/shipp   Duplication ⓘ        Same rule in 3       │
+│                   ing.py:11-16                          places — change it   │
+│                                                         in one place, forget │
+│                                                         it in two            │
+│ ✖ HIGH    B       dispatch/shipp   Mutation ⓘ           Mutant survived:     │
+│                   ing.py:12                             boundary > 100       │
+│                                                         changed to >= 100    │
+│                                                         and all tests stayed │
+│                                                         green                │
+│ ✖ HIGH    B       dispatch/shipp   Change Sim ⓘ         Changing threshold   │
+│                   ing.py:12-15                          100 -> 200 in        │
+│                                                         shipping.py breaks   │
+│                                                         agreement with       │
+│                                                         pricing.py           │
+│ ▲ MED     B       dispatch/invoi   CRAP Score ⓘ         CRAP 44 (CC 6,       │
+│                   ce.py:38-56                           coverage 22%) —      │
+│                                                         complex and poorly   │
+│                                                         covered              │
+│ ▲ MED     B       dispatch/prici   Scattering ⓘ         Places to edit to    │
+│                   ng.py:24                              change this rule = 3 │
+│                                                         (total > 100)        │
+│ ▲ MED     B       dispatch/prici   Mutation [AI] ⓘ      LLM-proposed         │
+│                   ng.py:26                              boundary bug         │
+│                                                         survived: urgent     │
+│                                                         surcharge skipped at │
+│                                                         boundary             │
+│ ▲ MED     B       tests/test_inv   Empty Tests ⓘ        Test calls           │
+│                   oice.py:18-22                         summarize_invoice()  │
+│                                                         with no assert       │
+│                                                         statement            │
+╰──────────────────────────────────────────────────────────────────────────────╯
 ⓘ = AI explanation attached
 
-From Ruff (imported) · not scored
-┏━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Sev     ┃ Rule         ┃ Location            ┃ Message                       ┃
-┡━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
-│ ▲ MED   │ B006         │ dispatch/invoice.py │ Do not use mutable data       │
-│         │              │ :14                 │ structures for argument       │
-│         │              │                     │ defaults                      │
-└─────────┴──────────────┴─────────────────────┴───────────────────────────────┘
+╭───────────────────── From Ruff (imported) · not scored ──────────────────────╮
+│ Sev       Rule           Location              Message                       │
+│──────────────────────────────────────────────────────────────────────────────│
+│ ▲ MED     B006           dispatch/invoice.py   Do not use mutable data       │
+│                          :14                   structures for argument       │
+│                                                defaults                      │
+╰──────────────────────────────────────────────────────────────────────────────╯
 
 ╭───── ✖ HIGH Duplication · dispatch/shipping.py:11-16 · [B] dup-90ab12cd ─────╮
 │ Same rule in 3 places — change it in one place, forget it in two             │
@@ -88,14 +87,13 @@ From Ruff (imported) · not scored
 │ Changing threshold 100 -> 200 in shipping.py breaks agreement with           │
 │ pricing.py                                                                   │
 │ if order.total > 100:                                                        │
-│       Counterexample: 100 -> 200 in dispatch/shipping.py:12 only             │
-│ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓       │
-│ ┃ Aspect                           ┃ Value                           ┃       │
-│ ┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩       │
-│ │ Input                            │ {"total": 150, "urgent": false} │       │
-│ │ dispatch/shipping.py:select_tier │ "standard"                      │       │
-│ │ dispatch/pricing.py:delivery_fee │ "free"                          │       │
-│ └──────────────────────────────────┴─────────────────────────────────┘       │
+│ ╭──── Counterexample: 100 -> 200 in dispatch/shipping.py:12 only ────╮       │
+│ │ Aspect                             Value                           │       │
+│ │────────────────────────────────────────────────────────────────────│       │
+│ │ Input                              {"total": 150, "urgent": false} │       │
+│ │ dispatch/shipping.py:select_tier   "standard"                      │       │
+│ │ dispatch/pricing.py:delivery_fee   "free"                          │       │
+│ ╰────────────────────────────────────────────────────────────────────╯       │
 │ ╭──────── AI explanation, not verified · claude-sonnet-5-5 (stub) ─────────╮ │
 │ │ In dispatch/shipping.py:12-15, Changing threshold 100 -> 200 in          │ │
 │ │ shipping.py breaks agreement with pricing.py. Centralize the rule or add │ │

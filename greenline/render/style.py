@@ -10,7 +10,22 @@ import os
 from dataclasses import dataclass
 from typing import TextIO
 
+from rich import box
+from rich.cells import cell_len
 from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
+
+
+def framed_table(table: Table, title: str, border_style: str = "none", expand: bool = True) -> Panel:
+    """Table inside a rounded panel with the title in the border, matching the finding cards."""
+    table.box = box.SIMPLE_HEAD
+    table.show_edge = False  # no blank rows above/below; the panel is the edge
+    table.title = None
+    table.min_width = cell_len(title) + 4  # header rule spans the panel even when the title is wider
+    return Panel(table, title=Text(title), border_style=border_style, expand=expand,
+                 padding=(0, 0))
 
 
 @dataclass(frozen=True)

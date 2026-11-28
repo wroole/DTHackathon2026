@@ -17,6 +17,7 @@ from greenline.render.evidence import render_evidence_item
 from greenline.render.filters import RenderOptions, apply_filters
 from greenline.render.style import (
     SOURCE_BADGE_STYLES,
+    framed_table,
     get_severity_style,
     score_color,
 )
@@ -135,7 +136,7 @@ def _render_findings_table(
         row.extend([_format_location(f), check_label, Text(f.why)])
         table.add_row(*row)
 
-    console.print(table)
+    console.print(framed_table(table, "Findings"))
     if has_explained:
         console.print(Text(messages.EXPLANATION_MARKER_HINT, style="dim"))
 
@@ -148,12 +149,6 @@ def _render_external_groups(findings: list[Finding], console: Console) -> None:
     for tool_name in sorted(by_tool.keys()):
         group = by_tool[tool_name]
         console.print()
-        console.print(
-            Text(
-                messages.EXTERNAL_GROUP_HEADER.format(tool=tool_name),
-                style="bold blue",
-            )
-        )
         table = Table(expand=True, show_lines=False)
         table.add_column("Sev", no_wrap=True, width=7)
         table.add_column("Rule", no_wrap=True, width=12)
@@ -166,7 +161,8 @@ def _render_external_groups(findings: list[Finding], console: Console) -> None:
                 _format_location(f),
                 Text(f.why),
             )
-        console.print(table)
+        title = messages.EXTERNAL_GROUP_HEADER.format(tool=tool_name)
+        console.print(framed_table(table, title, border_style="blue"))
 
 
 def render_finding_card(finding: Finding) -> Panel:
@@ -214,7 +210,7 @@ def render_finding_card(finding: Finding) -> Panel:
 
 def _render_score_breakdown(report: Report, console: Console) -> None:
     """Render score parts as reported by backend/AI-ML (never recomputed)."""
-    table = Table(title=Text("Score Breakdown (from checks run)"), expand=True)
+    table = Table(expand=True)
     table.add_column("Patch", no_wrap=True, width=6)
     table.add_column("Check", no_wrap=True, width=16)
     table.add_column("Count", justify="right", width=6)
@@ -238,7 +234,7 @@ def _render_score_breakdown(report: Report, console: Console) -> None:
             Text(""),
         )
     console.print()
-    console.print(table)
+    console.print(framed_table(table, "Score Breakdown (from checks run)"))
 
 
 def _render_footer(

@@ -65,3 +65,9 @@ Format:
 - Done: added `jsonschema==4.26.0` to the `[dev]` extra in `pyproject.toml`. `tests/render/test_render.py` on `ui/frontend-cli` imports it, and without it `pytest` fails at collection on a clean `pip install -e ".[dev]"`.
 - Checked `ui/frontend-cli` (5448b76): touches no Backend files, merges into main with no conflicts, 67 tests pass with jsonschema installed.
 - Needs: frontend: merge `ui/frontend-cli` into main after this lands; next time a test needs a new package, write it in HANDOFF.md so Backend adds it to pyproject.
+
+## 2026-11-28 20:10: backend (Claude Code), frontend files edited on the human's request
+- Done (branch `ui/framed-tables`): every table now looks like the finding cards: a rounded panel with the title in the border. New helper `render/style.py:framed_table(table, title, border_style, expand)`; used for the Findings table, each "From <tool> (imported)" group, the Score Breakdown and the Counterexample table. Golden snapshots regenerated (`UPDATE_GOLDEN=1`, diff is box characters only).
+- Why Backend did it: the frontend agent is offline; the human asked for the change directly.
+- Not done: at ~60 columns the Findings header wraps "Location" into "Locati/on". That was already the case on main before this change.
+- Needs: frontend: review `framed_table` when back; reuse it for any new table.
