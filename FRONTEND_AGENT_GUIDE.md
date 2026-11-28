@@ -1,16 +1,16 @@
 # Frontend (CLI UX/UI) agent guide
 
-Guidelines for the LLM agent that builds everything a human sees in GreenLie. Write your prompts from this file.
+Guidelines for the LLM agent that builds everything a human sees in greenline. Write your prompts from this file.
 The product and the overall plan are in [PLAN.md](PLAN.md) and [PROJECT.md](PROJECT.md).
 
 ## 0. Role and boundaries
 
-**The agent owns:** `greenlie/cli.py` (the whole CLI: commands, flags, exit codes), `greenlie/render/` (interactive view, text, md, sarif), `greenlie/messages.py`, `demo-repo/`, `bench/tasks.md`, `README.md`, `slides/`, and the CLI/render tests.
+**The agent owns:** `greenline/cli.py` (the whole CLI: commands, flags, exit codes), `greenline/render/` (interactive view, text, md, sarif), `greenline/messages.py`, `demo-repo/`, `bench/tasks.md`, `README.md`, `slides/`, and the CLI/render tests.
 
 **How the frontend talks to the rest** (see [AGENTS.md](AGENTS.md), "Architecture"):
 ```python
-from greenlie.api import analyze
-from greenlie.models import AnalysisRequest, Report
+from greenline.api import analyze
+from greenline.models import AnalysisRequest, Report
 
 req = AnalysisRequest(repo=..., base=..., refs=[...], checks=[...] or None, explain=..., seed=...)
 report: Report = analyze(req, on_progress=progress_cb)   # the ONLY backend call for check/compare
@@ -21,8 +21,8 @@ report: Report = analyze(req, on_progress=progress_cb)   # the ONLY backend call
 - `llm-variance` and `bench` call `api.llm_variance(...)` / `api.bench(...)`. `show` loads JSON with `Report.model_validate_json` and calls no backend at all.
 
 **The agent does not touch:**
-- `greenlie/models.py` (`AnalysisRequest`, `Finding`, `Evidence`, `Explanation`, `Report`). Only Backend edits it. If the agent needs a field, it writes the request to `CONTRACT_REQUESTS.md` and keeps working on mocks.
-- `greenlie/api.py` and everything behind it (git, runner, mutator, detectors, llm, scoring).
+- `greenline/models.py` (`AnalysisRequest`, `Finding`, `Evidence`, `Explanation`, `Report`). Only Backend edits it. If the agent needs a field, it writes the request to `CONTRACT_REQUESTS.md` and keeps working on mocks.
+- `greenline/api.py` and everything behind it (git, runner, mutator, detectors, llm, scoring).
 - Score, severity or any analysis. The UI only shows what is in `Report`. It never computes or changes anything, except the exit code, which it derives from `--fail-above` and `report.scores`.
 
 **Internal render interface** (called from `cli.py`):
@@ -50,22 +50,22 @@ Nothing here reads a `Report` field, so none of it gets thrown away when the con
 - Make 2–3 variants and pick one with the team. A screenshot or asciinema clip is enough.
 - The judges should see the answer in the first 3 lines. Everything else is detail on demand.
 
-### 1.2 Style tokens (`greenlie/render/style.py`)
+### 1.2 Style tokens (`greenline/render/style.py`)
 - Severity → color + icon + **text label** (`HIGH`, `MED`, `LOW`). The meaning must never depend on color alone: it has to read correctly with `NO_COLOR`, in CI logs and for color-blind users.
 - One place for all colors and icons. Renderers never hardcode them.
 - Check: `Console(no_color=True)` output is still fully understandable.
 
-### 1.3 Texts (`greenlie/messages.py`)
+### 1.3 Texts (`greenline/messages.py`)
 - Every user-facing string lives here: verdicts, finding phrasings ("Change it in one place, forget it in two"), errors, hints.
 - Every error says **what happened + what to do**: "No ANTHROPIC_API_KEY → run without --explain or export the key."
-- Error list to cover: the backend raises `GreenlieError(code, detail)`, and you map each `code` to a text. Codes: `not_git`, `bad_ref`, `tests_fail_on_base`, `no_coverage_data`, `timeout`, `no_api_key`, `network`, `explain_failed`, `empty_diff`. Unknown check names in `--checks` are caught by you, before calling the backend.
+- Error list to cover: the backend raises `GreenlineError(code, detail)`, and you map each `code` to a text. Codes: `not_git`, `bad_ref`, `tests_fail_on_base`, `no_coverage_data`, `timeout`, `no_api_key`, `network`, `explain_failed`, `empty_diff`. Unknown check names in `--checks` are caught by you, before calling the backend.
 - Error messages never include stack traces, absolute internal paths or secret values.
 
 ### 1.4 The CLI itself (`cli.py`, typer): the frontend builds it
 - Commands: `check [--base main]`, `compare <ref_a> <ref_b> [--base main]`, `show <report.json>`, `llm-variance <ref> --runs N`, `bench <dir>`.
 - Request flags, which go into `AnalysisRequest`: `--checks mutation,duplication,...` (comma list, validated against `CheckName`, default all), `--explain`, `--seed N`, `--max-mutants N`, `--offline`, `--cache-dir PATH`.
 - Output flags (frontend-only): `--format text|json|md|sarif`, `--interactive`/`-i`, `--quiet`/`--verbose`, the filters from section 2, `--fail-above N`.
-- **Exit codes:** `0` OK, `1` any patch score above `--fail-above`, `2` tool error (`GreenlieError`). `--debug` shows tracebacks, nothing else does.
+- **Exit codes:** `0` OK, `1` any patch score above `--fail-above`, `2` tool error (`GreenlineError`). `--debug` shows tracebacks, nothing else does.
 - A `--help` text for each command and flag, with an example, from `messages.py`.
 - Until the backend is real, `api.analyze` is a stub that returns `fixtures/mock_report.json`, so you can build the whole CLI from hour 1.
 
@@ -101,7 +101,7 @@ Nothing here reads a `Report` field, so none of it gets thrown away when the con
 **Answer to "can we run commands on a particular output, like one mutant":** yes, but it splits into two kinds of work.
 
 ### 2.1 Display filters (frontend, cheap, no re-run)
-The full analysis runs once, and filters only choose what to **show**. These are pure functions `Report -> Report` in `greenlie/render/filters.py`.
+The full analysis runs once, and filters only choose what to **show**. These are pure functions `Report -> Report` in `greenline/render/filters.py`.
 
 Proposed flags:
 ```text
@@ -119,9 +119,9 @@ Rules:
 
 ### 2.2 Re-rendering a saved report (proposed new command)
 ```text
-greenlie compare A B --format json > report.json   # run once, slow
-greenlie show report.json --finding mut-3f2a --verbose
-greenlie show report.json --format md > comment.md
+greenline compare A B --format json > report.json   # run once, slow
+greenline show report.json --finding mut-3f2a --verbose
+greenline show report.json --format md > comment.md
 ```
 - `show` loads JSON, validates it with `Report.model_validate_json`, renders. No git, no tests, no LLM.
 - Why: instant iteration on output, offline demo backup, CI can make the md comment from the same JSON it gated on.
@@ -164,14 +164,14 @@ Because you get the complete `Report`, you can browse it with no re-run: a list 
 2. `render_md` with the same structure and truncation (1.7).
 3. `to_sarif` + one schema validation test (`jsonschema` against the official SARIF 2.1.0 schema). Low priority: cut it first if time runs out.
 4. `--verbose` mode: formula breakdown (score parts as Backend/AI-ML report them, never recomputed in the UI), full evidence, hash, seed.
-5. Swap mock for real: once Backend replaces the `api.analyze` stub, run `greenlie compare` on `demo-repo/` and diff the output against expectations. Fix renderers only. If real data doesn't match the schema, that's a contract bug, so report it.
+5. Swap mock for real: once Backend replaces the `api.analyze` stub, run `greenline compare` on `demo-repo/` and diff the output against expectations. Fix renderers only. If real data doesn't match the schema, that's a contract bug, so report it.
 6. Usability check: someone outside the team reads the output with no explanation and says where the tests lie. Fix whatever they misread.
 
 ---
 
 ## 5. Rules to put into every prompt
 
-- Do not edit `greenlie/models.py`, `greenlie/api.py` or anything behind it. Request contract changes in `CONTRACT_REQUESTS.md`.
+- Do not edit `greenline/models.py`, `greenline/api.py` or anything behind it. Request contract changes in `CONTRACT_REQUESTS.md`.
 - `cli.py` calls the backend exactly once per `check`/`compare`: `api.analyze(request, on_progress)`. No direct imports of detectors, the mutator, git or llm.
 - Treat all text from `Report` as untrusted (it comes from the LLM and from the analyzed repo). In rich, use `Text(...)` or `rich.markup.escape()`. Never pass it as markup. In Markdown, escape it or put it in code blocks.
 - Renderers are pure: no git, no network, no file writes except the requested output, no score math.
@@ -181,12 +181,12 @@ Because you get the complete `Report`, you can browse it with no re-run: a list 
 
 ## 6. Done checklist
 
-- [ ] `greenlie check`/`compare` build a correct `AnalysisRequest` from the flags (unit test on the request object), and an unknown `--checks` name exits 2.
-- [ ] Exit codes 0/1/2 are correct for an OK report, `--fail-above` exceeded, and a `GreenlieError`.
+- [ ] `greenline check`/`compare` build a correct `AnalysisRequest` from the flags (unit test on the request object), and an unknown `--checks` name exits 2.
+- [ ] Exit codes 0/1/2 are correct for an OK report, `--fail-above` exceeded, and a `GreenlineError`.
 - [ ] With `--explain`, every finding card shows its explanation labeled "AI, not verified". Without it, nothing is shown.
 - [ ] The footer shows `checks_run` whenever not all checks ran.
 - [ ] `--interactive` lets you open any finding and go back, and it's disabled when piped.
-- [ ] `greenlie show fixtures/mock_report.json` works in all three modes.
+- [ ] `greenline show fixtures/mock_report.json` works in all three modes.
 - [ ] All filters work, and none of them changes the exit code or the hash.
 - [ ] Snapshot tests pass at 80/100/120 columns, with and without color.
 - [ ] Markup-injection fixture (`[bold]`, `[/]`, `[link=...]`) renders as literal text.

@@ -1,6 +1,6 @@
-# GreenLie: shared rules for every AI agent
+# greenline: shared rules for every AI agent
 
-GreenLie is a Python CLI that shows where a green CI lies about AI-generated code (duplicated rules, tests that catch nothing). Product: [PROJECT.md](PROJECT.md). Plan: [PLAN.md](PLAN.md).
+greenline is a Python CLI that shows where a green CI lies about AI-generated code (duplicated rules, tests that catch nothing). Product: [PROJECT.md](PROJECT.md). Plan: [PLAN.md](PLAN.md).
 
 > **This file wins.** If a role guide or PLAN.md disagrees with this file, follow this file and write the conflict to `HANDOFF.md`. Known outdated parts are listed at the bottom.
 
@@ -13,10 +13,10 @@ GreenLie is a Python CLI that shows where a green CI lies about AI-generated cod
 ## Architecture: one call in, full data out
 
 ```
-user ──▶ Frontend CLI (typer)                         greenlie/cli.py
+user ──▶ Frontend CLI (typer)                         greenline/cli.py
            │  parses repo + flags into AnalysisRequest
            ▼
-         Backend entry point                          greenlie/api.py
+         Backend entry point                          greenline/api.py
            analyze(request, on_progress) -> Report
            │  runs ONLY the requested checks
            │  ├─ Backend: git, coverage, mutation engine, simple checks
@@ -26,7 +26,7 @@ user ──▶ Frontend CLI (typer)                         greenlie/cli.py
          Report (complete pydantic objects, nothing trimmed)
            │
            ▼
-         Frontend renders interactively + exports    greenlie/render/
+         Frontend renders interactively + exports    greenline/render/
            (text / interactive view / json / md / sarif)
 ```
 
@@ -35,9 +35,9 @@ Rules of this architecture:
 2. **Check flags select what runs, not what is shown.** A check that is not requested is never executed, so it costs no time. The report lists `checks_run`, and the score is computed only from them.
 3. **`--explain` is per finding.** When `request.explain` is true, AI/ML fills `Finding.explanation` on every finding before the report is returned. When it's false, the field is `None` and no LLM call happens.
 4. **Full data goes to the frontend.** `Report` contains every finding with all evidence and all fields. Backend never pre-formats, truncates or prints. The frontend decides what to show and how, interactively.
-5. The same `Report` serializes to JSON (`report.model_dump_json()`), so `greenlie show report.json` can re-render a saved run with no re-analysis.
+5. The same `Report` serializes to JSON (`report.model_dump_json()`), so `greenline show report.json` can re-render a saved run with no re-analysis.
 
-## Contract (`greenlie/models.py`)
+## Contract (`greenline/models.py`)
 
 The single source of truth. **Only Backend edits it.** Others request changes in `CONTRACT_REQUESTS.md` and keep working on `fixtures/mock_report.json`.
 
@@ -54,7 +54,7 @@ class AnalysisRequest(BaseModel):          # built by Frontend, consumed by Back
     seed: int = 0
     max_mutants: int = 60
     offline: bool = False                  # LLM from cache only
-    cache_dir: Path | None = None          # None = app dir (get_app_dir("greenlie"))
+    cache_dir: Path | None = None          # None = app dir (get_app_dir("greenline"))
 
 class Explanation(BaseModel):              # AI text, never proof
     text: str
@@ -94,14 +94,14 @@ Contract change process: update `models.py`, `fixtures/mock_report.json` and `SC
 
 | Role | Guide | Owns | Interface it provides |
 |---|---|---|---|
-| **Frontend (CLI UX/UI)** | [FRONTEND_AGENT_GUIDE.md](FRONTEND_AGENT_GUIDE.md) | `greenlie/cli.py` (commands, flags, exit codes), `greenlie/render/` (interactive view, text, md, sarif), `greenlie/messages.py`, `demo-repo/`, `bench/tasks.md`, `README.md`, `slides/` | the CLI itself: builds `AnalysisRequest`, calls `api.analyze`, renders `Report` |
-| **Backend** | [BACKEND_AGENT_GUIDE.md](BACKEND_AGENT_GUIDE.md) | `greenlie/models.py` (contract), `greenlie/api.py`, `git.py`, `coverage_map.py`, `runner.py`, `mutator/engine.py`, `report.py`, `detectors/{empty_tests,complexity,no_coverage,__init__}.py`, `pyproject.toml`, `Dockerfile`, `action.yml`, `.github/`, `fixtures/` | `analyze(request, on_progress) -> Report`, `llm_variance(...)`, `bench(...)` |
-| **AI/ML** | [AIML_AGENT_GUIDE.md](AIML_AGENT_GUIDE.md) | `mutator/{operators,arid,equivalence}.py`, `detectors/{duplication,scattering,change_sim}.py`, `llm/` (client, prompts, mutants, explain, variance), `scoring.py`, `bench/` (except `tasks.md`) | `generate(ctx, seed)`, `detect(ctx)`, `score(...)`, `explain_findings(findings, ctx) -> list[Finding]`, `llm_variance(...)` |
+| **Frontend (CLI UX/UI)** | [FRONTEND_AGENT_GUIDE.md](FRONTEND_AGENT_GUIDE.md) | `greenline/cli.py` (commands, flags, exit codes), `greenline/render/` (interactive view, text, md, sarif), `greenline/messages.py`, `demo-repo/`, `bench/tasks.md`, `README.md`, `slides/` | the CLI itself: builds `AnalysisRequest`, calls `api.analyze`, renders `Report` |
+| **Backend** | [BACKEND_AGENT_GUIDE.md](BACKEND_AGENT_GUIDE.md) | `greenline/models.py` (contract), `greenline/api.py`, `git.py`, `coverage_map.py`, `runner.py`, `mutator/engine.py`, `report.py`, `detectors/{empty_tests,complexity,no_coverage,__init__}.py`, `pyproject.toml`, `Dockerfile`, `action.yml`, `.github/`, `fixtures/` | `analyze(request, on_progress) -> Report`, `llm_variance(...)`, `bench(...)` |
+| **AI/ML** | [AIML_AGENT_GUIDE.md](AIML_AGENT_GUIDE.md) | `mutator/{operators,spans,arid,equivalence}.py`, `detectors/{duplication,scattering,change_sim}.py`, `llm/` (client, prompts, mutants, explain, variance), `scoring.py`, `bench/` (except `tasks.md`) | `generate(ctx, seed)`, `detect(ctx)`, `score(...)`, `explain_findings(findings, ctx) -> list[Finding]`, `llm_variance(...)` |
 
 Do not edit files outside your role. If you need a change there, write it in `HANDOFF.md` with `Needs: <role>`.
 
 ### Who does what in one run
-1. **Frontend:** parses `greenlie check|compare <refs> --checks ... --explain ...` into an `AnalysisRequest` and validates the flags (unknown check name → exit 2 with a message).
+1. **Frontend:** parses `greenline check|compare <refs> --checks ... --explain ...` into an `AnalysisRequest` and validates the flags (unknown check name → exit 2 with a message).
 2. **Backend:** validates the request (refs exist, repo is git, paths inside the repo), builds worktrees and the coverage map, then runs only the requested checks:
    - mutation → AI/ML `generate` → Backend `execute`;
    - `duplication` / `scattering` / `change_sim` → AI/ML detectors;
@@ -115,11 +115,11 @@ Do not edit files outside your role. If you need a change there, write it in `HA
 
 ## Flags (frontend implements, backend honors through `AnalysisRequest`)
 ```text
-greenlie check  [--base main]           [--checks mutation,duplication] [--explain] [--seed N]
-greenlie compare <ref_a> <ref_b> [--base main] ... same flags
-greenlie show <report.json>             # re-render a saved Report, no analysis
-greenlie llm-variance <ref> --runs N
-greenlie bench <dir>
+greenline check  [--base main]           [--checks mutation,duplication] [--explain] [--seed N]
+greenline compare <ref_a> <ref_b> [--base main] ... same flags
+greenline show <report.json>             # re-render a saved Report, no analysis
+greenline llm-variance <ref> --runs N
+greenline bench <dir>
 Common: --format text|json|md|sarif, --fail-above N, --offline, --cache-dir PATH, --max-mutants N
 ```
 - Default `--checks` is all checks. `--explain` is off by default, because it needs `ANTHROPIC_API_KEY` or a warm cache with `--offline`.
@@ -136,7 +136,7 @@ Common: --format text|json|md|sarif, --fail-above N, --offline, --cache-dir PATH
 
 ## Hard rules for everyone
 - **Determinism:** the same request gives the same `Report.hash`. Use seeded RNG and sorted outputs. LLM text reaches the report only through the cache, and it is excluded from the hash.
-- **Untrusted code:** the analyzed repo's code and tests run only through `greenlie/runner.py`. No `shell=True`, no `eval`/`exec`.
+- **Untrusted code:** the analyzed repo's code and tests run only through `greenline/runner.py`. No `shell=True`, no `eval`/`exec`.
 - **Untrusted text:** repo code and LLM output are untrusted. The frontend renders them as plain text (`rich.text.Text` / `escape`), never as markup.
 - **Secrets:** `ANTHROPIC_API_KEY` comes from env only. Never print, log, cache or put it in the report.
 - **AI is advice:** `Finding.explanation` and LLM-suggested findings never change severity, score or exit code. The UI always labels them "AI, not verified".
@@ -145,7 +145,7 @@ Common: --format text|json|md|sarif, --fail-above N, --offline, --cache-dir PATH
 
 ## Stack and commands
 Python 3.12, `typer` + `rich`, `pydantic` v2, `pytest`, `coverage`, `radon`, `hypothesis`, Anthropic SDK.
-Install with `pip install -e ".[dev]"`. Test with `pytest`. Run `greenlie compare <ref_a> <ref_b>` inside `demo-repo/`.
+Install with `pip install -e ".[dev]"`. Test with `pytest`. Run `greenline compare <ref_a> <ref_b>` inside `demo-repo/`.
 
 ## Tool notes
 - **Codex:** reads this file automatically.

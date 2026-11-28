@@ -1,4 +1,4 @@
-# План реализации GreenLie (только CLI)
+# План реализации greenline (только CLI)
 
 Описание продукта и почему выбрана эта тема: [PROJECT.md](PROJECT.md).
 Веба нет: нет фронтенда, нет сервера, нет хостинга. Вся программа — CLI, который запускается локально, в Docker или в GitHub Action.
@@ -36,11 +36,11 @@
 
 ## Команды
 ```text
-greenlie compare <ref_a> <ref_b> [--base main]   # сравнить два патча
-greenlie check [--base main]                     # проверить один PR / текущую ветку
-greenlie llm-variance <ref> --runs 10            # эксперимент «LLM-судья нестабилен»
-greenlie bench <dataset_dir>                     # проверка самого инструмента на датасете
-greenlie show <report.json>                      # заново вывести сохранённый отчёт без анализа
+greenline compare <ref_a> <ref_b> [--base main]   # сравнить два патча
+greenline check [--base main]                     # проверить один PR / текущую ветку
+greenline llm-variance <ref> --runs 10            # эксперимент «LLM-судья нестабилен»
+greenline bench <dataset_dir>                     # проверка самого инструмента на датасете
+greenline show <report.json>                      # заново вывести сохранённый отчёт без анализа
 
 Общие флаги:
   --checks mutation,duplication,...  # какие проверки ЗАПУСКАТЬ (по умолчанию все)
@@ -82,7 +82,7 @@ Score от 0 до 100: взвешенная сумма, формула в README
 |---|---|---|---|
 | База | Операторы: сравнения (`>`→`>=`, `==`→`!=`), арифметика, логика (`and`↔`or`, удалить `not`), константы и границы (`100`→`101`, `True`→`False`), удаление действия (`return x`→`return None`). Arid: `logging`, `print`, docstrings, тексты ошибок, аннотации, `__repr__` | 6–8 ч | да |
 | Фильтр эквивалентов | Trivial Compiler Equivalence: `compile()` оригинала и мутанта, сравнение байткода. Совпали — мутанта выкидываем | 1–2 ч | да |
-| Мутанты от LLM | Claude предлагает 3–5 реалистичных багов на изменённый участок. Каждый кандидат проверяется механически: парсится, отличается от оригинала, не эквивалентен. Сохраняется в `<cache-dir>/llm/` (по умолчанию папка приложения, `--cache-dir` для CI и демо) с хешем кода, и все повторные запуски идут без LLM, детерминированно | 3–4 ч | желательно |
+| Мутанты от LLM | **Через AST + tokenize:** код сам перечисляет цели мутаций на изменённых строках (узлы AST и точные токены операторов и чисел из `tokenize`), Claude выбирает цель по id и замену для 3–5 реалистичных багов. Каждый кандидат проверяется механически: тип замены совместим, файл парсится, отличается от оригинала, не эквивалентен. Сохраняется в `<cache-dir>/llm/` (по умолчанию папка приложения, `--cache-dir` для CI и демо) с хешем кода, и все повторные запуски идут без LLM, детерминированно | 3–4 ч | желательно |
 | Смысловые операторы | `if x:` ↔ `if x is not None:`, срезы `a[:n]`→`a[:n-1]`, `return []`, удаление `raise`/`except`-ветки | 2–3 ч | если успеваем |
 | Высший порядок, обучение на отзывах, другие языки (tree-sitter) | — | — | нет, только слайд «что дальше» |
 
@@ -131,8 +131,8 @@ Score от 0 до 100: взвешенная сумма, формула в README
 
 ### Backend (Arthur): «как запускать: движок, который не падает»
 Отвечает за то, чтобы программа **запускалась где угодно, работала с git, безопасно и быстро гоняла чужие тесты и выдавала одинаковый результат.**
-- **Точка входа `greenlie/api.py`:** `analyze(request, on_progress) -> Report`. Проверяет запрос, запускает только проверки из `request.checks`, вызывает AI/ML (генерацию мутантов, детекторы, скоринг, `explain_findings`), возвращает полный `Report`. Плюс `llm_variance(...)` и `bench(...)` как тонкие обёртки над кодом AI/ML. CLI (`cli.py`) принадлежит UX/UI. (≈2 ч)
-- **Владелец контрактов** `greenlie/models.py` (`AnalysisRequest`, `Context`, `Finding`, `Report`, `MutantSpec`, `MutantResult`). Правки только через него. (≈1 ч)
+- **Точка входа `greenline/api.py`:** `analyze(request, on_progress) -> Report`. Проверяет запрос, запускает только проверки из `request.checks`, вызывает AI/ML (генерацию мутантов, детекторы, скоринг, `explain_findings`), возвращает полный `Report`. Плюс `llm_variance(...)` и `bench(...)` как тонкие обёртки над кодом AI/ML. CLI (`cli.py`) принадлежит UX/UI. (≈2 ч)
+- **Владелец контрактов** `greenline/models.py` (`AnalysisRequest`, `Context`, `Finding`, `Report`, `MutantSpec`, `MutantResult`). Правки только через него. (≈1 ч)
 - **Git:** worktree для каждого ref, разбор `git diff -U0` в номера изменённых строк. (≈2 ч)
 - **Карта покрытия:** `coverage run --contexts`, словарь «строка → тесты, которые её выполняют», отдельно «изменённые, но не покрытые» строки как находка. (≈2 ч)
 - **Движок исполнения мутантов:** получает `list[MutantSpec]` от AI/ML, применяет замену в своей копии проекта, запускает только покрывающие тесты, таймаут, `ProcessPoolExecutor`, итог «убит / выжил / таймаут» → `Finding` с diff мутанта. (≈4 ч)
@@ -140,7 +140,7 @@ Score от 0 до 100: взвешенная сумма, формула в README
 - **Сборка отчёта:** `report.py` собирает находки всех детекторов, вызывает `scoring.py` от AI/ML (до его готовности временная сумма), хеш, детерминизм. Склейка `compare`/`check`. (≈2 ч)
 - **Поставка:** `pyproject.toml`, `pipx install`, Docker-образ (`--network none`, лимиты), `action.yml`, тестовый PR с SARIF. (≈3 ч)
 
-**Модули:** `greenlie/api.py`, `greenlie/models.py`, `greenlie/git.py`, `greenlie/coverage_map.py`, `greenlie/runner.py`, `greenlie/mutator/engine.py`, `greenlie/detectors/empty_tests.py`, `greenlie/detectors/complexity.py`, `greenlie/report.py`, `Dockerfile`, `action.yml`.
+**Модули:** `greenline/api.py`, `greenline/models.py`, `greenline/git.py`, `greenline/coverage_map.py`, `greenline/runner.py`, `greenline/mutator/engine.py`, `greenline/detectors/empty_tests.py`, `greenline/detectors/complexity.py`, `greenline/report.py`, `Dockerfile`, `action.yml`.
 **Гайд для агента:** [BACKEND_AGENT_GUIDE.md](BACKEND_AGENT_GUIDE.md).
 
 ### AI/ML инженер: «что проверять: умный анализ и доказательство, что он работает»
@@ -150,13 +150,13 @@ Score от 0 до 100: взвешенная сумма, формула в README
 - **Детектор 1, дублирование:** нормализация AST, хеширование поддеревьев. (≈3 ч)
 - **Детектор 2, разброс правила:** и метрика «сколько мест править». (≈2 ч)
 - **Детектор 3, симуляция изменения:** поменять правило в одной копии, входы через `hypothesis`, контрпример. (≈4 ч)
-- **Мутанты от LLM:** промпт «реалистичные баги», механическая проверка, кэш `<cache-dir>/llm/` (по умолчанию папка приложения, `--cache-dir` для CI и демо). Отдаёт их тем же `list[MutantSpec]`. (≈3 ч)
+- **Мутанты от LLM через AST + tokenize:** код перечисляет цели (узлы AST и токены), LLM выбирает цель по id и замену, механическая проверка, применение по позиции. Общий хелпер позиций `mutator/spans.py` используют и правила, и LLM, кэш `<cache-dir>/llm/` (по умолчанию папка приложения, `--cache-dir` для CI и демо). Отдаёт их тем же `list[MutantSpec]`. (≈3 ч)
 - **`--explain` и `llm-variance` целиком:** клиент Anthropic SDK, промпты, кэш. `explain_findings` заполняет `Finding.explanation` в **каждой** находке. `llm-variance`: N прогонов и статистика вердиктов в `VarianceReport`. (≈2,5 ч)
 - **Скоринг:** формула, веса, severity в `scoring.py`. (≈1,5 ч)
 - **`bench`:** по списку задач от UX/UI генерирует варианты через Claude, прогоняет, проверяет «высокий score ломается чаще», калибрует веса, даёт цифры для слайда. (≈2–3 ч)
 - Смысловые операторы мутатора: только если осталось время.
 
-**Модули:** `greenlie/mutator/operators.py`, `greenlie/mutator/arid.py`, `greenlie/mutator/equivalence.py`, `greenlie/detectors/duplication.py`, `greenlie/detectors/scattering.py`, `greenlie/detectors/change_sim.py`, `greenlie/llm/` (client, prompts, mutants, explain, variance), `greenlie/scoring.py`, `bench/` (кроме `bench/tasks.md`).
+**Модули:** `greenline/mutator/operators.py`, `greenline/mutator/spans.py`, `greenline/mutator/arid.py`, `greenline/mutator/equivalence.py`, `greenline/detectors/duplication.py`, `greenline/detectors/scattering.py`, `greenline/detectors/change_sim.py`, `greenline/llm/` (client, prompts, mutants, explain, variance), `greenline/scoring.py`, `bench/` (кроме `bench/tasks.md`).
 **Гайд для агента:** [AIML_AGENT_GUIDE.md](AIML_AGENT_GUIDE.md).
 
 ### UX/UI для CLI: «чтобы с первого взгляда было понятно, где врёт CI»
@@ -172,7 +172,7 @@ Score от 0 до 100: взвешенная сумма, формула в README
 - Юзабилити-проверка: дать CLI человеку со стороны и посмотреть, понял ли он вывод без объяснений.
 - **Список задач для `bench`:** 10–15 коротких задач в стиле демо («скидка для постоянных клиентов», «лимит попыток входа»), к каждой ожидаемое поведение. Генерацию и оценку делает AI/ML. (≈1,5 ч)
 
-**Модули:** `greenlie/cli.py`, `greenlie/render/` (интерактивный вид, text, md, sarif), `greenlie/messages.py`, `demo-repo/`, `bench/tasks.md`, `README.md`, `slides/`.
+**Модули:** `greenline/cli.py`, `greenline/render/` (интерактивный вид, text, md, sarif), `greenline/messages.py`, `demo-repo/`, `bench/tasks.md`, `README.md`, `slides/`.
 **Гайд для агента:** [FRONTEND_AGENT_GUIDE.md](FRONTEND_AGENT_GUIDE.md).
 
 ### Кто кому что передаёт
@@ -240,7 +240,7 @@ Score от 0 до 100: взвешенная сумма, формула в README
 
 ## Как проверить готовность
 - `pytest` на фикстурах: патч B получает score выше A, каждый детектор находит ожидаемые строки, детектор 3 выдаёт контрпример.
-- Два прогона `greenlie compare A B --format json --seed 1` дают одинаковый хеш.
+- Два прогона `greenline compare A B --format json --seed 1` дают одинаковый хеш.
 - `--fail-above 60` на патче B возвращает код выхода 1.
 - `--format sarif` загружается в GitHub Code Scanning, аннотации видны на строках PR.
 - Патч, который в тестах лезет в сеть или виснет, в Docker-режиме не выходит в сеть и убивается по таймауту.

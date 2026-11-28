@@ -1,6 +1,6 @@
 # Backend agent guide
 
-Guidelines for the LLM agent (and the human) who builds the GreenLie engine: everything that **runs** things.
+Guidelines for the LLM agent (and the human) who builds the greenline engine: everything that **runs** things.
 Write your prompts from this file. Product and plan: [PLAN.md](PLAN.md), [PROJECT.md](PROJECT.md). Shared rules for all agents: [AGENTS.md](AGENTS.md).
 The other two guides: [AIML_AGENT_GUIDE.md](AIML_AGENT_GUIDE.md) (what to check), [FRONTEND_AGENT_GUIDE.md](FRONTEND_AGENT_GUIDE.md) (what the human sees).
 
@@ -9,21 +9,21 @@ The other two guides: [AIML_AGENT_GUIDE.md](AIML_AGENT_GUIDE.md) (what to check)
 Backend answers **"how to run"**. AI/ML answers **"what to check"**. The frontend answers **"how it looks"**.
 
 **Backend owns:**
-- `greenlie/models.py`, the contract. Backend is its **only editor**, and every change is announced in `HANDOFF.md`.
+- `greenline/models.py`, the contract. Backend is its **only editor**, and every change is announced in `HANDOFF.md`.
 - `fixtures/mock_report.json`, the mock built from the contract.
-- `greenlie/api.py`, **the single entry point the frontend calls:** `analyze(request, on_progress) -> Report`, plus `llm_variance(...)` and `bench(...)`. It wires all modules together.
-- `greenlie/git.py`: worktrees and diff parsing.
-- `greenlie/coverage_map.py`: which tests execute which line.
-- `greenlie/runner.py`: running untrusted code from the analyzed repo safely. AI/ML uses it too.
-- `greenlie/mutator/engine.py`: executing mutants that AI/ML generates.
-- `greenlie/detectors/empty_tests.py`, `greenlie/detectors/complexity.py`, `greenlie/detectors/no_coverage.py`.
-- `greenlie/detectors/__init__.py`: the detector registry.
-- `greenlie/report.py`: building the `Report`, the hash, determinism.
+- `greenline/api.py`, **the single entry point the frontend calls:** `analyze(request, on_progress) -> Report`, plus `llm_variance(...)` and `bench(...)`. It wires all modules together.
+- `greenline/git.py`: worktrees and diff parsing.
+- `greenline/coverage_map.py`: which tests execute which line.
+- `greenline/runner.py`: running untrusted code from the analyzed repo safely. AI/ML uses it too.
+- `greenline/mutator/engine.py`: executing mutants that AI/ML generates.
+- `greenline/detectors/empty_tests.py`, `greenline/detectors/complexity.py`, `greenline/detectors/no_coverage.py`.
+- `greenline/detectors/__init__.py`: the detector registry.
+- `greenline/report.py`: building the `Report`, the hash, determinism.
 - `pyproject.toml`, `Dockerfile`, `action.yml`, `.github/workflows/`.
 
 **Backend does not touch:**
-- `greenlie/mutator/operators.py`, `arid.py`, `equivalence.py`, `greenlie/detectors/duplication.py`, `scattering.py`, `change_sim.py`, `greenlie/llm/`, `greenlie/scoring.py`, `bench/`. These belong to AI/ML.
-- `greenlie/cli.py`, `greenlie/render/`, `greenlie/messages.py`, `demo-repo/`. These belong to the frontend. **The CLI is the frontend's:** it parses flags, builds `AnalysisRequest`, calls `api.analyze` once, renders, and sets exit codes.
+- `greenline/mutator/operators.py`, `arid.py`, `equivalence.py`, `greenline/detectors/duplication.py`, `scattering.py`, `change_sim.py`, `greenline/llm/`, `greenline/scoring.py`, `bench/`. These belong to AI/ML.
+- `greenline/cli.py`, `greenline/render/`, `greenline/messages.py`, `demo-repo/`. These belong to the frontend. **The CLI is the frontend's:** it parses flags, builds `AnalysisRequest`, calls `api.analyze` once, renders, and sets exit codes.
 - **Backend never prints and never trims.** It returns the **complete** `Report` (every finding, all evidence, every field), and the frontend decides what to show. Backend never imports `rich` or `render`.
 
 ---
@@ -33,13 +33,13 @@ Backend answers **"how to run"**. AI/ML answers **"what to check"**. The fronten
 This is the one step agents can't do among themselves, because they don't talk to each other. The only shared truth is files. A human makes the decisions here. An agent may draft the code.
 
 Deliverables, in this order:
-1. `greenlie/models.py` (pydantic v2), the shape below.
+1. `greenline/models.py` (pydantic v2), the shape below.
 2. `fixtures/mock_report.json`: a realistic report with **every evidence kind**, one `source == "llm"` finding, `Finding.explanation` filled on every finding, and a partial `checks_run`. Add a second mock, `fixtures/mock_report_noexplain.json`, where every `explanation` is `None`. Generate it from the models, and validate it with `Report.model_validate_json` in a test.
 3. `fixtures/edge/*.json`: empty report, 200 findings, a very long file path, non-ASCII text, text containing `[bold]` and `[/]`, a 300-line diff. The frontend guide asks for exactly these.
 4. Function stubs for every interface in section 2, so all imports work from the first commit. **`api.analyze` is stubbed to return the mock report** (with or without explanations depending on `request.explain`), so the frontend can build the whole CLI against it from hour 1.
 5. A `HANDOFF.md` entry that says "contract v1 frozen".
 
-### 1.1 `greenlie/models.py` (proposed v1; adjust, then freeze)
+### 1.1 `greenline/models.py` (proposed v1; adjust, then freeze)
 
 This matches what was agreed with the frontend:
 - the frontend sends one `AnalysisRequest` and gets back the **complete** `Report`;
@@ -72,7 +72,7 @@ class AnalysisRequest(BaseModel):
     seed: int = 0
     max_mutants: int = 60
     offline: bool = False                        # LLM from cache only
-    cache_dir: Path | None = None                # None = get_app_dir("greenlie")/<repo-id>/
+    cache_dir: Path | None = None                # None = get_app_dir("greenline")/<repo-id>/
 
 # ---------- evidence (tagged union) ----------
 class RelatedEv(BaseModel):
@@ -193,7 +193,7 @@ class VarianceReport(BaseModel):                 # output of `llm-variance`, bui
 ## 2. Interfaces (the only seams between the three parts)
 
 ```python
-# Backend provides to the FRONTEND (greenlie/api.py), the only calls cli.py makes
+# Backend provides to the FRONTEND (greenline/api.py), the only calls cli.py makes
 def analyze(request: AnalysisRequest,
             on_progress: Callable[[str, int, int], None] | None = None) -> Report
 def llm_variance(request: AnalysisRequest, runs: int) -> VarianceReport       # thin wrapper over AI/ML
@@ -228,13 +228,13 @@ Until a side is ready, the caller uses the stub, which returns `[]` or a fixed m
    - `max_mutants` is in a sane range;
    - `cache_dir` is resolved.
 
-   On failure, raise a typed `GreenlieError(code, detail)`. The frontend maps `code` to a `messages.py` text and exit 2.
+   On failure, raise a typed `GreenlineError(code, detail)`. The frontend maps `code` to a `messages.py` text and exit 2.
 2. `build_context(request)`, with `on_progress("worktree", …)` and `on_progress("coverage", …)`. **Skip the coverage map** if none of `mutation`, `no_coverage` is requested.
 3. Run **only** `ctx.checks`:
    - `mutation` → AI/ML `generate` → `execute` → `results_to_findings`;
    - every other check → its `detect` from the registry.
 4. `score` per patch, using only the findings and mutant results of `checks_run`.
-5. If `request.explain`, call `explain_findings(findings, ctx)` with `on_progress("explain", …)`. If the API key is missing and `offline` is off, raise `GreenlieError("no_api_key")`. **Never** silently return a report without explanations when they were asked for.
+5. If `request.explain`, call `explain_findings(findings, ctx)` with `on_progress("explain", …)`. If the API key is missing and `offline` is off, raise `GreenlineError("no_api_key")`. **Never** silently return a report without explanations when they were asked for.
 6. `build_report(...)` sorts, hashes and returns the **complete** report.
 
 ---
@@ -243,9 +243,9 @@ Until a side is ready, the caller uses the stub, which returns `[]` or a fixed m
 
 ### 3.1 Entry point (`api.py`) and errors
 - `analyze` as described in 2.1. Start with the stub that returns the mock, then replace the steps one by one.
-- **Errors:** one `GreenlieError(code: str, detail: dict)` type, with codes such as `not_git`, `bad_ref`, `tests_fail_on_base`, `no_coverage_data`, `no_api_key`, `network`, `empty_diff`, `timeout`. The frontend owns the texts in `messages.py` and the exit codes (`0` OK, `1` `--fail-above` exceeded, `2` tool error). `detail` never contains secrets or absolute internal paths.
+- **Errors:** one `GreenlineError(code: str, detail: dict)` type, with codes such as `not_git`, `bad_ref`, `tests_fail_on_base`, `no_coverage_data`, `no_api_key`, `network`, `empty_diff`, `timeout`. The frontend owns the texts in `messages.py` and the exit codes (`0` OK, `1` `--fail-above` exceeded, `2` tool error). `detail` never contains secrets or absolute internal paths.
 - If none of the requested checks apply to the diff (e.g. no `.py` changes), return a valid empty report with a `meta` note. That is not an error.
-- **Cache dir:** `request.cache_dir` or `get_app_dir("greenlie")` from click, one subfolder per repo (keyed by the remote URL, or the root path if there is no remote). **The tool never writes into the analyzed repo and never runs `git commit`/`push`.**
+- **Cache dir:** `request.cache_dir` or `get_app_dir("greenline")` from click, one subfolder per repo (keyed by the remote URL, or the root path if there is no remote). **The tool never writes into the analyzed repo and never runs `git commit`/`push`.**
 
 ### 3.2 Git (`git.py`)
 - Validate every ref with `git rev-parse --verify <ref>^{commit}` before use. Bad ref → exit 2 with a clear message.
@@ -298,7 +298,7 @@ Time budget: about 1 s per mutant. Cap the total with a `--max-mutants` default 
 
 ## 6. Simple detectors (hour 9–12)
 
-All three implement `detect(ctx) -> list[Finding]` and are registered in `greenlie/detectors/__init__.py`. The AI/ML detectors are registered there from day one, as stubs.
+All three implement `detect(ctx) -> list[Finding]` and are registered in `greenline/detectors/__init__.py`. The AI/ML detectors are registered there from day one, as stubs.
 
 - **`empty_tests`** (AST over changed test files): a test function with no `assert` / `pytest.raises` / `self.assert*`, `assert True`, `assert x is not None` as the only check, `except: pass` or `except Exception: pass`, or a mock compared to itself.
 - **`complexity`** (`radon.complexity.cc_visit`): delta of cyclomatic complexity vs base per changed function, plus functions longer than 50 lines. Keep severity low unless the delta is large.
@@ -308,9 +308,9 @@ All three implement `detect(ctx) -> list[Finding]` and are registered in `greenl
 
 ## 7. Delivery (hour 12–16)
 
-- `pyproject.toml` with the entry point `greenlie = greenlie.cli:app`, and pinned dependency versions so results are reproducible.
-- `Dockerfile`: slim Python image, non-root user, `ENTRYPOINT ["greenlie"]`. Document `docker run --network none --memory 2g --cpus 2 -v $PWD:/repo:ro ...`. Because the repo is mounted read-only, the worktrees go to `/tmp`.
-- `action.yml` (composite action): install, run `greenlie check --format sarif > results.sarif` and `--format md`, upload with `github/codeql-action/upload-sarif` (check the current major version), and post the md as a PR comment. SARIF annotations are free on **public** repos only, so use a public demo repo.
+- `pyproject.toml` with the entry point `greenline = greenline.cli:app`, and pinned dependency versions so results are reproducible.
+- `Dockerfile`: slim Python image, non-root user, `ENTRYPOINT ["greenline"]`. Document `docker run --network none --memory 2g --cpus 2 -v $PWD:/repo:ro ...`. Because the repo is mounted read-only, the worktrees go to `/tmp`.
+- `action.yml` (composite action): install, run `greenline check --format sarif > results.sarif` and `--format md`, upload with `github/codeql-action/upload-sarif` (check the current major version), and post the md as a PR comment. SARIF annotations are free on **public** repos only, so use a public demo repo.
 - Test PR on the demo repo, with the screenshot for the slides.
 
 ---
@@ -332,7 +332,7 @@ All three implement `detect(ctx) -> list[Finding]` and are registered in `greenl
 |---|---|---|
 | 1 | Contract v1 frozen, mock JSON committed, stubs import, the `api.analyze` stub returns the mock | everyone |
 | 6–9 | **First end-to-end mutation run:** AI/ML `generate` → `execute` → survived findings on `demo-repo/` | AI/ML |
-| 9–12 | The frontend's `greenlie compare` calls the real `api.analyze` with all checks (stubs allowed), and `--checks` really skips checks | everyone |
+| 9–12 | The frontend's `greenline compare` calls the real `api.analyze` with all checks (stubs allowed), and `--checks` really skips checks | everyone |
 | 12–16 | Docker + Action on the test PR | frontend (md/sarif) |
 | 21–24 | Final run in Docker, offline cache ready for the demo | everyone |
 
@@ -354,7 +354,7 @@ All three implement `detect(ctx) -> list[Finding]` and are registered in `greenl
 - [ ] Two runs with the same `--seed` give the same hash.
 - [ ] Mutants run only on changed and covered lines, each in isolation, with timeouts. A hanging test is killed.
 - [ ] A test that tries the network fails inside Docker `--network none`.
-- [ ] A bad ref, a non-git folder, failing base tests and a missing API key with `explain` all raise `GreenlieError` with the right code. No stack trace reaches the user.
-- [ ] No `shell=True` anywhere (`grep -rn "shell=True" greenlie/` is empty).
-- [ ] The Docker image runs `greenlie --help`, and the Action posts SARIF + md on the test PR.
+- [ ] A bad ref, a non-git folder, failing base tests and a missing API key with `explain` all raise `GreenlineError` with the right code. No stack trace reaches the user.
+- [ ] No `shell=True` anywhere (`grep -rn "shell=True" greenline/` is empty).
+- [ ] The Docker image runs `greenline --help`, and the Action posts SARIF + md on the test PR.
 - [ ] Worktrees are cleaned up after a normal run and after Ctrl+C.

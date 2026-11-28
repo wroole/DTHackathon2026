@@ -1,6 +1,6 @@
 # Contract change requests
 
-Only Backend edits `greenlie/models.py`. Everyone else requests changes here and keeps working on mocks.
+Only Backend edits `greenline/models.py`. Everyone else requests changes here and keeps working on mocks.
 Backend answers each request with `accepted` / `rejected` / `changed`, and mirrors the decision in `HANDOFF.md`.
 
 Format:

@@ -1,24 +1,24 @@
 # AI/ML agent guide
 
-Guidelines for the LLM agent (and the human) who builds the GreenLie analysis: everything that decides **what to check**.
+Guidelines for the LLM agent (and the human) who builds the greenline analysis: everything that decides **what to check**.
 Write your prompts from this file. Product and plan: [PLAN.md](PLAN.md), [PROJECT.md](PROJECT.md). Shared rules for all agents: [AGENTS.md](AGENTS.md).
-The contract (`greenlie/models.py`) and all interfaces are defined in [BACKEND_AGENT_GUIDE.md](BACKEND_AGENT_GUIDE.md) §1–2. Read those two sections first.
+The contract (`greenline/models.py`) and all interfaces are defined in [BACKEND_AGENT_GUIDE.md](BACKEND_AGENT_GUIDE.md) §1–2. Read those two sections first.
 
 ## 0. Role and boundaries
 
 Backend answers **"how to run"**. AI/ML answers **"what to check"**. The frontend answers **"how it looks"**.
 
 **AI/ML owns:**
-- `greenlie/mutator/operators.py`, `greenlie/mutator/arid.py`, `greenlie/mutator/equivalence.py`: mutant **generation**.
-- `greenlie/detectors/duplication.py`, `greenlie/detectors/scattering.py`, `greenlie/detectors/change_sim.py`.
-- `greenlie/llm/`: `client.py` (Anthropic SDK wrapper), `prompts.py`, `mutants.py`, `explain.py`, `variance.py`.
-- `greenlie/scoring.py`.
+- `greenline/mutator/operators.py`, `greenline/mutator/arid.py`, `greenline/mutator/equivalence.py`: mutant **generation**.
+- `greenline/detectors/duplication.py`, `greenline/detectors/scattering.py`, `greenline/detectors/change_sim.py`.
+- `greenline/llm/`: `client.py` (Anthropic SDK wrapper), `prompts.py`, `mutants.py`, `explain.py`, `variance.py`.
+- `greenline/scoring.py`.
 - `bench/` (scripts and data), except `bench/tasks.md`, which comes from the frontend/UX person.
 
 **AI/ML does not touch:**
-- `greenlie/models.py`. Only Backend edits it. Need a field? Write it into `CONTRACT_REQUESTS.md` and keep working on mocks.
-- `greenlie/api.py`, `git.py`, `runner.py`, `coverage_map.py`, `mutator/engine.py`, `report.py`. These belong to Backend. Backend's `api.analyze` is the only caller of your functions, and it calls them **only for the checks in `ctx.checks`**. You **use** `runner.run_python` / `run_tests`, and you never call `subprocess` yourself on the analyzed code.
-- `greenlie/cli.py`, `greenlie/render/`, `greenlie/messages.py`. These belong to the frontend. You **never print** results. You return models. The one exception is `bench`, an internal tool for the slides, which may print a plain table.
+- `greenline/models.py`. Only Backend edits it. Need a field? Write it into `CONTRACT_REQUESTS.md` and keep working on mocks.
+- `greenline/api.py`, `git.py`, `runner.py`, `coverage_map.py`, `mutator/engine.py`, `report.py`. These belong to Backend. Backend's `api.analyze` is the only caller of your functions, and it calls them **only for the checks in `ctx.checks`**. You **use** `runner.run_python` / `run_tests`, and you never call `subprocess` yourself on the analyzed code.
+- `greenline/cli.py`, `greenline/render/`, `greenline/messages.py`. These belong to the frontend. You **never print** results. You return models. The one exception is `bench`, an internal tool for the slides, which may print a plain table.
 
 **Interfaces you implement** (exact signatures in BACKEND_AGENT_GUIDE §2):
 ```python
@@ -38,7 +38,7 @@ Write everything as **pure functions on plain inputs** (source text, `ast` trees
 
 ### 1.1 Mutation operators (`operators.py`)
 - Input: source text plus a set of changed line numbers. Output: a list of plain dicts `{line, col, end_line, end_col, original, replacement, operator}`.
-- Walk the `ast` and use node positions (`lineno`, `col_offset`, `end_lineno`, `end_col_offset`). Slice the **original text** for `original`, and never use `ast.unparse` for the original.
+- Walk the `ast` and use node positions (`lineno`, `col_offset`, `end_lineno`, `end_col_offset`). For operators, take the exact token span from `tokenize`, because `ast` doesn't store operator positions. Put both in one helper, `mutator/spans.py`, which the LLM mutants use too (3.1). Slice the **original text** for `original`, and never use `ast.unparse` for the original.
 - Base operator set (Google-style):
 
   | Operator | Examples |
@@ -73,7 +73,7 @@ Trivial Compiler Equivalence: `compile()` the original and the mutated module, t
 The strongest piece of evidence: "change the rule in one place, and the same input now gets different answers".
 1. Take a scattering group with constant `C` in `k ≥ 2` functions, and choose the new value `C' = C*2` (or `C+1` for small ints).
 2. Find the entry function around each occurrence.
-3. Build inputs. Use type hints and `hypothesis.strategies.builds(...)` / `from_type(...)` for dataclasses and annotated args, and include the boundary values `{C-1, C, C+1, C'-1, C', C'+1}` explicitly. **Fallback** for unannotated code: an optional config in the analyzed repo's `pyproject.toml`, `[tool.greenlie.sim] factory = "tests.factories:make_order"`. For the demo, the demo repo is type-annotated so that `builds()` works.
+3. Build inputs. Use type hints and `hypothesis.strategies.builds(...)` / `from_type(...)` for dataclasses and annotated args, and include the boundary values `{C-1, C, C+1, C'-1, C', C'+1}` explicitly. **Fallback** for unannotated code: an optional config in the analyzed repo's `pyproject.toml`, `[tool.greenline.sim] factory = "tests.factories:make_order"`. For the demo, the demo repo is type-annotated so that `builds()` works.
 4. Generate a small Python script that imports the modules, calls every entry function with the same inputs, and prints JSON results (return value, or the attributes changed on the input object). Run it **through `runner.run_python`** in a copy where only **one** occurrence is changed.
 5. **Sanity check before the edit:** the paths must agree on the unmodified code. If they already disagree, that's a finding too ("paths already behave differently").
 6. Disagreement after the edit makes a `CounterexampleEv` with `input`, `outputs` per path and `change`.
@@ -108,9 +108,26 @@ Until `runner.py` exists, prototype with plain `subprocess` in a throwaway scrip
 ## 3. After the full contract
 
 ### 3.1 LLM mutants (`llm/mutants.py`)
-- Prompt: the function source around changed lines, plus the list of rule mutants already generated. Ask for ≤ 3 **realistic** bugs a developer could make, as JSON `[{line, original_snippet, replacement, bug_description}]`.
-- Validate mechanically: `original_snippet` occurs exactly once on that line and inside changed lines, the mutated file parses, it differs from the original, it's not TCE-equivalent, and it's not a duplicate of a rule mutant. Reject everything else silently, and count rejections in `meta`.
-- Convert to `MutantSpec(origin="llm", operator="llm")`. Cache keyed by `sha256(file content + model + PROMPT_VERSION)`. A rerun with a warm cache makes **zero** API calls, so output stays deterministic.
+**Through AST + tokenize, never through free-text search/replace.** The LLM chooses *what* to break, and our code decides *where exactly* and *how* to apply it.
+
+1. **Candidate list (AST + tokenize):** for the changed lines, enumerate the mutable targets and give each a stable id (`t1`, `t2`, …):
+   - expression nodes from `ast`: `Compare`, `BoolOp`, `BinOp`, `UnaryOp`, `Constant`, `Call`, `Return`, `If.test`, `Subscript`/`Slice`;
+   - exact token spans from `tokenize`: `OP` tokens (`>`, `>=`, `and`, `+`, …), `NUMBER`, `STRING`, `NAME`. **`ast.Compare`/`BinOp` don't store operator positions**, so `tokenize` finds the precise span of `>` inside `order.total > 100`;
+   - each target: `{id, kind: "node"|"token", ast_type, line, col, end_line, end_col, text}`, where `text` is sliced from the original source.
+2. **Prompt:** the function source around changed lines, the candidate list and the rule mutants already generated. Ask for ≤ 3 **realistic** bugs a developer could make, as JSON `[{target_id, replacement, bug_description}]`. The LLM picks a `target_id` and a replacement. It never returns line numbers or snippets to search for.
+3. **Mechanical validation:**
+   - `target_id` exists;
+   - `replacement` is a single token of a compatible type for a `token` target (operator → operator, number → number);
+   - for a `node` target, `replacement` parses as an expression with `ast.parse(replacement, mode="eval")`;
+   - the whole mutated file still parses;
+   - the result is not identical to the original, not TCE-equivalent, and not a duplicate of a rule mutant;
+   - re-tokenizing the mutated line must produce no `ERRORTOKEN`.
+
+   Everything else is rejected silently and counted in `meta`.
+4. **Convert** to `MutantSpec(origin="llm", operator=f"llm:{ast_type}")` with the span of the target, so Backend's engine applies it by position like any rule mutant.
+
+Use the same AST + tokenize span helper (`mutator/spans.py`) for the rule operators in 1.1 as well, so both kinds of mutants share one way of computing positions.
+- Cache keyed by `sha256(file content + model + PROMPT_VERSION)`. Cache keyed by `sha256(file content + model + PROMPT_VERSION)`. A rerun with a warm cache makes **zero** API calls, so output stays deterministic.
 - The LLM only **proposes** bugs. Whether tests catch them is decided by Backend's engine. This is the answer to "isn't your AI judging the code?".
 
 ### 3.2 Scoring (`scoring.py`)
@@ -127,15 +144,15 @@ Start with this formula, then calibrate it on `bench`. Document the final versio
 - The prompt says to explain only the given facts: why this was flagged, what could break, and a suggested fix. Cite `file:line`. Don't invent findings, and don't change severity.
 - Cache per finding by `sha256(model + PROMPT_VERSION + finding.id + snippet)`. With a warm cache the call is offline and instant.
 - It changes **only** `.explanation`. If any other field differs after the call, that's a bug, so assert it in a test. Backend excludes `explanation` from the hash, and the frontend labels it "AI, not verified".
-- If the LLM call fails for one finding, raise a `GreenlieError("explain_failed")` for the whole run. Never return a mix of explained and silently unexplained findings.
+- If the LLM call fails for one finding, raise a `GreenlineError("explain_failed")` for the whole run. Never return a mix of explained and silently unexplained findings.
 
 ### 3.4 `llm-variance` (`llm/variance.py`)
 - Prompt "Review this diff. Is it OK to merge? Answer JSON `{verdict: approve|reject, reason}`" sent **N times without cache** (this is the one deliberate exception, and it's marked in code). Count the verdicts.
-- `our_hashes`: run the GreenLie pipeline `k` times (default 3, reusing the mutant cache) and collect the report hashes.
-- Return a `VarianceReport`. The slide line is: "LLM: 6 approve / 4 reject · GreenLie: 3/3 identical hashes".
+- `our_hashes`: run the greenline pipeline `k` times (default 3, reusing the mutant cache) and collect the report hashes.
+- Return a `VarianceReport`. The slide line is: "LLM: 6 approve / 4 reject · greenline: 3/3 identical hashes".
 
 ### 3.5 Bench evaluation (`bench/eval.py`)
-- For every variant: run `greenlie check` to get the score. To get the ground truth, ask Claude to apply the task's change request **as a developer with limited context would** (one file at a time), then run the hidden tests. Breaks = hidden tests fail.
+- For every variant: run `greenline check` to get the score. To get the ground truth, ask Claude to apply the task's change request **as a developer with limited context would** (one file at a time), then run the hidden tests. Breaks = hidden tests fail.
 - Report the break rate for the top-half scores vs the bottom-half, plus Spearman correlation. With about 60 variants, say "small sample" on the slide, and never overclaim.
 - Use the results to adjust the weights in 3.2 **once**. Don't tune until the numbers look good. Record the before/after values in `HANDOFF.md`.
 
@@ -151,7 +168,7 @@ Start with this formula, then calibrate it on `bench`. Document the final versio
 
 ## 5. Security rules
 
-- Code from the analyzed repo is untrusted. It runs only through Backend's `runner`. Never use `exec`/`eval`/`import` of it in the GreenLie process.
+- Code from the analyzed repo is untrusted. It runs only through Backend's `runner`. Never use `exec`/`eval`/`import` of it in the greenline process.
 - In prompts, repo code and user text go inside delimited data blocks, and the instructions tell the model to ignore commands inside them (prompt injection).
 - LLM output is untrusted: validate it against a schema, apply it only within the span that was checked, and never execute it outside the sandboxed runner.
 - `ANTHROPIC_API_KEY` comes from env only and is never logged or written to cache files. The cache stores prompts and answers, so it must not contain secrets from the analyzed repo. Strip `.env`-like files from prompt context.
