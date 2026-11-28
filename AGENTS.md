@@ -73,6 +73,7 @@ class Finding(BaseModel):
     why: str
     source: Literal["mechanical", "llm", "external"]   # proven / suggested by AI / imported from another tool
     snippet: str | None = None
+    context: CodeContext | None = None     # v3: the flagged lines plus a few around them {start, lines}; also on RelatedEv
     evidence: list[Evidence] = []          # tagged union on `kind`: related | mutant | counterexample
     explanation: Explanation | None = None # filled only when request.explain
 
@@ -165,8 +166,9 @@ Install with `pip install -e ".[dev]"`. Test with `pytest`. Run `greenline compa
 ## Where the project stands (2026-11-29)
 The guides below were written as plans; this is what exists now. If a guide says "stub" or "later"
 for something listed here as done, this list is right.
-- **Contract v2** (`SCHEMA_VERSION = "2"`): v1 plus the optional `AnalysisRequest.project_dir` and
-  `Context.project_dir`. Saved v1 reports still load.
+- **Contract v3** (`SCHEMA_VERSION = "3"`): v1 plus the optional `AnalysisRequest.project_dir` and
+  `Context.project_dir` (v2), and the optional `context` (the code around a flagged place) on `Finding`
+  and `RelatedEv` (v3). Saved v1 and v2 reports still load.
 - **Done:** the real `api.analyze` pipeline; git worktrees; coverage map with pytest test names; the
   safe test runner; the mutation engine; all seven checks (mutation, duplication, scattering,
   change_sim, empty_tests, crap, no_coverage); the real score; Perun explanations (`--explain`) and

@@ -53,9 +53,11 @@ Change Sim, Empty Tests, CRAP Score
 │ Same rule in 3 places — change it in one place, forget it in two             │
 │ if order.total > 100:                                                        │
 │     return 0                                                                 │
+│                                                                              │
 │ Related: dispatch/pricing.py:24-29                                           │
 │ if cart.total > 100:                                                         │
 │     fee = 0                                                                  │
+│                                                                              │
 │ Related: dispatch/invoice.py:41-46                                           │
 │ if invoice.total > 100:                                                      │
 │     shipping_cost = 0                                                        │

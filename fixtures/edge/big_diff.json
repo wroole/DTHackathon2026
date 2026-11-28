@@ -1,5 +1,5 @@
 {
-  "schema_version": "2",
+  "schema_version": "3",
   "tool_version": "0.1.0",
   "command": "compare",
   "request": {
@@ -145,6 +145,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [
         {
           "kind": "mutant",
@@ -162,7 +163,7 @@
       "explanation": null
     }
   ],
-  "hash": "5806e6a9685e471284129e5c0a2937915804f2d69ed889c86f3141214c3ac0e6",
+  "hash": "f481e79784b45d9801ef8f0d36706566d7d2933aebe2e0afbb8f763d528370c4",
   "meta": {
     "duration_s": {
       "worktree": 0.4,

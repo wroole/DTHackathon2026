@@ -1,5 +1,5 @@
 {
-  "schema_version": "2",
+  "schema_version": "3",
   "tool_version": "0.1.0",
   "command": "compare",
   "request": {
@@ -145,6 +145,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -163,6 +164,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -181,6 +183,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -199,6 +202,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -217,6 +221,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -235,6 +240,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -253,6 +259,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -271,6 +278,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -289,6 +297,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -307,6 +316,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -325,6 +335,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -343,6 +354,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -361,6 +373,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -379,6 +392,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -397,6 +411,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -415,6 +430,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -433,6 +449,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -451,6 +468,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -469,6 +487,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -487,6 +506,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -505,6 +525,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -523,6 +544,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -541,6 +563,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -559,6 +582,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -577,6 +601,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -595,6 +620,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -613,6 +639,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -631,6 +658,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -649,6 +677,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -667,6 +696,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -685,6 +715,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -703,6 +734,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -721,6 +753,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -739,6 +772,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -757,6 +791,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -775,6 +810,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -793,6 +829,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -811,6 +848,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -829,6 +867,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -847,6 +886,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -865,6 +905,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -883,6 +924,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -901,6 +943,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -919,6 +962,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -937,6 +981,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -955,6 +1000,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -973,6 +1019,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -991,6 +1038,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1009,6 +1057,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1027,6 +1076,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1045,6 +1095,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1063,6 +1114,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1081,6 +1133,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1099,6 +1152,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1117,6 +1171,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1135,6 +1190,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1153,6 +1209,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1171,6 +1228,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1189,6 +1247,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1207,6 +1266,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1225,6 +1285,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1243,6 +1304,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1261,6 +1323,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1279,6 +1342,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1297,6 +1361,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1315,6 +1380,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1333,6 +1399,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1351,6 +1418,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1369,6 +1437,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1387,6 +1456,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1405,6 +1475,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1423,6 +1494,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1441,6 +1513,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1459,6 +1532,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1477,6 +1551,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1495,6 +1570,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1513,6 +1589,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1531,6 +1608,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1549,6 +1627,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1567,6 +1646,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1585,6 +1665,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1603,6 +1684,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1621,6 +1703,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1639,6 +1722,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1657,6 +1741,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1675,6 +1760,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1693,6 +1779,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1711,6 +1798,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1729,6 +1817,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1747,6 +1836,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1765,6 +1855,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1783,6 +1874,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1801,6 +1893,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1819,6 +1912,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1837,6 +1931,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1855,6 +1950,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1873,6 +1969,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1891,6 +1988,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1909,6 +2007,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1927,6 +2026,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1945,6 +2045,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1963,6 +2064,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1981,6 +2083,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -1999,6 +2102,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2017,6 +2121,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2035,6 +2140,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2053,6 +2159,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2071,6 +2178,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2089,6 +2197,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2107,6 +2216,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2125,6 +2235,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2143,6 +2254,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2161,6 +2273,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2179,6 +2292,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2197,6 +2311,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2215,6 +2330,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2233,6 +2349,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2251,6 +2368,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2269,6 +2387,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2287,6 +2406,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2305,6 +2425,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2323,6 +2444,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2341,6 +2463,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2359,6 +2482,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2377,6 +2501,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2395,6 +2520,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2413,6 +2539,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2431,6 +2558,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2449,6 +2577,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2467,6 +2596,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2485,6 +2615,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2503,6 +2634,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2521,6 +2653,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2539,6 +2672,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2557,6 +2691,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2575,6 +2710,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2593,6 +2729,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2611,6 +2748,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2629,6 +2767,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2647,6 +2786,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2665,6 +2805,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2683,6 +2824,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2701,6 +2843,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2719,6 +2862,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2737,6 +2881,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2755,6 +2900,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2773,6 +2919,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2791,6 +2938,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2809,6 +2957,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2827,6 +2976,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2845,6 +2995,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2863,6 +3014,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2881,6 +3033,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2899,6 +3052,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2917,6 +3071,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2935,6 +3090,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2953,6 +3109,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2971,6 +3128,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -2989,6 +3147,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3007,6 +3166,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3025,6 +3185,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3043,6 +3204,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3061,6 +3223,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3079,6 +3242,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3097,6 +3261,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3115,6 +3280,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3133,6 +3299,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3151,6 +3318,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3169,6 +3337,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3187,6 +3356,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3205,6 +3375,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3223,6 +3394,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3241,6 +3413,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3259,6 +3432,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3277,6 +3451,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3295,6 +3470,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3313,6 +3489,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3331,6 +3508,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3349,6 +3527,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3367,6 +3546,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3385,6 +3565,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3403,6 +3584,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3421,6 +3603,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3439,6 +3622,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3457,6 +3641,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3475,6 +3660,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3493,6 +3679,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3511,6 +3698,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3529,6 +3717,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3547,6 +3736,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3565,6 +3755,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3583,6 +3774,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3601,6 +3793,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3619,6 +3812,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3637,6 +3831,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3655,6 +3850,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3673,6 +3869,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3691,6 +3888,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3709,6 +3907,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -3727,11 +3926,12 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     }
   ],
-  "hash": "2c90060c0d67993fb6e7497f3cd21398463a4c36549502acf2d390ec25be2c3d",
+  "hash": "936a675a2525cf1a91f5ec291ed75e51ee67678c62a476d99dc6cfb0c3593374",
   "meta": {
     "duration_s": {
       "worktree": 0.4,
