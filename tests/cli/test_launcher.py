@@ -92,7 +92,7 @@ def test_error_is_correctable_in_same_screen_and_defaults_run_with_one_key(tmp_p
     monkeypatch.chdir(tmp_path)
     report = Report.model_validate_json((FIXTURES / "mock_report.json").read_bytes())
     with patch("greenline.cli.analyze", side_effect=[GreenlineError("bad_ref", {"ref": "HEAD"}), report]) as analyze:
-        code, frames = launch(["r", *["down"] * 4, " ", "clear", *"topic", "tab", "r", "q"])
+        code, frames = launch(["r", "esc", *["down"] * 4, " ", "clear", *"topic", "tab", "r", "q"])  # esc: leave the error page
     assert code == 0 and analyze.call_count == 2
     assert analyze.call_args_list[0].args == (AnalysisRequest(repo=tmp_path, refs=["HEAD"]),)
     assert analyze.call_args_list[1].args[0].refs == ["topic"]
@@ -176,3 +176,18 @@ def test_installed_command_round_trips_unicode_report_outside_checkout(tmp_path)
     )
     assert result.returncode == 0, result.stderr
     assert Report.model_validate_json(result.stdout) == original
+
+
+def test_a_long_error_is_shown_in_full_on_its_own_page(tmp_path, monkeypatch):
+    # One settings line is far too short for errors like "tests fail on the unmutated code ...".
+    monkeypatch.chdir(tmp_path)
+    detail = {"patch": "head", "reason": "the test run was stopped early: a test file could not be "
+              "imported, or the project's test setup stopped it on purpose", "failed": ["tests/test_x.py"],
+              "summary": "1 error in 0.1s", "hint": "A module could not be imported.", "output_tail": "boom"}
+    with patch("greenline.cli.analyze", side_effect=GreenlineError("tests_fail_on_base", detail)):
+        code, frames = launch(["r", "esc", "q"])  # run, leave the error page, quit
+    error_page = next(f for f in frames if messages.LAUNCH_ERROR_TITLE in f)
+    flat = " ".join(error_page.split()).replace("│ ", "").replace(" │", "")
+    assert "no minimum coverage is required" in flat  # the end of the long message is not cut off
+    assert "tests/test_x.py" in flat and "A module could not be imported." in flat
+    assert code == 2 and messages.LAUNCH_ERROR_NOTICE[:30] in frames[-1]  # back in the settings

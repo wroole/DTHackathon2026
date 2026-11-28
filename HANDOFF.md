@@ -177,3 +177,6 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
 
 ## 2026-11-29 04:00: backend (Claude Code)
 - Decision (the human): **no Docker image.** `Dockerfile` and `.dockerignore` removed, README/AGENTS updated. Users run greenline directly (Linux or WSL), with nothing extra to install. The read-only copy of each ref (private git index) stays: it keeps greenline from writing into the analyzed repo, Docker or not.
+
+## 2026-11-29 04:30: backend (Claude Code), frontend files on the human's request
+- Done (branch `ui/error-page`): in the start screen, a failed run now opens a "Run failed" page with the whole error, wrapped to the screen and scrollable: the message, failing tests, summary, hint and the end of the test output (`messages.format_error_details`). Before, only a cut-off first line was shown above the settings. Esc goes back to the settings with a short reminder; Q quits. Test: `test_a_long_error_is_shown_in_full_on_its_own_page`.

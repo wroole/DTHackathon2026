@@ -108,7 +108,13 @@ def _workspace(screen: Screen) -> int:
             report = (_read_report(setup.report_path) if setup.action == "show"
                       else _analyze_request(setup.request(), progress))
         except (_CliValidationError, GreenlineError) as exc:
-            notice, code = messages.format_error(exc.code, exc.detail), 2
+            # The whole error gets its own scrollable page: one settings line is far too short for it.
+            message = messages.format_error(exc.code, exc.detail)
+            lines = [message, "", *messages.format_error_details(exc.code, exc.detail)]
+            if page(screen, messages.LAUNCH_ERROR_TITLE, messages.LAUNCH_ERROR_SUBTITLE,
+                    lambda width: Text("\n".join(lines))):
+                break  # Q on the error page quits
+            notice, code = messages.LAUNCH_ERROR_NOTICE, 2
             continue
         except Exception:
             notice, code = messages.format_error("unexpected"), 2
