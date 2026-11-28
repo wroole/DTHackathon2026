@@ -40,3 +40,14 @@ def test_interactive_is_the_default_view_and_opens_the_findings_list():
 def test_the_view_field_explains_what_interactive_means():
     frames = _run(["end", "up", "up", "q"])  # move to the "Show results as" field, then quit
     assert any(messages.LAUNCH_VIEW_HELP[:40] in frame for frame in frames)
+
+
+def test_project_folder_field_is_sent_with_the_run():
+    console = Console(width=110, height=24, file=StringIO(), color_system=None, legacy_windows=False)
+    console.update_screen = lambda frame, *, region: None
+    keys = iter(["down", " ", *"fastapi_app", "enter", "r", "q"])  # type the folder, run, quit
+    report = Report.model_validate_json(MOCK.read_text(encoding="utf-8"))
+    with patch("greenline.cli._analyze_request", return_value=report) as analyze:
+        cli._workspace(Screen(console, lambda timeout: next(keys)))
+    assert analyze.call_args.args[0].project_dir == Path("fastapi_app")
+    assert Setup().request().project_dir is None  # empty field = the whole repo

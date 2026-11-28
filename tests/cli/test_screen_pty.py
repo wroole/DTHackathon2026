@@ -50,7 +50,7 @@ def test_fullscreen_lifecycle(tmp_path, interrupt):
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 12, 80, 0, 0))
         until(b"\x1b[12;1H")  # resize redraws the footer without another key
         until(b"R Run")
-        os.write(master, b"\x1b[B\x1b[C")
+        os.write(master, b"\x1b[B\x1b[B\x1b[C")  # skip "Project folder", then next action
         until(b"Second ref (B)")
         os.write(master, b"\x1b[C")  # show the saved fixture without calling the real analyzer
         until(b"Saved report")

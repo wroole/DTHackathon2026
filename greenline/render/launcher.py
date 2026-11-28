@@ -24,6 +24,7 @@ INTERACTIVE_VIEW = "interactive (-i)"
 @dataclass
 class Setup:
     repo: Path = field(default_factory=Path.cwd)
+    project_dir: str = ""  # folder inside the repo that holds the Python project; empty = whole repo
     action: str = "check"
     report_path: Path = field(default_factory=lambda: Path("report.json"))
     base: str = "main"
@@ -55,7 +56,8 @@ class Setup:
                                refs=[self.ref] if self.action == "check" else [self.ref_a, self.ref_b],
                                checks=None if len(checks) == len(ALL_CHECKS) else checks,
                                explain=self.explain, offline=self.offline, seed=self.seed,
-                               max_mutants=self.max_mutants, cache_dir=self.cache_dir, import_sarif=self.sarif)
+                               max_mutants=self.max_mutants, cache_dir=self.cache_dir, import_sarif=self.sarif,
+                               project_dir=Path(self.project_dir) if self.project_dir else None)
 
     def options(self) -> RenderOptions:
         return RenderOptions(mode=self.mode, min_severity=None if self.severity == "all" else self.severity,
@@ -68,7 +70,7 @@ class Setup:
         if self.action == "show":
             return ["action", "report_path", "fail_above", "view", "display_opts", "run"]
         refs = ["ref"] if self.action == "check" else ["ref_a", "ref_b"]
-        return ["repo", "action", "base", *refs, "checks", "explain", "offline", "seed", "max_mutants",
+        return ["repo", "project_dir", "action", "base", *refs, "checks", "explain", "offline", "seed", "max_mutants",
                 "fail_above", "cache_dir", "sarif", "view", "display_opts", "run"]
 
     def display(self, name: str) -> str:
@@ -80,6 +82,8 @@ class Setup:
             return self.mode
         if name == "sarif":
             return ", ".join(p.name for p in self.sarif) or m.LAUNCH_NONE
+        if name == "project_dir":
+            return self.project_dir or m.LAUNCH_WHOLE_REPO
         value = getattr(self, name)
         if isinstance(value, bool):
             return "[x]" if value else "[ ]"
@@ -92,7 +96,7 @@ _LABELS = {"repo": m.LAUNCH_REPO, "action": m.LAUNCH_ACTION, "base": m.LAUNCH_BA
            "ref_a": m.LAUNCH_REF_A, "ref_b": m.LAUNCH_REF_B, "checks": m.LAUNCH_CHECKS,
            "explain": m.LAUNCH_EXPLAIN, "offline": m.LAUNCH_OFFLINE, "seed": m.LAUNCH_SEED,
            "max_mutants": m.LAUNCH_MAX_MUTANTS, "fail_above": m.LAUNCH_GATE, "cache_dir": m.LAUNCH_CACHE,
-           "sarif": m.LAUNCH_SARIF, "view": m.LAUNCH_OUTPUT, "report_path": m.LAUNCH_REPORT, "run": m.LAUNCH_RUN,
+           "sarif": m.LAUNCH_SARIF, "project_dir": m.LAUNCH_PROJECT_DIR, "view": m.LAUNCH_OUTPUT, "report_path": m.LAUNCH_REPORT, "run": m.LAUNCH_RUN,
            "display_opts": m.LAUNCH_DISPLAY, "mode": m.LAUNCH_MODE, "severity": m.INTERACTIVE_SEVERITY,
            "visible": m.LAUNCH_VISIBLE, "evidence": m.LAUNCH_EVIDENCE, "top": m.LAUNCH_TOP,
            "file_glob": m.LAUNCH_FILE, "finding_id": m.LAUNCH_FINDING, "no_color": m.LAUNCH_NO_COLOR}
@@ -104,6 +108,7 @@ _PATHS = {"repo": (), "cache_dir": (), "report_path": (".json",), "sarif": (".sa
 _REFS = ("ref", "ref_a", "ref_b", "base")
 _HELP = {"repo": m.LAUNCH_READY, "action": m.LAUNCH_ACTION_HELP, "checks": m.LAUNCH_CHECK_HELP,
          "explain": m.HELP_EXPLAIN, "offline": m.HELP_OFFLINE, "view": m.LAUNCH_VIEW_HELP,
+         "project_dir": m.LAUNCH_PROJECT_DIR_HELP,
          "display_opts": m.LAUNCH_DISPLAY_HELP, "report_path": m.LAUNCH_PICK_HINT,
          **dict.fromkeys(_REFS, m.LAUNCH_REF_HINT), **dict.fromkeys(_BOUNDS, m.LAUNCH_OPTION_HINT),
          **dict.fromkeys(("cache_dir", "sarif"), m.LAUNCH_PICK_OPTION)}

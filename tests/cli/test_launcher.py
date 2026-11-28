@@ -60,7 +60,7 @@ def test_arrows_configure_repo_and_flags_without_enter(tmp_path, monkeypatch):
     repo = tmp_path / "repo with [brackets]"
     repo.mkdir()
     keys = ["right", "end", " ",                  # select directory without typing a path
-            "down", "right",                     # compare
+            "down", "down", "right",             # skip "Project folder", then compare
             *["down"] * 4, " ", "a", " ", "esc",  # mutation only
             "down", "right", "down", " ",         # explain and offline
             "down", "right", "down", "left",      # seed 1, max mutants 59
@@ -82,7 +82,7 @@ def test_launcher_can_read_saved_report_in_place_without_analysis(tmp_path, monk
     monkeypatch.chdir(tmp_path)
     (tmp_path / "-saved [report].json").write_bytes((FIXTURES / "mock_report_noexplain.json").read_bytes())
     with patch("greenline.cli.analyze", side_effect=AssertionError("show ran analysis")):
-        code, frames = launch(["down", "left", "down", "right", "end", " ", "down", "down",
+        code, frames = launch(["down", "down", "left", "down", "right", "end", " ", "down", "down",
                                "right", "right", "r", "pagedown", "q"])
     assert code == 0
     assert any("Fixture preview · json" in f and '"schema_version"' in f for f in frames)
@@ -92,7 +92,7 @@ def test_error_is_correctable_in_same_screen_and_defaults_run_with_one_key(tmp_p
     monkeypatch.chdir(tmp_path)
     report = Report.model_validate_json((FIXTURES / "mock_report.json").read_bytes())
     with patch("greenline.cli.analyze", side_effect=[GreenlineError("bad_ref", {"ref": "HEAD"}), report]) as analyze:
-        code, frames = launch(["r", "down", "down", "down", " ", "clear", *"topic", "tab", "r", "q"])
+        code, frames = launch(["r", *["down"] * 4, " ", "clear", *"topic", "tab", "r", "q"])
     assert code == 0 and analyze.call_count == 2
     assert analyze.call_args_list[0].args == (AnalysisRequest(repo=tmp_path, refs=["HEAD"]),)
     assert analyze.call_args_list[1].args[0].refs == ["topic"]
@@ -101,7 +101,7 @@ def test_error_is_correctable_in_same_screen_and_defaults_run_with_one_key(tmp_p
 
 def test_nothing_selected_does_not_fall_back_to_running_all_checks():
     with patch("greenline.cli.analyze") as analyze:
-        code, frames = launch([*["down"] * 4, "right", "a", "esc", "r", "q"])
+        code, frames = launch([*["down"] * 5, "right", "a", "esc", "r", "q"])
     assert code == 0 and messages.LAUNCH_SELECT_CHECK in frames[-1]
     analyze.assert_not_called()
 
@@ -145,11 +145,11 @@ def test_fixed_size_opening_frame_and_keyboard_focus(width):
     assert not choose_run(screen, Setup(repo=Path("project")))
     first, second = (frame.splitlines() for frame in frames)
     assert len(first) == len(second) == 12
-    assert "greenline · Workspace" in first[0] and "1–7 of 15" in first[0]  # title in the top border
+    assert "greenline · Workspace" in first[0] and "1–7 of 16" in first[0]  # title in the top border
     assert inside(first[1]) == messages.LAUNCH_READY
     assert inside(first[3]) == "› Repository          project"
-    assert inside(first[4]) == "Action              check"
-    assert inside(second[4]) == "› Action              check"  # the down arrow moved the focus
+    assert inside(first[4]) == "Project folder      whole repo"
+    assert inside(second[4]) == "› Project folder      whole repo"  # the down arrow moved the focus
     assert messages.LAUNCH_HINT in first[-1] and messages.LAUNCH_HINT in second[-1]  # hint in the bottom border
 
 
