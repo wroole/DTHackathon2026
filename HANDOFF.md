@@ -149,3 +149,11 @@ Format:
 - Done (branch `ui/workspace-look`): in the start screen (plain `greenline`), the result view that opens the interactive finding list is now called "interactive (-i)" (was "browse"), the field is labelled "Show results as", and its help line explains it is the same view as `greenline check ... -i`. One constant, `launcher.INTERACTIVE_VIEW`, is used by both the form and `cli._workspace`. Test: `tests/cli/test_launcher_view.py`.
 - Found while running a check through the start screen on demo-repo (22 findings, risk 96/100): mutants are also generated inside **test files** (e.g. `tests/test_dispatch.py:10`, `'250.0' -> '251.0'`). Changing a test's own input values says nothing about how well the code is tested, so these "survived mutants" are noise and inflate the score.
 - Needs: aiml: skip test files in `generate()` (the same rule as `detectors.no_coverage.is_test_file`). If you prefer, Backend can also refuse such specs in the engine; say so here.
+
+## 2026-11-29 02:00: backend (Claude Code), fixes across all roles on the human's request
+The human asked Backend to fix these directly instead of handing them off. Nothing is left for other roles from the earlier "Needs" lines about them.
+- Mutation: test files are never mutated (`operators.patch_specs`). There is now one "is this a test file?" rule, `mutator/arid.is_test_file` (also counts `conftest.py`), used by every check.
+- change_sim: with a project folder, code runs from inside it and module names start there (`simulate_patch(..., project_dir=)`). Before, the sub-project's own imports failed and the check silently found nothing.
+- Start screen: new "Project folder" field under Repository (empty = whole repo), sent as `project_dir`. Launcher tests that count arrow presses got one extra press.
+- no_coverage: one finding per function, naming its untested lines ("lines 14-16, 18-23"), instead of one finding per uncovered fragment.
+- Full-screen view: unread typed-ahead input is discarded on exit (it used to run in the shell), and SIGTERM/SIGHUP now exit normally so the terminal is restored. PTY test covers quit, Ctrl+C, SIGTERM, SIGHUP and typed-ahead text.
