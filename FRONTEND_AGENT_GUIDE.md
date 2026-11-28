@@ -63,7 +63,7 @@ Nothing here reads a `Report` field, so none of it gets thrown away when the con
 
 ### 1.4 The CLI itself (`cli.py`, typer): the frontend builds it
 - Commands: `check [--base main]`, `compare <ref_a> <ref_b> [--base main]`, `show <report.json>`, `llm-variance <ref> --runs N`, `bench <dir>`.
-- Request flags, which go into `AnalysisRequest`: `--checks mutation,duplication,...` (comma list, validated against `CheckName`, default all), `--explain`, `--seed N`, `--max-mutants N`, `--offline`, `--cache-dir PATH`.
+- Request flags, which go into `AnalysisRequest`: `--checks mutation,duplication,...` (comma list, validated against `CheckName`, default all), `--explain`, `--seed N`, `--max-mutants N`, `--offline`, `--cache-dir PATH`, `--import-sarif PATH` (repeatable; check that the file exists before calling the backend).
 - Output flags (frontend-only): `--format text|json|md|sarif`, `--interactive`/`-i`, `--quiet`/`--verbose`, the filters from section 2, `--fail-above N`.
 - **Exit codes:** `0` OK, `1` any patch score above `--fail-above`, `2` tool error (`GreenlineError`). `--debug` shows tracebacks, nothing else does.
 - A `--help` text for each command and flag, with an example, from `messages.py`.
@@ -151,7 +151,7 @@ Because you get the complete `Report`, you can browse it with no re-run: a list 
 1. Copy the mock: generate `fixtures/mock_report.json` from `models.py` (or get it from the contract owner). Every test validates it with `Report.model_validate_json` first, so a schema change breaks tests loudly instead of silently.
 2. Build everything that uses only core fields: verdict, summary, table, filters (2.1), `show` (2.2), `--quiet`/normal modes, snapshot tests.
 3. Evidence renderer as a dispatcher on `kind` with a **generic fallback**: an unknown kind prints as a key/value block. New kinds then never crash the UI, they just look plain until a proper renderer exists.
-4. `source` field: findings from the LLM (`source == "llm"`) are visibly marked as "AI suggestion, not proven", in a different style from mechanical proof. This rule is fixed even before the evidence kinds are.
+4. `source` field: findings from the LLM (`source == "llm"`) are visibly marked as "AI suggestion, not proven", in a different style from mechanical proof. Findings with `source == "external"` go into their own group per `Finding.tool` ("From Ruff (imported) · not scored") with their `rule_id`, so nobody mistakes them for greenline's own proof. This rule is fixed even before the evidence kinds are.
 5. `Finding.explanation`: when it's present, show it **in every finding card** as a separate panel labeled "AI explanation, not verified · <model>". In the table, show only a marker such as "ⓘ", and keep the full text in the card or the interactive view. When it's `None`, show nothing (no "no explanation" noise).
 
 ## 4. After the full contract

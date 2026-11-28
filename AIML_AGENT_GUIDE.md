@@ -135,7 +135,7 @@ Start with this formula, then calibrate it on `bench`. Document the final versio
 - Mutation: `40 × survived / executed` (only if `executed ≥ 3`, otherwise 0 plus a note "too few mutants").
 - Duplication / scattering: `min(25, 8 × (places_to_edit − 1))` per rule group, capped at 30 in total.
 - Change sim counterexample: `+20` per rule with a disagreement, capped at 30.
-- Empty tests: `+5` each, capped at 15. No coverage on changed lines: `+3` per range, capped at 15. Complexity: `+2` each, capped at 10.
+- Empty tests: `+5` each, capped at 15. No coverage on changed lines: `+3` per range, capped at 15. CRAP: `+4` per function with CRAP > 30, `+8` if > 60, capped at 15. Findings with `source="external"` (imported SARIF) are **never** scored.
 - `total = min(100, sum)`, integers only, no floats in the hashed report. `parts` list every check **in `checks_run`**, including zeros. Checks that didn't run are not listed, so the frontend can say "score from 3 of 7 checks".
 
 ### 3.3 `--explain` per finding (`llm/explain.py`)

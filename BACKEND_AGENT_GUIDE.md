@@ -16,7 +16,8 @@ Backend answers **"how to run"**. AI/ML answers **"what to check"**. The fronten
 - `greenline/coverage_map.py`: which tests execute which line.
 - `greenline/runner.py`: running untrusted code from the analyzed repo safely. AI/ML uses it too.
 - `greenline/mutator/engine.py`: executing mutants that AI/ML generates.
-- `greenline/detectors/empty_tests.py`, `greenline/detectors/complexity.py`, `greenline/detectors/no_coverage.py`.
+- `greenline/detectors/empty_tests.py`, `greenline/detectors/crap.py`, `greenline/detectors/no_coverage.py`.
+- `greenline/importers/sarif.py`: importing external SARIF reports (`--import-sarif`).
 - `greenline/detectors/__init__.py`: the detector registry.
 - `greenline/report.py`: building the `Report`, the hash, determinism.
 - `pyproject.toml`, `Dockerfile`, `action.yml`, `.github/workflows/`.
@@ -58,9 +59,9 @@ SCHEMA_VERSION = "1"
 Severity = Literal["low", "medium", "high"]
 Lines = tuple[int, int]                     # 1-based, inclusive, repo-relative file paths
 CheckName = Literal["mutation", "duplication", "scattering", "change_sim",
-                    "empty_tests", "complexity", "no_coverage"]
+                    "empty_tests", "crap", "no_coverage"]
 ALL_CHECKS: tuple[CheckName, ...] = ("mutation", "duplication", "scattering", "change_sim",
-                                     "empty_tests", "complexity", "no_coverage")
+                                     "empty_tests", "crap", "no_coverage")
 
 # ---------- request (built by frontend cli.py) ----------
 class AnalysisRequest(BaseModel):
@@ -73,6 +74,7 @@ class AnalysisRequest(BaseModel):
     max_mutants: int = 60
     offline: bool = False                        # LLM from cache only
     cache_dir: Path | None = None                # None = get_app_dir("greenline")/<repo-id>/
+    import_sarif: list[Path] = []                # external SARIF files to merge (source="external")
 
 # ---------- evidence (tagged union) ----------
 class RelatedEv(BaseModel):
@@ -109,12 +111,14 @@ class Explanation(BaseModel):                    # AI text, never proof; filled 
 class Finding(BaseModel):
     id: str                                      # stable, see report.py rules (section 5)
     patch: str                                   # "A", "B" or "head"
-    check: CheckName
+    check: CheckName | Literal["external"]     # "external" only for imported SARIF
     severity: Severity
     file: str
     lines: Lines
     why: str
-    source: Literal["mechanical", "llm"] = "mechanical"
+    source: Literal["mechanical", "llm", "external"] = "mechanical"
+    tool: str | None = None                      # external tool name (e.g. "ruff") when source == "external"
+    rule_id: str | None = None                   # external rule id (e.g. "B006")
     snippet: str | None = None
     evidence: list[Evidence] = []
     explanation: Explanation | None = None       # NOT hashed
@@ -135,6 +139,7 @@ class Report(BaseModel):
     command: Literal["compare", "check"]
     request: AnalysisRequest                     # echo; repo/cache_dir paths stripped from the hashed part
     checks_run: list[CheckName]                  # what actually ran
+    external_tools: list[str] = []               # tools whose SARIF was imported
     refs: dict[str, str]                         # {"base": sha, "A": sha, "B": sha}
     scores: dict[str, Score]                     # per patch, only from checks_run
     findings: list[Finding]                      # complete, sorted, see section 5
@@ -229,13 +234,14 @@ Until a side is ready, the caller uses the stub, which returns `[]` or a fixed m
    - `cache_dir` is resolved.
 
    On failure, raise a typed `GreenlineError(code, detail)`. The frontend maps `code` to a `messages.py` text and exit 2.
-2. `build_context(request)`, with `on_progress("worktree", …)` and `on_progress("coverage", …)`. **Skip the coverage map** if none of `mutation`, `no_coverage` is requested.
+2. `build_context(request)`, with `on_progress("worktree", …)` and `on_progress("coverage", …)`. **Skip the coverage map** if none of `mutation`, `no_coverage`, `crap` is requested.
 3. Run **only** `ctx.checks`:
    - `mutation` → AI/ML `generate` → `execute` → `results_to_findings`;
    - every other check → its `detect` from the registry.
 4. `score` per patch, using only the findings and mutant results of `checks_run`.
 5. If `request.explain`, call `explain_findings(findings, ctx)` with `on_progress("explain", …)`. If the API key is missing and `offline` is off, raise `GreenlineError("no_api_key")`. **Never** silently return a report without explanations when they were asked for.
-6. `build_report(...)` sorts, hashes and returns the **complete** report.
+6. **Import external SARIF** (`request.import_sarif`, section 6.1). The imported findings are added to `findings` with `source="external"`, and they are **not** passed to `score`.
+7. `build_report(...)` sorts, hashes and returns the **complete** report.
 
 ---
 
@@ -301,10 +307,31 @@ Time budget: about 1 s per mutant. Cap the total with a `--max-mutants` default 
 All three implement `detect(ctx) -> list[Finding]` and are registered in `greenline/detectors/__init__.py`. The AI/ML detectors are registered there from day one, as stubs.
 
 - **`empty_tests`** (AST over changed test files): a test function with no `assert` / `pytest.raises` / `self.assert*`, `assert True`, `assert x is not None` as the only check, `except: pass` or `except Exception: pass`, or a mock compared to itself.
-- **`complexity`** (`radon.complexity.cc_visit`): delta of cyclomatic complexity vs base per changed function, plus functions longer than 50 lines. Keep severity low unless the delta is large.
+- **`crap`**, the CRAP score (Change Risk Anti-Patterns, Savoia & Evans 2007), per **changed** function: `CRAP = CC² × (1 − cov)³ + CC`.
+  - `CC` is the cyclomatic complexity (`radon.complexity.cc_visit`).
+  - `cov` is the line coverage of that function, from the coverage map you already build. Branch coverage is better if cheap: `coverage run --branch`.
+  - Threshold: `> 30` is medium and `> 60` is high, the conventional cut-offs. Put `CC`, `cov` and the score into `why`, e.g. "CRAP 52 (CC 7, coverage 20%)", plus the delta vs base when the function existed before.
+  - This replaces the old "complexity" check. Complex code that **is** tested is fine. Complex **untested** code is the risk, which is exactly our thesis.
+  - Needs the coverage map, so `crap` in `checks` also triggers the coverage run (see 2.1 step 2).
 - **`no_coverage`**: changed lines that no test executes, grouped into ranges. Tests for one path but not the others is exactly the demo story.
 
 ---
+
+### 6.1 SARIF importer (`importers/sarif.py`, ≈1–2 h)
+The CodeRabbit idea: don't rewrite linters, collect their results. Any tool that emits SARIF 2.1.0 (Ruff with `--output-format sarif`, Semgrep with `--sarif`, Sonar exports, CodeQL) becomes part of our report.
+- Input files are **untrusted** (a trust boundary). Cap the size (e.g. 20 MB), parse with `json`, and validate the needed fields with pydantic. Skip invalid results with a counter in `meta`, never crash.
+- Map each `runs[].results[]` entry:
+  - `tool.driver.name` → `Finding.tool`;
+  - `ruleId` → `rule_id`;
+  - `level` → severity (`error`→high, `warning`→medium, `note`/none→low);
+  - `message.text` → `why`;
+  - first `physicalLocation` → `file` + `lines`;
+  - `relatedLocations` → `RelatedEv`.
+- Paths: normalize to repo-relative. Drop results that point outside the repo (`..`, absolute paths elsewhere). Keep only results on files or lines **changed in the patch**, so it stays about this PR. Use `--import-sarif-all` later if needed.
+- `check = "external"`. `Finding.check` is typed `CheckName | Literal["external"]`. `"external"` is **not** a valid `--checks` value, because imports are controlled only by `--import-sarif`.
+- Finding id: `ext-<sha256(tool|rule_id|file|lines)[:8]>`. Sorted and hashed like every other finding. The input file hashes go into the hashed part, so a different SARIF input gives a different hash.
+- Not scored: `score()` only sees our own findings, so a noisy linter can't move our score. The frontend shows them in their own group, "From Ruff (imported)".
+- Test fixtures: one real Ruff SARIF and one Semgrep SARIF on `demo-repo/` in `fixtures/sarif/`, plus a broken or oversized file.
 
 ## 7. Delivery (hour 12–16)
 
@@ -358,3 +385,5 @@ All three implement `detect(ctx) -> list[Finding]` and are registered in `greenl
 - [ ] No `shell=True` anywhere (`grep -rn "shell=True" greenline/` is empty).
 - [ ] The Docker image runs `greenline --help`, and the Action posts SARIF + md on the test PR.
 - [ ] Worktrees are cleaned up after a normal run and after Ctrl+C.
+- [ ] `crap` flags the untested complex function in patch B and not the tested one.
+- [ ] `--import-sarif ruff.sarif` adds external findings (only on changed lines). The score is unchanged, and a broken SARIF file gives a counter in `meta`, not a crash.

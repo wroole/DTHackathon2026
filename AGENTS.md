@@ -43,7 +43,7 @@ The single source of truth. **Only Backend edits it.** Others request changes in
 
 ```python
 CheckName = Literal["mutation", "duplication", "scattering", "change_sim",
-                    "empty_tests", "complexity", "no_coverage"]
+                    "empty_tests", "crap", "no_coverage"]
 
 class AnalysisRequest(BaseModel):          # built by Frontend, consumed by Backend
     repo: Path
@@ -55,6 +55,7 @@ class AnalysisRequest(BaseModel):          # built by Frontend, consumed by Back
     max_mutants: int = 60
     offline: bool = False                  # LLM from cache only
     cache_dir: Path | None = None          # None = app dir (get_app_dir("greenline"))
+    import_sarif: list[Path] = []          # external SARIF reports (Ruff, Semgrep, Sonar…) to merge in
 
 class Explanation(BaseModel):              # AI text, never proof
     text: str
@@ -64,12 +65,12 @@ class Explanation(BaseModel):              # AI text, never proof
 class Finding(BaseModel):
     id: str                                # stable: hash of detector|patch|file|lines|code
     patch: str                             # "A" | "B" | "head"
-    check: CheckName
+    check: CheckName | Literal["external"]  # "external" = imported SARIF, not a --checks value
     severity: Literal["low", "medium", "high"]
     file: str                              # repo-relative
     lines: tuple[int, int]                 # 1-based, inclusive
     why: str
-    source: Literal["mechanical", "llm"]   # proven vs suggested by AI
+    source: Literal["mechanical", "llm", "external"]   # proven / suggested by AI / imported from another tool
     snippet: str | None = None
     evidence: list[Evidence] = []          # tagged union on `kind`: related | mutant | counterexample
     explanation: Explanation | None = None # filled only when request.explain
@@ -79,6 +80,7 @@ class Report(BaseModel):
     tool_version: str
     request: AnalysisRequest               # echo of what was asked (paths made repo-relative)
     checks_run: list[CheckName]
+    external_tools: list[str] = []         # names of tools whose SARIF was imported
     refs: dict[str, str]                   # {"base": sha, "A": sha, "B": sha}
     scores: dict[str, Score]               # per patch, only from checks_run
     findings: list[Finding]                # deterministic order
@@ -95,7 +97,7 @@ Contract change process: update `models.py`, `fixtures/mock_report.json` and `SC
 | Role | Guide | Owns | Interface it provides |
 |---|---|---|---|
 | **Frontend (CLI UX/UI)** | [FRONTEND_AGENT_GUIDE.md](FRONTEND_AGENT_GUIDE.md) | `greenline/cli.py` (commands, flags, exit codes), `greenline/render/` (interactive view, text, md, sarif), `greenline/messages.py`, `demo-repo/`, `bench/tasks.md`, `README.md`, `slides/` | the CLI itself: builds `AnalysisRequest`, calls `api.analyze`, renders `Report` |
-| **Backend** | [BACKEND_AGENT_GUIDE.md](BACKEND_AGENT_GUIDE.md) | `greenline/models.py` (contract), `greenline/api.py`, `git.py`, `coverage_map.py`, `runner.py`, `mutator/engine.py`, `report.py`, `detectors/{empty_tests,complexity,no_coverage,__init__}.py`, `pyproject.toml`, `Dockerfile`, `action.yml`, `.github/`, `fixtures/` | `analyze(request, on_progress) -> Report`, `llm_variance(...)`, `bench(...)` |
+| **Backend** | [BACKEND_AGENT_GUIDE.md](BACKEND_AGENT_GUIDE.md) | `greenline/models.py` (contract), `greenline/api.py`, `git.py`, `coverage_map.py`, `runner.py`, `mutator/engine.py`, `report.py`, `detectors/{empty_tests,crap,no_coverage,__init__}.py`, `importers/sarif.py`, `pyproject.toml`, `Dockerfile`, `action.yml`, `.github/`, `fixtures/` | `analyze(request, on_progress) -> Report`, `llm_variance(...)`, `bench(...)` |
 | **AI/ML** | [AIML_AGENT_GUIDE.md](AIML_AGENT_GUIDE.md) | `mutator/{operators,spans,arid,equivalence}.py`, `detectors/{duplication,scattering,change_sim}.py`, `llm/` (client, prompts, mutants, explain, variance), `scoring.py`, `bench/` (except `tasks.md`) | `generate(ctx, seed)`, `detect(ctx)`, `score(...)`, `explain_findings(findings, ctx) -> list[Finding]`, `llm_variance(...)` |
 
 Do not edit files outside your role. If you need a change there, write it in `HANDOFF.md` with `Needs: <role>`.
@@ -105,7 +107,8 @@ Do not edit files outside your role. If you need a change there, write it in `HA
 2. **Backend:** validates the request (refs exist, repo is git, paths inside the repo), builds worktrees and the coverage map, then runs only the requested checks:
    - mutation → AI/ML `generate` → Backend `execute`;
    - `duplication` / `scattering` / `change_sim` → AI/ML detectors;
-   - `empty_tests` / `complexity` / `no_coverage` → Backend detectors.
+   - `empty_tests` / `crap` / `no_coverage` → Backend detectors;
+   - every `--import-sarif` file → Backend importer → findings with `source="external"` (shown, **not scored**).
 3. **AI/ML:** `score` per patch. If `explain`, then `explain_findings` adds `Finding.explanation` to each finding (cached, one call per finding or batched).
 4. **Backend:** sorts, hashes and returns the complete `Report`.
 5. **Frontend:** renders it interactively or exports it, and sets the exit code from `--fail-above` and the report scores.
@@ -120,10 +123,14 @@ greenline compare <ref_a> <ref_b> [--base main] ... same flags
 greenline show <report.json>             # re-render a saved Report, no analysis
 greenline llm-variance <ref> --runs N
 greenline bench <dir>
-Common: --format text|json|md|sarif, --fail-above N, --offline, --cache-dir PATH, --max-mutants N
+Common: --format text|json|md|sarif, --fail-above N, --offline, --cache-dir PATH, --max-mutants N,
+        --import-sarif PATH (repeatable: merge findings from Ruff/Semgrep/Sonar/…)
 ```
 - Default `--checks` is all checks. `--explain` is off by default, because it needs `ANTHROPIC_API_KEY` or a warm cache with `--offline`.
 - Display options (filters, collapse/expand, verbosity) are frontend-only. They never change the request, the hash or the exit code.
+
+## Agreed for later (not in v1, do not build yet)
+- **`--suggest-tests` (Meta ACH idea):** for every survived mutant, an LLM writes a test that should kill it. greenline then verifies it mechanically: the test must pass on the original code and fail on the mutant. Only verified tests are shown. Owners: AI/ML (generation), Backend (verification through `runner`), Frontend (display). Start only after the core demo works and the team agrees in `HANDOFF.md`.
 
 ## Communication between agents (files only)
 - **`HANDOFF.md`**: append-only log of what changed, what is broken, and who must react.
