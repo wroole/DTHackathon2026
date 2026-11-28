@@ -313,6 +313,7 @@ def _execute_analysis(
     offline: bool,
     cache_dir: Path | None,
     import_sarif: list[Path] | None,
+    project_dir: Path | None,
     fmt: str,
     interactive: bool,
     quiet: bool,
@@ -357,6 +358,7 @@ def _execute_analysis(
             offline=offline,
             cache_dir=cache_dir,
             import_sarif=list(import_sarif or []),
+            project_dir=project_dir,
         )
 
         console = make_console(no_color=no_color)
@@ -397,6 +399,7 @@ def check(
     offline: bool = typer.Option(False, "--offline", help=messages.HELP_OFFLINE),
     cache_dir: Optional[Path] = typer.Option(None, "--cache-dir", help=messages.HELP_CACHE_DIR),
     import_sarif: Optional[list[Path]] = typer.Option(None, "--import-sarif", help=messages.HELP_IMPORT_SARIF),
+    project_dir: Optional[Path] = typer.Option(None, "--project-dir", help=messages.HELP_PROJECT_DIR),
     fmt: str = typer.Option("text", "--format", help=messages.HELP_FORMAT),
     interactive: bool = typer.Option(False, "--interactive", "-i", help=messages.HELP_INTERACTIVE),
     quiet: bool = typer.Option(False, "--quiet", "-q", help=messages.HELP_QUIET),
@@ -422,6 +425,7 @@ def check(
         offline=offline,
         cache_dir=cache_dir,
         import_sarif=import_sarif,
+        project_dir=project_dir,
         fmt=fmt,
         interactive=interactive,
         quiet=quiet,
@@ -451,6 +455,7 @@ def compare(
     offline: bool = typer.Option(False, "--offline", help=messages.HELP_OFFLINE),
     cache_dir: Optional[Path] = typer.Option(None, "--cache-dir", help=messages.HELP_CACHE_DIR),
     import_sarif: Optional[list[Path]] = typer.Option(None, "--import-sarif", help=messages.HELP_IMPORT_SARIF),
+    project_dir: Optional[Path] = typer.Option(None, "--project-dir", help=messages.HELP_PROJECT_DIR),
     fmt: str = typer.Option("text", "--format", help=messages.HELP_FORMAT),
     interactive: bool = typer.Option(False, "--interactive", "-i", help=messages.HELP_INTERACTIVE),
     quiet: bool = typer.Option(False, "--quiet", "-q", help=messages.HELP_QUIET),
@@ -476,6 +481,7 @@ def compare(
         offline=offline,
         cache_dir=cache_dir,
         import_sarif=import_sarif,
+        project_dir=project_dir,
         fmt=fmt,
         interactive=interactive,
         quiet=quiet,
@@ -563,6 +569,7 @@ def llm_variance(
     runs: int = typer.Option(10, "--runs", help=messages.HELP_RUNS),
     seed: int = typer.Option(0, "--seed", help=messages.HELP_SEED),
     cache_dir: Optional[Path] = typer.Option(None, "--cache-dir", help=messages.HELP_CACHE_DIR),
+    project_dir: Optional[Path] = typer.Option(None, "--project-dir", help=messages.HELP_PROJECT_DIR),
     fmt: str = typer.Option("text", "--format", help="Output format: text or json."),
     no_color: bool = typer.Option(False, "--no-color", help=messages.HELP_NO_COLOR),
     debug: bool = typer.Option(False, "--debug", help=messages.HELP_DEBUG),
@@ -571,7 +578,8 @@ def llm_variance(
         if not (1 <= runs <= 100):
             raise _CliValidationError("bad_runs")
         fmt = _aux_format(fmt)
-        req = AnalysisRequest(repo=repo, base=base, refs=[ref], seed=seed, cache_dir=cache_dir)
+        req = AnalysisRequest(repo=repo, base=base, refs=[ref], seed=seed, cache_dir=cache_dir,
+                              project_dir=project_dir)
         result: VarianceReport = api_llm_variance(req, runs=runs)
 
         if fmt == "json":

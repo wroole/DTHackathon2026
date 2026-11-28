@@ -110,3 +110,51 @@ def test_load_optional_missing_vs_broken(tmp_path: Path, monkeypatch):
     monkeypatch.syspath_prepend(str(tmp_path))
     with pytest.raises(ModuleNotFoundError):                             # exists, but broken
         load_optional("gl_broken_mod", "f", "fb")
+
+
+@pytest.fixture
+def monorepo(tmp_path: Path) -> Path:
+    """Like code_battles: the Python project lives in svc/ with its own pytest.ini."""
+    from conftest import git, write_files
+    repo = tmp_path / "mono"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "main")
+    write_files(repo, {
+        "svc/pytest.ini": "[pytest]\npythonpath = .\ntestpaths = tests\n",
+        "svc/calc.py": "def add(a, b):\n    return a + b\n",
+        "svc/tests/test_calc.py": "from calc import add\n\n\ndef test_add():\n    assert add(1, 2) == 3\n",
+        "other/tool.py": "x = 1\n",
+    })
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "base")
+    git(repo, "checkout", "-q", "-b", "patch")
+    write_files(repo, {"svc/calc.py": "def add(a, b):\n    total = a + b\n    return total\n",
+                       "other/tool.py": "def g():\n    return 2\n"})
+    git(repo, "commit", "-q", "-am", "patch")
+    return repo
+
+
+def _svc_generate(ctx, seed):  # survives: swaps operands in svc/calc.py:2 "total = a + b"
+    return [MutantSpec(id="m1", patch="head", file="svc/calc.py", line=2, col=12, end_line=2,
+                       end_col=17, original="a + b", replacement="b + a", operator="swap",
+                       origin="rule")]
+
+
+def test_project_dir_runs_tests_in_the_subproject(monorepo: Path, tmp_path: Path, monkeypatch):
+    with pytest.raises(GreenlineError) as e:  # from the repo root, `import calc` fails
+        api.analyze(req(monorepo, tmp_path, checks=["no_coverage"]))
+    assert e.value.code == "tests_fail_on_base" and "pip install" in e.value.detail["hint"]
+
+    monkeypatch.setattr(api, "_stub_generate", _svc_generate)
+    rep = api.analyze(req(monorepo, tmp_path, checks=["mutation", "no_coverage"],
+                          project_dir=Path("svc")))
+    assert rep.request.project_dir == Path("svc")
+    assert [(f.check, f.file) for f in rep.findings] == [("mutation", "svc/calc.py")]  # other/ ignored
+    assert rep.findings[0].evidence[0].tests == ["tests/test_calc.py::test_add"]
+
+
+@pytest.mark.parametrize("bad", ["../outside", "/abs/path", "nope"])
+def test_bad_project_dir(monorepo: Path, tmp_path: Path, bad: str):
+    with pytest.raises(GreenlineError) as e:
+        api.analyze(req(monorepo, tmp_path, project_dir=Path(bad)))
+    assert e.value.code == "bad_request" and e.value.detail["field"] == "project_dir"

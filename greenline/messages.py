@@ -53,6 +53,7 @@ HELP_MAX_MUTANTS = "Maximum number of mutants to execute (default: 60)."
 HELP_OFFLINE = "Use cached LLM responses only; never call the network."
 HELP_CACHE_DIR = "Override LLM/analysis cache directory."
 HELP_IMPORT_SARIF = "Import external SARIF 2.1.0 file (Ruff, Semgrep, Sonar). Repeatable."
+HELP_PROJECT_DIR = "Repo-relative folder of the Python project to analyze (monorepos): pytest runs there, only its changes are checked."
 HELP_FORMAT = "Output format: text, json, md, or sarif. JSON saves the complete report, including hidden findings."
 HELP_INTERACTIVE = "Open interactive terminal finding browser (disabled when piped)."
 HELP_QUIET = "Single-line summary output for CI logs."
@@ -198,6 +199,7 @@ INTERACTIVE_SELECT_HINT = "↑↓ Move   Space Select   Esc Back"
 ERROR_TEMPLATES: dict[str, str] = {
     "not_git": "Target repository is not a valid git repository. Pass --repo PATH pointing to a git repo.",
     "bad_ref": "Git reference '{ref}' could not be resolved. Check branch/commit name with 'git branch -a'.",
+    "bad_request": "Invalid {field} '{value}': {reason}.",
     "tests_fail_on_base": "Tests fail on the unmutated code of patch {patch}: {reason}. greenline needs a passing test suite before it can check anything (no minimum coverage is required).",
     "no_coverage_data": "No Python line coverage data was collected. Ensure pytest runs and covers Python files.",
     "timeout": "Analysis timed out while executing repository tests. Reduce scope with --max-mutants or --checks.",

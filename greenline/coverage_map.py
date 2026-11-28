@@ -57,7 +57,8 @@ def failure_detail(res: runner.RunResult, worktree: Path, label: str) -> dict[st
 
 
 def build_coverage_map(worktree: Path, files: list[str], timeout_s: float,
-                       label: str = "head") -> dict[str, dict[int, list[str]]]:
+                       label: str = "head",
+                       project_dir: Path | None = None) -> dict[str, dict[int, list[str]]]:
     """file (repo-relative, only from `files`) -> line -> sorted test node ids that executed it.
 
     Raises GreenlineError('tests_fail_on_base') if the unmutated suite fails, 'timeout' if it hangs.
@@ -68,7 +69,8 @@ def build_coverage_map(worktree: Path, files: list[str], timeout_s: float,
         rc.write_text("[run]\nbranch = True\n")
         argv = [sys.executable, "-m", "coverage", "run", f"--rcfile={rc}", f"--data-file={data_file}",
                 "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "greenline._pytest_ctx"]
-        res = runner.run(argv, worktree, timeout_s)
+        # pytest runs in the project folder (its pytest.ini, imports); paths stay repo-relative
+        res = runner.run(argv, worktree / project_dir if project_dir else worktree, timeout_s)
         if res.timed_out:
             raise GreenlineError("timeout", {"stage": "coverage", "timeout_s": timeout_s})
         if res.returncode == _PYTEST_NO_TESTS:

@@ -10,7 +10,7 @@ import os
 import time
 from collections.abc import Callable, Generator
 from contextlib import ExitStack, contextmanager
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import typer
@@ -80,6 +80,23 @@ def _validate(request: AnalysisRequest) -> Path:
     return git.repo_root(request.repo)
 
 
+def _project_dir(request: AnalysisRequest) -> Path | None:
+    """The repo-relative folder pytest runs from, or None for the repo root."""
+    raw = request.project_dir
+    if raw is None or raw.as_posix() in ("", "."):
+        return None
+    if raw.is_absolute() or ".." in raw.parts:
+        raise GreenlineError("bad_request", {"field": "project_dir", "value": raw.as_posix(),
+                                             "reason": "must be a folder inside the repo"})
+    return Path(raw.as_posix().rstrip("/"))
+
+
+def _in_project(changed: dict[str, list[int]], project: Path | None) -> dict[str, list[int]]:
+    if project is None:
+        return changed
+    return {f: lines for f, lines in changed.items() if PurePosixPath(f).is_relative_to(project.as_posix())}
+
+
 def _cache_dir(request: AnalysisRequest, root: Path) -> Path:
     if request.cache_dir is not None:
         path = request.cache_dir.resolve()
@@ -105,23 +122,28 @@ def build_context(request: AnalysisRequest,
     names = ["head"] if len(request.refs) == 1 else ["A", "B"]
     shas = [git.resolve_ref(root, ref) for ref in request.refs]
     cache_dir = _cache_dir(request, root)
+    project = _project_dir(request)
     with ExitStack() as stack:
         patches = []
         for i, (name, sha) in enumerate(zip(names, shas, strict=True), start=1):
             wt = stack.enter_context(git.worktree(root, sha))
-            patches.append(PatchCtx(name=name, ref=sha, worktree=wt,
-                                    changed=git.changed_lines(root, base_sha, sha)))
+            if project is not None and not (wt / project).is_dir():
+                raise GreenlineError("bad_request", {"field": "project_dir", "value": project.as_posix(),
+                                                     "reason": f"no such folder in ref {request.refs[i - 1]}"})
+            changed = _in_project(git.changed_lines(root, base_sha, sha), project)
+            patches.append(PatchCtx(name=name, ref=sha, worktree=wt, changed=changed))
             progress("worktree", i, len(names))
         coverage: dict[str, dict[str, dict[int, list[str]]]] = {p.name: {} for p in patches}
         if _COVERAGE_CHECKS & set(checks):
             for i, p in enumerate(patches, start=1):
                 if p.changed:
                     coverage[p.name] = build_coverage_map(p.worktree, sorted(p.changed),
-                                                          COVERAGE_TIMEOUT_S, label=p.name)
+                                                          COVERAGE_TIMEOUT_S, label=p.name,
+                                                          project_dir=project)
                 progress("coverage", i, len(patches))
         yield Context(repo_root=root, base_ref=base_sha, patches=patches, coverage=coverage,
                       checks=checks, seed=request.seed, offline=request.offline,
-                      cache_dir=cache_dir)
+                      cache_dir=cache_dir, project_dir=project)
 
 
 def _echo(request: AnalysisRequest) -> AnalysisRequest:
