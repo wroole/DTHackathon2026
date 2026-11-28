@@ -27,3 +27,9 @@ Format:
 - Decisions taken (AGENTS.md vs guide): `Report.command` kept (guide has it, AGENTS.md doesn't). Hash also excludes `request.explain`, `repo`, `cache_dir`, `import_sarif` (absolute paths); imported findings are hashed instead. `GreenlineError` lives in new backend file `greenline/errors.py`, re-exported from `greenline.api`. Cache dir will use `typer.get_app_dir` (typer 0.29 no longer ships click).
 - Broken/unfinished: `cli.py` doesn't exist, so the `greenline` script fails until frontend adds it. runner/git/coverage_map are signature stubs.
 - Needs: none yet.
+
+## 2026-11-28 18:45: backend (Claude Code)
+- Done: **contract v1 frozen** (`greenline/models.py`, `SCHEMA_VERSION = "1"`), approved by the human. The three choices in the entry above (Report.command, hash exclusions, errors.py) are final.
+- Contract: frozen v1. Changes only through CONTRACT_REQUESTS.md; optional fields are cheap, renames/removals are not.
+- Needs: frontend: build `cli.py` + renders against `greenline.api.analyze` (stub returns `fixtures/mock_report*.json`) and `fixtures/edge/*.json`. Catch `greenline.api.GreenlineError` (`.code`, `.detail`) → messages.py + exit 2.
+- Needs: aiml: implement `detect(ctx)` in `greenline/detectors/{duplication,scattering,change_sim}.py`; the registry picks them up automatically once the module exists. Until `scoring.py` exists, `report.placeholder_score` is used.
