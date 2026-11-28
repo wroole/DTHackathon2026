@@ -79,9 +79,14 @@ def test_no_coverage_groups_untested_statements(tmp_path: Path):
     assert "surcharge()" in findings[0].why  # docstrings, imports and def lines never count
 
 
-def test_no_coverage_splits_at_covered_line(tmp_path: Path):
+def test_no_coverage_reports_one_finding_per_function(tmp_path: Path):
+    # Lines 12, 13 and 17 of surcharge() are tested, the rest is not: still one finding, which names
+    # exactly the untested lines instead of splitting the function into several small findings.
     ctx = make_ctx(tmp_path, {7: ["t"], 8: ["t"], 12: ["t"], 13: ["t"], 17: ["t"]})
-    assert [f.lines for f in no_coverage.detect(ctx)] == [(14, 16), (18, 23)]
+    finding, = no_coverage.detect(ctx)
+    assert finding.lines == (14, 23) and finding.severity == "medium"
+    assert finding.why == "9 changed statement(s) in surcharge() run in no test (lines 14-16, 18-23)"
+    assert "    ..." in finding.snippet  # the tested line 17 is left out of the snippet
 
 
 def test_crap_flags_untested_complex_function_only(tmp_path: Path):

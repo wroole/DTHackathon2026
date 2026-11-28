@@ -1,6 +1,8 @@
-"""no_coverage: changed lines that no test executes, grouped into ranges (BACKEND_AGENT_GUIDE §6).
+"""no_coverage: changed lines that no test executes, one finding per function.
 
-Severity: medium for a range of 3+ statements, low otherwise. Test files are skipped.
+A function's untested lines are reported together (with the exact line numbers), so one function
+never turns into a long list of tiny findings. Severity: medium when 3+ of its changed statements
+are untested, low otherwise. Test files are skipped.
 Only statements inside functions count: module-level lines run at import, outside any test context.
 """
 import ast
@@ -80,13 +82,18 @@ def detect(ctx: Context) -> list[Finding]:
             covered = set(cov.get(file, {}))
             src = text.splitlines()
             for func, stmts in function_statements(tree):
-                for group in _ranges(set(changed), covered, sorted(stmts)):
-                    start, end = group[0], group[-1]
-                    snippet = "\n".join(src[start - 1:end])
-                    findings.append(Finding(
-                        id=finding_id("no_coverage", patch.name, file, (start, end), snippet),
-                        patch=patch.name, check="no_coverage", file=file, lines=(start, end),
-                        severity="medium" if len(group) >= _MEDIUM_MIN_STATEMENTS else "low",
-                        why=f"{len(group)} changed statement(s) in {func.name}() run in no test",
-                        snippet=snippet))
+                groups = _ranges(set(changed), covered, sorted(stmts))
+                if not groups:
+                    continue
+                count = sum(len(g) for g in groups)
+                spans = ", ".join(str(g[0]) if g[0] == g[-1] else f"{g[0]}-{g[-1]}" for g in groups)
+                start, end = groups[0][0], groups[-1][-1]
+                # Only the untested lines, with "..." where tested code sits between them.
+                snippet = "\n    ...\n".join("\n".join(src[g[0] - 1:g[-1]]) for g in groups)
+                findings.append(Finding(
+                    id=finding_id("no_coverage", patch.name, file, (start, end), snippet),
+                    patch=patch.name, check="no_coverage", file=file, lines=(start, end),
+                    severity="medium" if count >= _MEDIUM_MIN_STATEMENTS else "low",
+                    why=f"{count} changed statement(s) in {func.name}() run in no test (lines {spans})",
+                    snippet=snippet))
     return findings
