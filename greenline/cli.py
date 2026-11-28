@@ -27,17 +27,16 @@ from rich.table import Table
 from rich.text import Text
 
 from greenline import messages
-from greenline._compat import (
+from greenline.api import GreenlineError, analyze
+from greenline.api import bench as api_bench
+from greenline.api import llm_variance as api_llm_variance
+from greenline.models import (
     ALL_CHECKS,
     AnalysisRequest,
     CheckName,
-    GreenlineError,
     Report,
     Severity,
     VarianceReport,
-    analyze,
-    bench as api_bench,
-    llm_variance as api_llm_variance,
 )
 from greenline.render import (
     RenderOptions,

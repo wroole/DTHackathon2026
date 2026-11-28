@@ -10,7 +10,7 @@ import jsonschema
 import pytest
 from rich.console import Console
 
-from greenline._compat import Report
+from greenline.models import Report
 from greenline.render import RenderOptions, apply_filters, render_md, render_text, to_sarif
 from greenline.render.evidence import render_evidence_item
 

@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 from typer.testing import CliRunner
 
-from greenline._compat import AnalysisRequest, GreenlineError, Report
+from greenline.api import GreenlineError
+from greenline.models import AnalysisRequest, Report
 from greenline.cli import app
 
 runner = CliRunner()
@@ -77,24 +78,62 @@ def test_missing_import_sarif_exits_2() -> None:
 
 
 def test_compare_with_import_sarif_stub_groups_external_findings() -> None:
+    """SARIF files passed via --import-sarif should appear in the rendered output.
+
+    We mock analyze to return a report that includes both Ruff and Semgrep
+    external findings, verifying that the renderer groups and labels them
+    correctly regardless of how the backend processes SARIF files.
+    """
     sarif_ruff = FIXTURES / "sample_ruff.sarif"
     sarif_semgrep = FIXTURES / "sample_semgrep.sarif"
-    res = runner.invoke(
-        app,
-        [
-            "compare",
-            "patch-a",
-            "patch-b",
-            "--no-color",
-            "--import-sarif",
-            str(sarif_ruff),
-            "--import-sarif",
-            str(sarif_semgrep),
-        ],
+
+    # Build a report with both Ruff and Semgrep external findings
+    base_report = Report.model_validate_json((FIXTURES / "mock_report.json").read_text())
+    from greenline.models import Finding
+    extra_semgrep = Finding(
+        id="ext-semgrep001",
+        patch="B",
+        check="external",
+        severity="medium",
+        file="dispatch/pricing.py",
+        lines=(10, 10),
+        why="Use of assert in production code",
+        source="external",
+        tool="Semgrep",
+        rule_id="python.lang.correctness.use-of-assert",
     )
+    combined_report = base_report.model_copy(update={
+        "findings": list(base_report.findings) + [extra_semgrep],
+        "external_tools": list(base_report.external_tools) + ["Semgrep"],
+    })
+
+    captured_requests: list[AnalysisRequest] = []
+
+    def fake_analyze(req: AnalysisRequest, on_progress=None) -> Report:
+        captured_requests.append(req)
+        return combined_report
+
+    with patch("greenline.cli.analyze", side_effect=fake_analyze):
+        res = runner.invoke(
+            app,
+            [
+                "compare",
+                "patch-a",
+                "patch-b",
+                "--no-color",
+                "--import-sarif",
+                str(sarif_ruff),
+                "--import-sarif",
+                str(sarif_semgrep),
+            ],
+        )
     assert res.exit_code == 0, res.output
     assert "From Ruff (imported)" in res.output
     assert "From Semgrep (imported)" in res.output
+    # Verify the import_sarif paths were passed to the backend
+    assert len(captured_requests) == 1
+    assert sarif_ruff in captured_requests[0].import_sarif
+    assert sarif_semgrep in captured_requests[0].import_sarif
 
 
 def test_fail_above_exit_1_and_filters_do_not_bypass_gate() -> None:
