@@ -74,6 +74,29 @@ greenline show report.json --interactive
 - **No Coverage:** `+3` per function with untested changed lines, capped at `15`
 - **CRAP Score:** `+4` per function with `CRAP > 30` (`+8` if `> 60`), capped at `15`
 
+## Docker and GitHub Actions
+
+Run greenline with no network, limited memory and CPU, and your project mounted read-only
+(greenline never writes into it):
+
+```bash
+docker build -t greenline .
+docker run --rm --network none --memory 2g --cpus 2 -v "$PWD:/repo:ro" greenline compare patch-a patch-b
+```
+
+If your tests need packages, build an image on top of this one that installs them (see the comment in
+the `Dockerfile`).
+
+On pull requests, the GitHub Action adds code-scanning annotations, a job summary, a PR comment and an
+optional score gate. See the usage example at the top of `action.yml`:
+
+```yaml
+- uses: actions/checkout@v7
+  with: { fetch-depth: 0 }
+- uses: wroole/DTHackathon2026@main
+  with: { fail-above: "60" }
+```
+
 ## Running it on your own project
 
 greenline runs your project's test suite itself, so it needs what your tests need:
@@ -94,6 +117,6 @@ If the tests fail before any check starts, greenline says why: the failing tests
 - Mutants come from fixed rules over the code's structure (`ast` + `tokenize`): comparisons, arithmetic,
   logic and constants. LLM-suggested mutants are planned but not built.
 - Mutation testing runs only on changed, covered lines and never inside test files (`~1s` per mutant).
-- Running your tests needs Linux or WSL (the runner uses POSIX process groups).
+- Running your tests needs Linux, WSL or the Docker image (the runner uses POSIX process groups).
 - The scoring weights are heuristics; no benchmark correlation is available yet.
 - AI explanations are labeled "AI, not verified" and never change findings, scores or exit codes.

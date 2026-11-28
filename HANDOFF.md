@@ -165,3 +165,12 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
 - Done (branch `backend/sarif`): `greenline/importers/sarif.py` imports SARIF 2.1.0 results (BACKEND_AGENT_GUIDE §6.1): tool, rule, level (error→high, warning→medium, note→low), message and location; `file://` and absolute paths become repo-relative; paths outside the repo, non-file links and malformed results are skipped and counted in `report.meta["sarif"]`; files over 20 MB or not valid JSON are counted, never fatal. Only results on changed lines are kept, once per patch. Never scored.
 - `report.finding_id` for imported findings now includes the patch, so A and B can both have the same tool result. Fixtures regenerated.
 - Test sample: `fixtures/sarif/ruff_demo_patch_b.sarif`, a real Ruff run on the demo's patch B with the checkout path replaced by `__REPO__`.
+
+## 2026-11-29 03:40: backend (Claude Code)
+- Done (branch `backend/sarif`), the rest of the Backend plan:
+  - `git.worktree()` no longer uses `git worktree add`: a private temporary index + `checkout-index` copy each ref, so nothing is written into the analyzed repo (it can be mounted read-only), no hooks run, and files marked export-ignore are kept.
+  - Security: untrusted text can no longer drive the terminal. SARIF text is cleaned and capped on import, and `make_console` returns a console that turns control characters inside printed text into spaces (repo code, paths, test output, AI text).
+  - `Dockerfile` + `.dockerignore`: python:3.12-slim with git, non-root user, project at `/repo:ro`. Verified on the demo with `--network none --memory 2g --cpus 2`: B 95/100 vs A 11/100, repo unchanged.
+  - `action.yml`: composite GitHub Action (one analysis; SARIF upload with codeql-action v4, job summary, PR comment that updates itself, optional score gate). Inputs reach scripts only through environment variables. Scripts were run locally against the demo.
+  - `.github/workflows/ci.yml`: runs `pytest` on every push and pull request.
+- Not run: the Action on a real GitHub pull request.

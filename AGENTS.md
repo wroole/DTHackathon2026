@@ -177,7 +177,10 @@ for something listed here as done, this list is right.
   `greenline/mutator/arid.is_test_file`.
 - **SARIF import** (`--import-sarif`): other tools' findings on changed lines, shown but never scored;
   skipped results are counted in `report.meta["sarif"]`.
-- **Not done yet:** LLM-proposed mutants, `bench` measurements, `Dockerfile` and the GitHub Action.
+- **Docker and CI:** `Dockerfile` (no network, read-only project mount), `action.yml` (GitHub Action:
+  SARIF annotations, job summary, PR comment, score gate) and `.github/workflows/ci.yml` (runs `pytest`).
+  greenline copies each ref with a private git index, so it never writes into the analyzed repo.
+- **Not done yet:** LLM-proposed mutants and `bench` measurements.
 
 ## Docs status
 All role guides and PLAN.md are synced with this architecture: `cli.py` belongs to Frontend, `api.py` to Backend, `--explain` is per finding, `Finding.check` matches `--checks`, and check selection is part of the request. If you find a contradiction, this file wins. Log the contradiction in `HANDOFF.md`.
