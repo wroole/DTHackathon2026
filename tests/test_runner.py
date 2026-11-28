@@ -21,6 +21,25 @@ def test_secrets_do_not_reach_child(tmp_path: Path, monkeypatch):
     assert "AWS_SECRET_ACCESS_KEY" not in res.stdout_tail
 
 
+@pytest.mark.skipif(not os.path.exists("/proc/self/environ"), reason="Linux /proc only")
+def test_child_cannot_read_parent_environ_or_mem(tmp_path: Path):
+    code = ("import os\n"
+            "for f in ('environ', 'mem'):\n"
+            "    try:\n"
+            "        open(f'/proc/{os.getppid()}/' + f, 'rb').read(1); print(f, 'READ')\n"
+            "    except OSError:\n"
+            "        print(f, 'denied')\n")
+    res = runner.run_python(tmp_path, code, 10)
+    assert "READ" not in res.stdout_tail and res.stdout_tail.count("denied") == 2
+
+
+def test_file_size_is_capped(tmp_path: Path):
+    code = ("import signal; signal.signal(signal.SIGXFSZ, signal.SIG_IGN)\n"
+            f"open('big', 'wb').write(b'0' * ({runner.FILE_SIZE_LIMIT_BYTES} + 1))\n")
+    runner.run_python(tmp_path, code, 30)  # the kernel stops the write at the cap
+    assert (tmp_path / "big").stat().st_size <= runner.FILE_SIZE_LIMIT_BYTES
+
+
 def test_timeout_kills_whole_process_group(tmp_path: Path):
     pidfile = tmp_path / "child.pid"
     code = ("import subprocess, sys, time\n"

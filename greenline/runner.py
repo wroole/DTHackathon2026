@@ -14,6 +14,10 @@ from pathlib import Path
 
 OUTPUT_TAIL_BYTES = 64 * 1024
 MEMORY_LIMIT_BYTES = 4 * 1024**3
+FILE_SIZE_LIMIT_BYTES = 256 * 1024**2   # per file the child writes, incl. its stdout/stderr files
+_PR_SET_DUMPABLE = 4
+# shortcut: a test that calls setsid() escapes the group kill; Docker mode is the real boundary,
+# upgrade to a cgroup / PID namespace per job if we ever run outside Docker by default
 _ENV_ALLOWLIST = ("PATH", "HOME", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "TMPDIR", "SYSTEMROOT")
 
 
@@ -38,6 +42,16 @@ def _limits(cpu_s: int) -> None:  # runs in the child between fork and exec
     import resource
     resource.setrlimit(resource.RLIMIT_CPU, (cpu_s, cpu_s))
     resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT_BYTES, MEMORY_LIMIT_BYTES))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_SIZE_LIMIT_BYTES, FILE_SIZE_LIMIT_BYTES))
+
+
+def _protect_parent() -> None:
+    """Make this process non-dumpable: same-uid children can no longer read our
+    /proc/<pid>/environ (which still holds ANTHROPIC_API_KEY) or /proc/<pid>/mem."""
+    import ctypes
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.prctl(_PR_SET_DUMPABLE, 0, 0, 0, 0) != 0:
+        raise OSError(ctypes.get_errno(), "prctl(PR_SET_DUMPABLE, 0) failed")
 
 
 def _tail(f) -> str:
@@ -57,7 +71,10 @@ def run(argv: list[str], cwd: Path, timeout_s: float,
         env_extra: dict[str, str] | None = None) -> RunResult:
     """Run argv (never a shell string) in cwd. A timeout is a result, not an exception."""
     cpu_s = int(timeout_s) + 5
-    preexec = (lambda: _limits(cpu_s)) if sys.platform == "linux" else None
+    preexec = None
+    if sys.platform == "linux":
+        _protect_parent()
+        preexec = lambda: _limits(cpu_s)
     start = time.monotonic()
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
         proc = subprocess.Popen(argv, cwd=cwd, env=clean_env(env_extra), stdin=subprocess.DEVNULL,
