@@ -1,0 +1,46 @@
+from pathlib import Path
+
+import pytest
+from conftest import write_files
+
+from greenline import git as g
+from greenline.coverage_map import build_coverage_map
+from greenline.errors import GreenlineError
+
+
+def test_map_uses_node_ids_and_only_requested_files(tiny_repo: Path):
+    with g.worktree(tiny_repo, g.resolve_ref(tiny_repo, "patch")) as wt:
+        cov = build_coverage_map(wt, ["calc.py"], timeout_s=60)
+        assert not (wt / ".coverage").exists()  # data stays outside the worktree
+    assert list(cov) == ["calc.py"]
+    assert cov["calc.py"][2] == ["tests/test_calc.py::test_add"]  # add() body is tested
+    assert 7 not in cov["calc.py"]                                 # ship() body is not
+
+
+def test_failing_base_tests_stop_the_run(tmp_path: Path):
+    write_files(tmp_path, {"test_x.py": "def test_bad():\n    assert 1 == 2\n"})
+    with pytest.raises(GreenlineError) as e:
+        build_coverage_map(tmp_path, ["test_x.py"], timeout_s=60)
+    assert e.value.code == "tests_fail_on_base"
+    assert str(tmp_path) not in e.value.detail["output_tail"]
+
+
+def test_hanging_suite_is_a_timeout(tmp_path: Path):
+    write_files(tmp_path, {"test_x.py": "import time\n\ndef test_hang():\n    time.sleep(60)\n"})
+    with pytest.raises(GreenlineError) as e:
+        build_coverage_map(tmp_path, ["test_x.py"], timeout_s=3)
+    assert e.value.code == "timeout"
+
+
+def test_no_tests_gives_empty_map(tmp_path: Path):
+    write_files(tmp_path, {"mod.py": "x = 1\n"})
+    assert build_coverage_map(tmp_path, ["mod.py"], timeout_s=60) == {}
+
+
+def test_repo_coveragerc_is_ignored(tmp_path: Path):
+    write_files(tmp_path, {
+        ".coveragerc": "[run]\ndynamic_context = test_function\nsource = nowhere\n",
+        "mod.py": "def f():\n    return 1\n",
+        "test_mod.py": "from mod import f\n\ndef test_f():\n    assert f() == 1\n",
+    })
+    assert build_coverage_map(tmp_path, ["mod.py"], 60)["mod.py"][2] == ["test_mod.py::test_f"]

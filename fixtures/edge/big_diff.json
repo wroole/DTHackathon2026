@@ -1,0 +1,172 @@
+{
+  "schema_version": "1",
+  "tool_version": "0.1.0",
+  "command": "compare",
+  "request": {
+    "repo": ".",
+    "base": "main",
+    "refs": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ],
+    "checks": null,
+    "explain": false,
+    "seed": 0,
+    "max_mutants": 60,
+    "offline": false,
+    "cache_dir": null,
+    "import_sarif": []
+  },
+  "checks_run": [
+    "mutation",
+    "duplication",
+    "scattering",
+    "change_sim",
+    "empty_tests",
+    "crap",
+    "no_coverage"
+  ],
+  "external_tools": [],
+  "refs": {
+    "base": "1111111111111111111111111111111111111111",
+    "A": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "B": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "scores": {
+    "A": {
+      "total": 0,
+      "parts": [
+        {
+          "check": "mutation",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "duplication",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "scattering",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "change_sim",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "empty_tests",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "crap",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "no_coverage",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        }
+      ]
+    },
+    "B": {
+      "total": 10,
+      "parts": [
+        {
+          "check": "mutation",
+          "points": 10,
+          "count": 1,
+          "note": "placeholder"
+        },
+        {
+          "check": "duplication",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "scattering",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "change_sim",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "empty_tests",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "crap",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "no_coverage",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "mut-7ab19dde",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "high",
+      "file": "pkg/big.py",
+      "lines": [
+        1,
+        300
+      ],
+      "why": "Survived mutant with a 300-line diff",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [
+        {
+          "kind": "mutant",
+          "mutant_id": "m-big",
+          "diff": "-old line 0\n+new line 0\n-old line 1\n+new line 1\n-old line 2\n+new line 2\n-old line 3\n+new line 3\n-old line 4\n+new line 4\n-old line 5\n+new line 5\n-old line 6\n+new line 6\n-old line 7\n+new line 7\n-old line 8\n+new line 8\n-old line 9\n+new line 9\n-old line 10\n+new line 10\n-old line 11\n+new line 11\n-old line 12\n+new line 12\n-old line 13\n+new line 13\n-old line 14\n+new line 14\n-old line 15\n+new line 15\n-old line 16\n+new line 16\n-old line 17\n+new line 17\n-old line 18\n+new line 18\n-old line 19\n+new line 19\n-old line 20\n+new line 20\n-old line 21\n+new line 21\n-old line 22\n+new line 22\n-old line 23\n+new line 23\n-old line 24\n+new line 24\n-old line 25\n+new line 25\n-old line 26\n+new line 26\n-old line 27\n+new line 27\n-old line 28\n+new line 28\n-old line 29\n+new line 29\n-old line 30\n+new line 30\n-old line 31\n+new line 31\n-old line 32\n+new line 32\n-old line 33\n+new line 33\n-old line 34\n+new line 34\n-old line 35\n+new line 35\n-old line 36\n+new line 36\n-old line 37\n+new line 37\n-old line 38\n+new line 38\n-old line 39\n+new line 39\n-old line 40\n+new line 40\n-old line 41\n+new line 41\n-old line 42\n+new line 42\n-old line 43\n+new line 43\n-old line 44\n+new line 44\n-old line 45\n+new line 45\n-old line 46\n+new line 46\n-old line 47\n+new line 47\n-old line 48\n+new line 48\n-old line 49\n+new line 49\n-old line 50\n+new line 50\n-old line 51\n+new line 51\n-old line 52\n+new line 52\n-old line 53\n+new line 53\n-old line 54\n+new line 54\n-old line 55\n+new line 55\n-old line 56\n+new line 56\n-old line 57\n+new line 57\n-old line 58\n+new line 58\n-old line 59\n+new line 59\n-old line 60\n+new line 60\n-old line 61\n+new line 61\n-old line 62\n+new line 62\n-old line 63\n+new line 63\n-old line 64\n+new line 64\n-old line 65\n+new line 65\n-old line 66\n+new line 66\n-old line 67\n+new line 67\n-old line 68\n+new line 68\n-old line 69\n+new line 69\n-old line 70\n+new line 70\n-old line 71\n+new line 71\n-old line 72\n+new line 72\n-old line 73\n+new line 73\n-old line 74\n+new line 74\n-old line 75\n+new line 75\n-old line 76\n+new line 76\n-old line 77\n+new line 77\n-old line 78\n+new line 78\n-old line 79\n+new line 79\n-old line 80\n+new line 80\n-old line 81\n+new line 81\n-old line 82\n+new line 82\n-old line 83\n+new line 83\n-old line 84\n+new line 84\n-old line 85\n+new line 85\n-old line 86\n+new line 86\n-old line 87\n+new line 87\n-old line 88\n+new line 88\n-old line 89\n+new line 89\n-old line 90\n+new line 90\n-old line 91\n+new line 91\n-old line 92\n+new line 92\n-old line 93\n+new line 93\n-old line 94\n+new line 94\n-old line 95\n+new line 95\n-old line 96\n+new line 96\n-old line 97\n+new line 97\n-old line 98\n+new line 98\n-old line 99\n+new line 99\n-old line 100\n+new line 100\n-old line 101\n+new line 101\n-old line 102\n+new line 102\n-old line 103\n+new line 103\n-old line 104\n+new line 104\n-old line 105\n+new line 105\n-old line 106\n+new line 106\n-old line 107\n+new line 107\n-old line 108\n+new line 108\n-old line 109\n+new line 109\n-old line 110\n+new line 110\n-old line 111\n+new line 111\n-old line 112\n+new line 112\n-old line 113\n+new line 113\n-old line 114\n+new line 114\n-old line 115\n+new line 115\n-old line 116\n+new line 116\n-old line 117\n+new line 117\n-old line 118\n+new line 118\n-old line 119\n+new line 119\n-old line 120\n+new line 120\n-old line 121\n+new line 121\n-old line 122\n+new line 122\n-old line 123\n+new line 123\n-old line 124\n+new line 124\n-old line 125\n+new line 125\n-old line 126\n+new line 126\n-old line 127\n+new line 127\n-old line 128\n+new line 128\n-old line 129\n+new line 129\n-old line 130\n+new line 130\n-old line 131\n+new line 131\n-old line 132\n+new line 132\n-old line 133\n+new line 133\n-old line 134\n+new line 134\n-old line 135\n+new line 135\n-old line 136\n+new line 136\n-old line 137\n+new line 137\n-old line 138\n+new line 138\n-old line 139\n+new line 139\n-old line 140\n+new line 140\n-old line 141\n+new line 141\n-old line 142\n+new line 142\n-old line 143\n+new line 143\n-old line 144\n+new line 144\n-old line 145\n+new line 145\n-old line 146\n+new line 146\n-old line 147\n+new line 147\n-old line 148\n+new line 148\n-old line 149\n+new line 149\n",
+          "status": "survived",
+          "operator": "llm",
+          "origin": "llm",
+          "tests": [
+            "tests/test_big.py::t"
+          ],
+          "maybe_equivalent": false
+        }
+      ],
+      "explanation": null
+    }
+  ],
+  "hash": "0218074a75f293c5b1622a2736c09247e04ab5411f78e55bea534952aaac3c20",
+  "meta": {
+    "duration_s": {
+      "worktree": 0.4,
+      "coverage": 3.1,
+      "mutation": 41.0
+    }
+  }
+}
