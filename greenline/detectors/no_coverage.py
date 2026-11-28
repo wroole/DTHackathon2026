@@ -7,18 +7,13 @@ import ast
 from pathlib import Path, PurePosixPath
 
 from greenline.models import Context, Finding
+from greenline.mutator.arid import is_test_file  # noqa: F401  (also used by crap, empty_tests)
 from greenline.report import finding_id
 
 # nested def/class are NOT recursed into: function_statements() visits them as their own functions
 _COMPOUND = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try, ast.TryStar,
              ast.Match)
 _MEDIUM_MIN_STATEMENTS = 3
-
-
-def is_test_file(path: str) -> bool:
-    p = PurePosixPath(path)
-    return (p.name.startswith("test_") or p.name.endswith("_test.py") or p.name == "conftest.py"
-            or "tests" in p.parts[:-1] or "test" in p.parts[:-1])
 
 
 def parse(worktree: Path, file: str) -> tuple[str, ast.Module] | None:

@@ -149,7 +149,9 @@ def rule_mutations(
 def patch_specs(patch: str, worktree: Path, changed: dict[str, list[int]], seed: int) -> list[dict]:
     specs = []
     for file in sorted(changed):
-        if not file.endswith(".py") or not changed[file]:
+        # Mutating a test's own code (its inputs or expected values) says nothing about how well the
+        # project is tested, so test files are never mutated; the same rule the other checks use.
+        if not file.endswith(".py") or not changed[file] or is_test_file(file):
             continue
         try:
             source = read_source(worktree, file)
