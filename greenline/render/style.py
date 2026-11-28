@@ -10,7 +10,22 @@ import os
 from dataclasses import dataclass
 from typing import TextIO
 
+from rich import box
+from rich.cells import cell_len
 from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
+
+
+def framed_table(table: Table, title: str, border_style: str = "none", expand: bool = True) -> Panel:
+    """Table inside a rounded panel with the title in the border, matching the finding cards."""
+    table.box = box.SIMPLE_HEAD
+    table.show_edge = False  # no blank rows above/below; the panel is the edge
+    table.title = None
+    table.min_width = cell_len(title) + 4  # header rule spans the panel even when the title is wider
+    return Panel(table, title=Text(title), border_style=border_style, expand=expand,
+                 padding=(0, 0))
 
 
 @dataclass(frozen=True)
@@ -43,6 +58,14 @@ SOURCE_BADGE_STYLES: dict[str, tuple[str, str]] = {
 def get_severity_style(severity: str) -> SeverityStyle:
     """Return SeverityStyle for a severity level, defaulting safely to low."""
     return SEVERITY_STYLES.get(severity, SEVERITY_STYLES["low"])
+
+
+def worst_severity_color(severities: list[str]) -> str:
+    """Border color for a list of findings: the color of its most severe one."""
+    for level in ("high", "medium", "low"):
+        if level in severities:
+            return SEVERITY_STYLES[level].color
+    return "none"
 
 
 def score_color(score: int) -> str:

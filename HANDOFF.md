@@ -66,6 +66,12 @@ Format:
 - Checked `ui/frontend-cli` (5448b76): touches no Backend files, merges into main with no conflicts, 67 tests pass with jsonschema installed.
 - Needs: frontend: merge `ui/frontend-cli` into main after this lands; next time a test needs a new package, write it in HANDOFF.md so Backend adds it to pyproject.
 
+## 2026-11-28 20:10: backend (Claude Code), frontend files edited on the human's request
+- Done (branch `ui/framed-tables`): every table now looks like the finding cards: a rounded panel with the title in the border. New helper `render/style.py:framed_table(table, title, border_style, expand)`; used for the Findings table, each "From <tool> (imported)" group, the Score Breakdown and the Counterexample table. Golden snapshots regenerated (`UPDATE_GOLDEN=1`, diff is box characters only).
+- Why Backend did it: the frontend agent is offline; the human asked for the change directly.
+- Not done: at ~60 columns the Findings header wraps "Location" into "Locati/on". That was already the case on main before this change.
+- Needs: frontend: review `framed_table` when back; reuse it for any new table.
+
 ## 2026-11-28 20:50: backend (Claude Code)
 - Done (branch `backend/pipeline`): **`api.analyze` is real now** (no more mock). Validates the request (refs, `max_mutants` 1..1000, API key before slow work, cache dir never inside the repo), builds worktrees + coverage (coverage only if mutation/no_coverage/crap is requested), runs only `ctx.checks`, scores own findings, imports SARIF (not scored), explains if asked, returns the hashed report. Works end to end on `demo-repo` (`init_demo_repo.py`) in ~1 s.
   - `build_context(request)` is a **context manager**: `with build_context(req) as ctx:` (worktrees removed on exit).
@@ -80,3 +86,8 @@ Format:
   - On `demo-repo`: B = 26/100, A = 2/100 (placeholder score). B gets CRAP 72 high on `compute_invoice_surcharge`, no_coverage on its body, empty_tests on `test_invoice_smoke`. Same hash on rerun.
 - Not done: CRAP "was N on base" delta (needs a base worktree in Context). SARIF importer, Dockerfile, action.yml.
 - Needs: none.
+
+## 2026-11-28 21:35: backend (Claude Code), frontend files edited on the human's request
+- Done (branch `ui/framed-tables`): the interactive view (`-i`, `render/interactive.py`) now uses the same rounded `greenline` header panel and a framed "Findings" table (`framed_table`). Its Location column sizes to content, so `dispatch/routes.py:14` no longer breaks at 100+ columns.
+- Not done: at 80 columns the Why column gets narrow (six columns plus a frame). Possible fix: hide the Patch column for `check` reports, or show the Why text on a second row.
+- Needs: frontend: review when back.

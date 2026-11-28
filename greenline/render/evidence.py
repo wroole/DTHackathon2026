@@ -11,7 +11,7 @@ from rich.syntax import Syntax
 from rich.table import Table
 from rich.text import Text
 
-from greenline.render.style import MUTANT_STATUS_COLORS
+from greenline.render.style import MUTANT_STATUS_COLORS, framed_table
 
 
 def _get_field(ev: Any, name: str, default: Any = None) -> Any:
@@ -67,18 +67,15 @@ def _render_counterexample(ev: Any) -> list[RenderableType]:
     inputs = _get_field(ev, "input", {}) or {}
     outputs = _get_field(ev, "outputs", {}) or {}
 
-    table = Table(
-        title=Text(f"Counterexample: {change}" if change else "Counterexample"),
-        show_header=True,
-        expand=False,
-    )
+    table = Table(show_header=True, expand=False)
     table.add_column("Aspect", style="bold")
     table.add_column("Value", overflow="fold")
 
     table.add_row(Text("Input"), Text(json.dumps(inputs, ensure_ascii=False)))
     for path_fn, out_val in outputs.items():
         table.add_row(Text(str(path_fn)), Text(json.dumps(out_val, ensure_ascii=False)))
-    return [table]
+    title = f"Counterexample: {change}" if change else "Counterexample"
+    return [framed_table(table, title, expand=False)]
 
 
 def _render_generic(ev: Any) -> list[RenderableType]:

@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from rich.console import Console
+from rich.console import Console, Group
+from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
 from greenline import messages
 from greenline._compat import Report, Severity
 from greenline.render.filters import RenderOptions, apply_filters
-from greenline.render.style import get_severity_style
+from greenline.render.style import framed_table, get_severity_style, worst_severity_color
 from greenline.render.text import (
     _compute_verdict,
     render_finding_card,
@@ -37,9 +38,8 @@ def render_interactive(
         verdict, score = _compute_verdict(report)
 
         console.clear()
-        console.print(Text(verdict, style="bold"))
-        console.print(Text(messages.INTERACTIVE_HEADER, style="dim"))
-        console.print()
+        header = Group(Text(verdict, style="bold"), Text(messages.INTERACTIVE_HEADER, style="dim"))
+        console.print(Panel(header, title=Text("greenline"), expand=True))  # same header as text view
 
         if not filtered.findings:
             console.print(Text(messages.EMPTY_REPORT_MESSAGE, style="yellow"))
@@ -48,7 +48,7 @@ def render_interactive(
             table.add_column("#", no_wrap=True, width=4, justify="right")
             table.add_column("Sev", no_wrap=True, width=7)
             table.add_column("Patch", no_wrap=True, width=5)
-            table.add_column("Location", ratio=2, overflow="fold")
+            table.add_column("Location", overflow="fold")  # sized to content, so "file.py:14" doesn't break
             table.add_column("Check", no_wrap=True, width=14)
             table.add_column("Why", ratio=3, overflow="fold")
             for idx, f in enumerate(filtered.findings, start=1):
@@ -64,7 +64,8 @@ def render_interactive(
                     Text(check_txt),
                     Text(f.why),
                 )
-            console.print(table)
+            border = worst_severity_color([f.severity for f in filtered.findings])
+            console.print(framed_table(table, "Findings", border_style=border))
 
         try:
             choice = console.input(f"\n{messages.INTERACTIVE_PROMPT}: ").strip().lower()
