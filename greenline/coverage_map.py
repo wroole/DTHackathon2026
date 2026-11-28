@@ -69,7 +69,8 @@ def build_coverage_map(worktree: Path, files: list[str], timeout_s: float,
         rc.write_text("[run]\nbranch = True\n")
         argv = [sys.executable, "-m", "coverage", "run", f"--rcfile={rc}", f"--data-file={data_file}",
                 "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "greenline._pytest_ctx"]
-        # pytest runs in the project folder (its pytest.ini, imports); paths stay repo-relative
+        # Tests run inside the chosen project folder, so its own pytest settings and imports work.
+        # File paths in the result still start at the repo root.
         res = runner.run(argv, worktree / project_dir if project_dir else worktree, timeout_s)
         if res.timed_out:
             raise GreenlineError("timeout", {"stage": "coverage", "timeout_s": timeout_s})

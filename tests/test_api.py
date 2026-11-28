@@ -114,7 +114,8 @@ def test_load_optional_missing_vs_broken(tmp_path: Path, monkeypatch):
 
 @pytest.fixture
 def monorepo(tmp_path: Path) -> Path:
-    """Like code_battles: the Python project lives in svc/ with its own pytest.ini."""
+    """A repo that holds several projects. The Python code and its tests live in svc/, which has
+    its own pytest settings; other/ is an unrelated folder that also changes."""
     from conftest import git, write_files
     repo = tmp_path / "mono"
     repo.mkdir()
@@ -134,14 +135,17 @@ def monorepo(tmp_path: Path) -> Path:
     return repo
 
 
-def _svc_generate(ctx, seed):  # survives: swaps operands in svc/calc.py:2 "total = a + b"
+# Fake mutant generator: one small change (b + a instead of a + b) that the tests cannot notice,
+# so greenline must report it as a weak spot.
+def _svc_generate(ctx, seed):
     return [MutantSpec(id="m1", patch="head", file="svc/calc.py", line=2, col=12, end_line=2,
                        end_col=17, original="a + b", replacement="b + a", operator="swap",
                        origin="rule")]
 
 
 def test_project_dir_runs_tests_in_the_subproject(monorepo: Path, tmp_path: Path, monkeypatch):
-    with pytest.raises(GreenlineError) as e:  # from the repo root, `import calc` fails
+    # Without project_dir the tests run from the repo root, where `import calc` cannot be found.
+    with pytest.raises(GreenlineError) as e:
         api.analyze(req(monorepo, tmp_path, checks=["no_coverage"]))
     assert e.value.code == "tests_fail_on_base" and "pip install" in e.value.detail["hint"]
 
@@ -149,7 +153,8 @@ def test_project_dir_runs_tests_in_the_subproject(monorepo: Path, tmp_path: Path
     rep = api.analyze(req(monorepo, tmp_path, checks=["mutation", "no_coverage"],
                           project_dir=Path("svc")))
     assert rep.request.project_dir == Path("svc")
-    assert [(f.check, f.file) for f in rep.findings] == [("mutation", "svc/calc.py")]  # other/ ignored
+    # Only svc/ is analyzed: the change in other/ is outside the chosen folder, so no finding there.
+    assert [(f.check, f.file) for f in rep.findings] == [("mutation", "svc/calc.py")]
     assert rep.findings[0].evidence[0].tests == ["tests/test_calc.py::test_add"]
 
 

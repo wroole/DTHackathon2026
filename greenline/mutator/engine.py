@@ -90,7 +90,8 @@ def _run_one(spec: MutantSpec, worktree: Path, tests: list[str], timeout_s: floa
         return MutantResult(spec=spec, status="error", tests=tests)
     try:
         target.write_text(mutated, encoding="utf-8")
-        cwd = copy / project_dir if project_dir else copy  # node ids are relative to it
+        # Test names were recorded from inside the project folder, so run them from there too.
+        cwd = copy / project_dir if project_dir else copy
         status = _status(runner.run_tests(cwd, tests, timeout_s))
     finally:
         target.write_text(original, encoding="utf-8")
