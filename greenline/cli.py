@@ -56,6 +56,7 @@ from greenline.render.style import make_console
 app = typer.Typer(
     name="greenline",
     help=messages.APP_HELP,
+    epilog=messages.APP_EPILOG,
     no_args_is_help=False,
     add_completion=False,
 )

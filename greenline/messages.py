@@ -7,6 +7,10 @@ from typing import Any
 # ---------------------------------------------------------------------------
 # CLI Help & Descriptions
 # ---------------------------------------------------------------------------
+APP_EPILOG = (
+    "Each command has its own options. See them with: greenline check --help "
+    "(also compare, show, llm-variance, bench)."
+)
 APP_HELP = (
     "Expose where a passing green CI hides duplicated rules, weak tests, "
     "and maintainability risk. Run greenline with no arguments in a terminal "
