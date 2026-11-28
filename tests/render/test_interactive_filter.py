@@ -1,0 +1,43 @@
+"""The [f] filter in the full-screen list shows ONLY the chosen severity (not a minimum)."""
+from io import StringIO
+from pathlib import Path
+
+from rich.console import Console
+
+from greenline.models import Report
+from greenline.render.filters import RenderOptions
+from greenline.render.interactive import browse_report
+from greenline.render.screen import Screen
+
+MOCK = Path(__file__).resolve().parents[2] / "fixtures" / "mock_report.json"
+
+
+def _frames(keys: list[str]) -> list[str]:
+    console = Console(width=120, height=30, file=StringIO(), color_system=None, legacy_windows=False)
+    frames: list[str] = []
+
+    def draw(frame, *, region):
+        with console.capture() as capture:
+            console.print(frame)
+        frames.append(capture.get())
+
+    console.update_screen = draw
+    events = iter(keys)
+    browse_report(Screen(console, lambda timeout: next(events)), Report.model_validate_json(
+        MOCK.read_text(encoding="utf-8")), RenderOptions())
+    return frames
+
+
+def test_filter_medium_then_low_then_all():
+    # choices: all, low, medium, high; the cursor starts on the current value
+    frames = _frames(["f", "down", "down", "enter",      # medium
+                      "f", "up", "enter",                # low
+                      "f", "up", "enter",                # all
+                      "q"])
+    lists = [f for f in frames if "/10" in f]
+    medium, low, everything = lists[1], lists[2], lists[3]
+    assert "5/10" in medium and "only medium" in medium
+    assert "HIGH" not in medium and "LOW " not in medium
+    assert "2/10" in low and "only low" in low
+    assert "HIGH" not in low and "MED " not in low
+    assert "10/10" in everything and "· only " not in everything

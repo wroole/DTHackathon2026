@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable
-from dataclasses import replace
 
 from rich.console import Console, RenderableType
 from rich.text import Text
@@ -47,8 +46,9 @@ def page(screen: Screen, title: str, subtitle: str, content: Callable[[int], Ren
 def browse_report(screen: Screen, report: Report, opts: RenderOptions) -> bool:
     index = 0
     verdict, _ = _compute_verdict(report)
+    only: Severity | None = None  # the [f] filter is exact; opts.min_severity (start option) is a minimum
     while True:
-        findings = apply_filters(report, opts).findings
+        findings = [f for f in apply_filters(report, opts).findings if only is None or f.severity == only]
         rows: list[str | Text] = []
         for f in findings:
             severity = get_severity_style(f.severity)
@@ -61,6 +61,7 @@ def browse_report(screen: Screen, report: Report, opts: RenderOptions) -> bool:
             rows = [messages.FILTERED_EMPTY_MESSAGE if report.findings else messages.empty_message(report.meta)]
         title = report_title(f"{messages.INTERACTIVE_HEADER} · {len(findings)}/{len(report.findings)}", report)
         subtitle = verdict + (f" · ≥ {opts.min_severity}" if opts.min_severity else "")
+        subtitle += f" · only {only}" if only else ""
         if notice := messages.report_notice(report.meta):
             subtitle = f"{notice}  {subtitle}"
         while True:
@@ -73,9 +74,9 @@ def browse_report(screen: Screen, report: Report, opts: RenderOptions) -> bool:
             if key.lower() == "f":
                 severities: tuple[Severity | None, ...] = (None, "low", "medium", "high")
                 choices = [value or "all" for value in severities]
-                selected = screen.select(messages.INTERACTIVE_SEVERITY, "", choices, severities.index(opts.min_severity))
+                selected = screen.select(messages.INTERACTIVE_ONLY_SEVERITY, "", choices, severities.index(only))
                 if selected is not None:
-                    opts = replace(opts, min_severity=severities[selected])
+                    only = severities[selected]
                     index = 0
                 break
             if key in ("right", "enter", " ") and findings:
