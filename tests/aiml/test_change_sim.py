@@ -208,3 +208,21 @@ def test_change_sim_alone_compares_frozen_objects_and_keyword_only_arguments(tmp
     assert witness.change == "100 -> 200 in orders.py:5 only"
     assert 100 < float(witness.input["order"]["total"]["$float"]) <= 200
     assert witness.outputs == {"orders.py:create": False, "orders.py:update": True}
+
+
+@needs_runner
+def test_project_folder_code_is_run_from_inside_that_folder(tmp_path):
+    # A repo that holds several projects: svc/ imports its sibling module as `helpers`, which only
+    # works when the code runs from inside svc/, as it does with --project-dir svc.
+    from pathlib import Path
+
+    from greenline.runner import run_python
+
+    pytest.importorskip("hypothesis")
+    (tmp_path / "svc").mkdir()
+    (tmp_path / "svc" / "helpers.py").write_text("LIMIT = 100\n")
+    (tmp_path / "svc" / "r.py").write_bytes(("import helpers\r\n" + SOURCE).encode())
+    findings = simulate_patch("B", tmp_path, {"svc/r.py": [3]}, 0, run_python, project_dir=Path("svc"))
+    witness = findings[0]["evidence"][-1]
+    assert 100 < witness["input"]["total"] <= 200
+    assert witness["outputs"] == {"svc/r.py:create": False, "svc/r.py:update": True}
