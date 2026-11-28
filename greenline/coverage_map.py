@@ -4,9 +4,11 @@ One `coverage run -m pytest` per patch worktree. Our own rcfile is used, so the 
 can't interfere, and the data file lives in a temp dir, never in the worktree.
 """
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from coverage import CoverageData
 
@@ -14,7 +16,25 @@ from greenline import runner
 from greenline.errors import GreenlineError
 
 _PYTEST_NO_TESTS = 5
-_DETAIL_TAIL_CHARS = 2000
+_DETAIL_TAIL_CHARS = 4000
+_PYTEST_EXIT = {
+    1: "some tests failed",
+    2: "the test run was interrupted, usually by an error while importing or collecting tests",
+    3: "pytest hit an internal error",
+    4: "pytest was called with arguments it doesn't accept (check the repo's pytest config)",
+}
+_FAILED = re.compile(r"^(?:FAILED|ERROR) (\S+)", re.MULTILINE)
+_SUMMARY = re.compile(r"\d+ (?:failed|passed|errors?)\b.* in [\d.]+s")
+# The two causes that look like failing tests but are really greenline's sandbox.
+_HINTS = [
+    (r"ModuleNotFoundError|ImportError",
+     ("A module could not be imported. greenline runs your tests with its own Python, so install your "
+      "project and its dependencies into the same environment as greenline (e.g. `pip install -e .` "
+      "or `pip install -r requirements.txt` there).")),
+    (r"KeyError: '[A-Z0-9_]+'|environ",
+     ("A test reads an environment variable. greenline runs tests with a clean environment (only "
+      "PATH, HOME, LANG and similar) so secrets never reach repo code; give such tests a default.")),
+]
 
 
 def _scrub(text: str, worktree: Path) -> str:
@@ -22,8 +42,22 @@ def _scrub(text: str, worktree: Path) -> str:
     return text.replace(str(worktree), ".")[-_DETAIL_TAIL_CHARS:]
 
 
-def build_coverage_map(worktree: Path, files: list[str],
-                       timeout_s: float) -> dict[str, dict[int, list[str]]]:
+def failure_detail(res: runner.RunResult, worktree: Path, label: str) -> dict[str, Any]:
+    """Why the unmutated suite failed: patch, pytest's meaning, failing ids, summary, a hint, output."""
+    out, err = _scrub(res.stdout_tail, worktree), _scrub(res.stderr_tail, worktree)
+    summary = next((line.strip("= ") for line in reversed(out.splitlines())
+                    if _SUMMARY.search(line)), "")
+    hint = next((text for pattern, text in _HINTS if re.search(pattern, out + err)), "")
+    return {
+        "patch": label, "returncode": res.returncode,
+        "reason": _PYTEST_EXIT.get(res.returncode, f"pytest exited with code {res.returncode}"),
+        "failed": sorted(set(_FAILED.findall(out))), "summary": summary, "hint": hint,
+        "output_tail": out, "stderr_tail": err,
+    }
+
+
+def build_coverage_map(worktree: Path, files: list[str], timeout_s: float,
+                       label: str = "head") -> dict[str, dict[int, list[str]]]:
     """file (repo-relative, only from `files`) -> line -> sorted test node ids that executed it.
 
     Raises GreenlineError('tests_fail_on_base') if the unmutated suite fails, 'timeout' if it hangs.
@@ -40,8 +74,7 @@ def build_coverage_map(worktree: Path, files: list[str],
         if res.returncode == _PYTEST_NO_TESTS:
             return {}
         if res.returncode != 0:
-            raise GreenlineError("tests_fail_on_base", {
-                "returncode": res.returncode, "output_tail": _scrub(res.stdout_tail, worktree)})
+            raise GreenlineError("tests_fail_on_base", failure_detail(res, worktree, label))
         if not data_file.exists():
             raise GreenlineError("no_coverage_data", {})
         return _read(data_file, worktree, set(files))

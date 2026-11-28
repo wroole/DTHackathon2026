@@ -97,3 +97,9 @@ Format:
 - Real reports distinguish unavailable checks and placeholder scoring from fixture previews; an unavailable detector cannot produce a clean verdict. The full JSON export remains reusable with `show`.
 - Verified: 114 Linux/WSL tests passed using a Linux-native Python environment. Windows CLI/install checks passed; a clean installed wheel opened the native terminal workspace and found the real demo's `test_invoice_smoke` using `empty_tests` with no Enter key. The direct gate returned exit 1 for that finding.
 - Contract: none. Needs: none for the launcher; the existing backend/AI-ML follow-ups above still apply.
+
+## 2026-11-28 22:30: backend (Claude Code), also frontend files on the human's request
+- Done (branch `backend/better-test-errors`): `GreenlineError("tests_fail_on_base").detail` now has `patch`, `returncode`, `reason` (what pytest's exit code means), `failed` (test ids), `summary`, `hint` (missing module → install deps in greenline's env; missing env var → greenline's clean env) and `output_tail` / `stderr_tail` (worktree paths replaced by "."). `cli._fail` prints `messages.format_error_details(code, detail)` under the error line, as plain Text.
+- Why: on a real project the message only said "tests already fail", with no way to see which test or why. The usual cause is greenline's sandbox (its own Python, clean env), not a real failure.
+- Note: there is no coverage minimum; only a passing unmutated suite is required. Uncovered lines are simply not mutated.
+- Needs: frontend: review the `messages.py` / `cli.py` change when back.

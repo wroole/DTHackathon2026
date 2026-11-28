@@ -133,6 +133,8 @@ def _workspace(screen: Screen) -> int:
 def _fail(code: str, detail: dict[str, Any] | None = None, *, no_color: bool = False) -> typer.Exit:
     err_console = make_console(no_color=no_color, file=sys.stderr)
     err_console.print(Text(f"Error: {messages.format_error(code, detail)}", style="bold red"))
+    for line in messages.format_error_details(code, detail):  # test output: plain Text, never markup
+        err_console.print(Text(line), soft_wrap=True)
     return typer.Exit(code=2)
 
 

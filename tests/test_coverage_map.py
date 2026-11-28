@@ -44,3 +44,26 @@ def test_repo_coveragerc_is_ignored(tmp_path: Path):
         "test_mod.py": "from mod import f\n\ndef test_f():\n    assert f() == 1\n",
     })
     assert build_coverage_map(tmp_path, ["mod.py"], 60)["mod.py"][2] == ["test_mod.py::test_f"]
+
+
+def test_failure_detail_names_failing_tests(tmp_path: Path):
+    from greenline import messages
+    write_files(tmp_path, {"test_x.py": "def test_ok():\n    pass\n\ndef test_bad():\n    assert 1 == 2\n"})
+    with pytest.raises(GreenlineError) as e:
+        build_coverage_map(tmp_path, ["test_x.py"], 60, label="B")
+    d = e.value.detail
+    assert (d["patch"], d["reason"], d["failed"]) == ("B", "some tests failed", ["test_x.py::test_bad"])
+    assert d["summary"].startswith("1 failed, 1 passed") and d["hint"] == ""
+    text = "\n".join(messages.format_error_details("tests_fail_on_base", d))
+    assert "Failing tests (1):" in text and "test_x.py::test_bad" in text and "assert 1 == 2" in text
+    assert "patch B: some tests failed" in messages.format_error("tests_fail_on_base", d)
+
+
+def test_failure_detail_hints_at_missing_dependency(tmp_path: Path):
+    write_files(tmp_path, {"test_x.py": "import not_installed_pkg\n\ndef test_a():\n    pass\n"})
+    with pytest.raises(GreenlineError) as e:
+        build_coverage_map(tmp_path, ["test_x.py"], 60)
+    d = e.value.detail
+    assert d["returncode"] == 2 and "importing or collecting" in d["reason"]
+    assert d["failed"] == ["test_x.py"] and "pip install" in d["hint"]
+    assert "not_installed_pkg" in d["output_tail"]

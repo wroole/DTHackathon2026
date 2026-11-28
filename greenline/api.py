@@ -117,7 +117,7 @@ def build_context(request: AnalysisRequest,
             for i, p in enumerate(patches, start=1):
                 if p.changed:
                     coverage[p.name] = build_coverage_map(p.worktree, sorted(p.changed),
-                                                          COVERAGE_TIMEOUT_S)
+                                                          COVERAGE_TIMEOUT_S, label=p.name)
                 progress("coverage", i, len(patches))
         yield Context(repo_root=root, base_ref=base_sha, patches=patches, coverage=coverage,
                       checks=checks, seed=request.seed, offline=request.offline,
