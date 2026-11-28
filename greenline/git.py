@@ -3,6 +3,7 @@
 Refs and paths come from the user: always an argument list, `--end-of-options` before user values,
 and hooks / external diff drivers switched off so git itself never runs repo-controlled code.
 """
+import os
 import re
 import shutil
 import subprocess
@@ -18,12 +19,13 @@ _SHA = re.compile(r"[0-9a-f]{40}([0-9a-f]{24})?")
 _HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 
 
-def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+def _git(repo: Path, *args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     argv = ["git", "-C", str(repo), "-c", "core.hooksPath=/dev/null", "-c", "core.quotePath=false",
             *args]
     try:
         return subprocess.run(argv, capture_output=True, text=True, timeout=GIT_TIMEOUT_S,
-                              stdin=subprocess.DEVNULL, check=False)
+                              stdin=subprocess.DEVNULL, check=False,
+                              env={**os.environ, **env} if env else None)
     except subprocess.TimeoutExpired as e:
         raise GreenlineError("timeout", {"stage": "git", "command": args[0]}) from e
 
@@ -54,19 +56,27 @@ def resolve_ref(repo: Path, ref: str) -> str:
 
 @contextmanager
 def worktree(repo: Path, sha: str) -> Generator[Path]:
-    """A detached worktree of sha in a temp dir, removed afterwards, also on Ctrl+C."""
+    """The files of commit sha in a temp folder, removed afterwards (also on Ctrl+C).
+
+    Nothing is written into the analyzed repo, so it may even be mounted read-only: git loads the
+    commit into a private, temporary index file and writes the files from it into the temp folder.
+    Unlike `git worktree add` this leaves no bookkeeping in .git and runs no hooks, and unlike
+    `git archive` it keeps files marked export-ignore (often the tests)."""
     if not _SHA.fullmatch(sha):
         raise ValueError("worktree() takes a resolved sha, call resolve_ref first")
     path = Path(tempfile.mkdtemp(prefix="greenline-wt-"))
+    index_dir = Path(tempfile.mkdtemp(prefix="greenline-index-"))
+    env = {"GIT_INDEX_FILE": str(index_dir / "index")}
     try:
-        res = _git(repo, "worktree", "add", "--detach", "--end-of-options", str(path), sha)
-        if res.returncode != 0:
+        loaded = _git(repo, "read-tree", "--end-of-options", sha, env=env)
+        written = loaded.returncode == 0 and _git(
+            repo, f"--work-tree={path}", "checkout-index", "--all", "--force", env=env).returncode == 0
+        if not written:
             raise GreenlineError("bad_ref", {"ref": sha})
         yield path
     finally:
-        _git(repo, "worktree", "remove", "--force", str(path))
         shutil.rmtree(path, ignore_errors=True)
-        _git(repo, "worktree", "prune")
+        shutil.rmtree(index_dir, ignore_errors=True)
 
 
 def _safe_path(raw: str) -> str | None:
