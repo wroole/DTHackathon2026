@@ -57,7 +57,7 @@ Nothing here reads a `Report` field, so none of it gets thrown away when the con
 
 ### 1.3 Texts (`greenline/messages.py`)
 - Every user-facing string lives here: verdicts, finding phrasings ("Change it in one place, forget it in two"), errors, hints.
-- Every error says **what happened + what to do**: "No ANTHROPIC_API_KEY → run without --explain or export the key."
+- Every error says **what happened + what to do**: "No PERUN_API_KEY → run without --explain or export the key."
 - Error list to cover: the backend raises `GreenlineError(code, detail)`, and you map each `code` to a text. Codes: `not_git`, `bad_ref`, `tests_fail_on_base`, `no_coverage_data`, `timeout`, `no_api_key`, `network`, `explain_failed`, `empty_diff`. Unknown check names in `--checks` are caught by you, before calling the backend.
 - Error messages never include stack traces, absolute internal paths or secret values.
 

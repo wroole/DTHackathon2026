@@ -14,10 +14,10 @@ def test_argv_is_not_a_shell(tmp_path: Path):
 
 
 def test_secrets_do_not_reach_child(tmp_path: Path, monkeypatch):
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-secret")
+    monkeypatch.setenv("PERUN_API_KEY", "sk-test-secret")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "x")
     res = runner.run_python(tmp_path, "import os; print(sorted(os.environ))", 10)
-    assert "ANTHROPIC_API_KEY" not in res.stdout_tail
+    assert "PERUN_API_KEY" not in res.stdout_tail
     assert "AWS_SECRET_ACCESS_KEY" not in res.stdout_tail
 
 

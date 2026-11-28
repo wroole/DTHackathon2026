@@ -68,8 +68,8 @@ when a score exceeds `--fail-above`, and `2` for a usage or analysis error.
 `no_coverage` are implemented. This build reports unavailable detectors and
 mutant generation in `meta.stubbed`, and labels the current scoring fallback
 with `meta.score: "placeholder"`. The gate uses that reported score.
-The explanation provider, LLM reviewer, benchmark measurements and SARIF import
-are not yet implemented. `llm-variance` can still rerun the mechanical analysis.
+Perun explanations and the AI/ML checks are now connected. Benchmark measurements
+are not yet available. `llm-variance` can still rerun the mechanical analysis.
 
 To try the UI without a target environment, choose **show** and select
 `fixtures/mock_report.json` from the checkout. Saved reports open without any
@@ -88,3 +88,10 @@ To reproduce the clean-install check from a development checkout, run
 `python -m pytest tests/packaging/install.py`. It uses temporary uv tool and
 executable directories, removes its unpacked source copy, then runs the installed
 command from an unrelated directory.
+
+
+## Perun explanations
+
+Model: `deepseek-v4.1-flash` via Perun. Copy `.env.example` to `.env` in the greenline checkout and fill `PERUN_API_KEY` and `PERUN_BASE_URL` (including the API version path). Never commit `.env`. For an installed copy, set `GREENLINE_ENV_FILE` to the absolute config file path; otherwise the application directory is used. Environment values take precedence.
+
+`--explain` fills every finding with a validated explanation. Warm repeats use the cache; `--offline --explain` requires a populated cache. Provider/config/cache errors never fall back to sample explanations. Scores and severity are unaffected.

@@ -1,5 +1,5 @@
 {
-  "schema_version": "2",
+  "schema_version": "1",
   "tool_version": "0.1.0",
   "command": "compare",
   "request": {
@@ -15,8 +15,7 @@
     "max_mutants": 60,
     "offline": false,
     "cache_dir": null,
-    "import_sarif": [],
-    "project_dir": null
+    "import_sarif": []
   },
   "checks_run": [
     "mutation",
@@ -3731,7 +3730,7 @@
       "explanation": null
     }
   ],
-  "hash": "2c90060c0d67993fb6e7497f3cd21398463a4c36549502acf2d390ec25be2c3d",
+  "hash": "30e3de4af135f6117fc47687617f53b4e2a518d3e5c0763e9a9965bbb49c852c",
   "meta": {
     "duration_s": {
       "worktree": 0.4,

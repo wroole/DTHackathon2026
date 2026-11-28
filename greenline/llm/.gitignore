@@ -1,0 +1,2 @@
+# The root EXPLAIN* rule also matches the Python module on case-insensitive filesystems.
+!explain.py

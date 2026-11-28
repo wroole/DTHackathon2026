@@ -1,5 +1,5 @@
 {
-  "schema_version": "2",
+  "schema_version": "1",
   "tool_version": "0.1.0",
   "command": "compare",
   "request": {
@@ -22,8 +22,7 @@
     "max_mutants": 60,
     "offline": false,
     "cache_dir": null,
-    "import_sarif": [],
-    "project_dir": null
+    "import_sarif": []
   },
   "checks_run": [
     "mutation",
@@ -144,7 +143,7 @@
       "evidence": [],
       "explanation": {
         "text": "AI, not verified: No test executes these changed lines. Check dispatch/rules.py:9 against its other copies.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "e8e9764ad0b3f077"
       }
     },
@@ -185,7 +184,7 @@
       ],
       "explanation": {
         "text": "AI, not verified: Rule 'total >= 100 -> courier' is repeated in 3 places. Check dispatch/routes.py:14 against its other copies.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "387e1424a91bc53f"
       }
     },
@@ -219,7 +218,7 @@
       ],
       "explanation": {
         "text": "AI, not verified: Changing the threshold in one copy makes the paths disagree. Check dispatch/routes.py:15 against its other copies.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "a0fe70fda4af93e5"
       }
     },
@@ -255,7 +254,7 @@
       ],
       "explanation": {
         "text": "AI, not verified: Survived mutant: '>=' -> '>' and every test still passes. Check dispatch/routes.py:15 against its other copies.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "a1da1168b15c4cd4"
       }
     },
@@ -277,7 +276,7 @@
       "evidence": [],
       "explanation": {
         "text": "AI, not verified: CRAP 52 (CC 7, coverage 20%), was 9 on base. Check dispatch/api.py:30 against its other copies.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "202535647ee6465f"
       }
     },
@@ -312,7 +311,7 @@
       ],
       "explanation": {
         "text": "AI, not verified: Survived LLM mutant: courier/post swapped on the fallback path. Check dispatch/api.py:41 against its other copies.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "aef50bc4887c2372"
       }
     },
@@ -334,7 +333,7 @@
       "evidence": [],
       "explanation": {
         "text": "AI, not verified: No test executes these changed lines. Check dispatch/api.py:44 against its other copies.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "a87a176f6cd17fdd"
       }
     },
@@ -366,7 +365,7 @@
       ],
       "explanation": {
         "text": "AI, not verified: Looks like the same delivery rule, written differently. Check dispatch/jobs.py:7 against its other copies.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "1c777f2cee84f607"
       }
     },
@@ -388,7 +387,7 @@
       "evidence": [],
       "explanation": {
         "text": "AI, not verified: Test has no real assertion: only 'assert result is not None'. Check tests/test_api.py:3 against its other copies.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "3de3420faa36434c"
       }
     },
@@ -410,12 +409,12 @@
       "evidence": [],
       "explanation": {
         "text": "AI, not verified: Do not use mutable data structures for argument defaults. Check dispatch/api.py:30 against its other copies.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "3d01203d8e3c4f3a"
       }
     }
   ],
-  "hash": "8cc62f6a23d5c119beadd46813d6cfcf8ab7c9cd4288b2c6edc703f7b3b14b24",
+  "hash": "61724f3d5d21489374b7115580d3b3e2eebe9189720fc6ee2f08243c10b069c3",
   "meta": {
     "duration_s": {
       "worktree": 0.4,

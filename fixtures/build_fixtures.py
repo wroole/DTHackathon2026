@@ -19,7 +19,7 @@ from greenline.report import TOOL_VERSION, finalize, finding_id, placeholder_sco
 
 HERE = Path(__file__).resolve().parent
 REFS = {"base": "1" * 40, "A": "a" * 40, "B": "b" * 40}
-MODEL = "claude-sonnet-5-5"
+MODEL = "deepseek-v4.1-flash"
 
 
 def _f(patch: str, check: str, severity: str, file: str, lines: tuple[int, int], why: str,

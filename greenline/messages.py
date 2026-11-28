@@ -47,7 +47,7 @@ HELP_CHECKS = (
     "Comma-separated checks to RUN: mutation,duplication,scattering,"
     "change_sim,empty_tests,crap,no_coverage."
 )
-HELP_EXPLAIN = "Ask Claude to explain every finding (requires ANTHROPIC_API_KEY or warm cache)."
+HELP_EXPLAIN = "Explain every finding with Perun / deepseek-v4.1-flash (PERUN_API_KEY in .env or warm cache)."
 HELP_SEED = "Deterministic seed for mutation selection and hypothesis."
 HELP_MAX_MUTANTS = "Maximum number of mutants to execute (default: 60)."
 HELP_OFFLINE = "Use cached LLM responses only; never call the network."
@@ -120,7 +120,7 @@ EMPTY_REPORT_MESSAGE = "No findings to display. All requested checks passed clea
 FILTERED_EMPTY_MESSAGE = "No findings match the display filters."
 
 FOOTER_RERUN_HINT = "Re-run with --verbose for full cards & score formula, or -i to browse interactively."
-FOOTER_EXPLAIN_HINT = "Add --explain to generate per-finding explanations (requires ANTHROPIC_API_KEY)."
+FOOTER_EXPLAIN_HINT = "Add --explain to generate per-finding explanations (requires PERUN_API_KEY)."
 
 # ---------------------------------------------------------------------------
 # Markdown Export Labels
@@ -204,8 +204,11 @@ ERROR_TEMPLATES: dict[str, str] = {
     "tests_fail_on_base": "Tests fail on the unmutated code of patch {patch}: {reason}. greenline needs a passing test suite before it can check anything (no minimum coverage is required).",
     "no_coverage_data": "No Python line coverage data was collected. Ensure pytest runs and covers Python files.",
     "timeout": "Analysis timed out while executing repository tests. Reduce scope with --max-mutants or --checks.",
-    "no_api_key": "ANTHROPIC_API_KEY is not set. Run without --explain, use --offline with a warm cache, or export ANTHROPIC_API_KEY.",
-    "network": "Network error calling Anthropic API. Retry, use --offline with cached responses, or drop --explain.",
+    "no_api_key": "Perun API key is missing or rejected. Set PERUN_API_KEY in greenline's .env. Run without --explain, use --offline with a warm cache, or export PERUN_API_KEY.",
+    "perun_config": "Set PERUN_BASE_URL in greenline's .env. GREENLINE_ENV_FILE must be an absolute path.",
+    "offline_cache_miss": "No cached Perun explanation. Run --explain online first with PERUN_API_KEY and PERUN_BASE_URL in .env.",
+    "cache_error": "Cannot read or write the Perun cache. Choose a writable --cache-dir outside the repository.",
+    "network": "Network error calling Perun API. Retry, use --offline with cached responses, or drop --explain.",
     "explain_failed": "Failed to generate AI explanations for all findings. Retry or run without --explain.",
     "empty_diff": "No Python changes found between base and target ref. Nothing to analyze.",
     "unknown_check": "Unknown check '{value}'. Valid checks: mutation, duplication, scattering, change_sim, empty_tests, crap, no_coverage.",

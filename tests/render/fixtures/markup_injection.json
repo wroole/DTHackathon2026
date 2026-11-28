@@ -56,7 +56,7 @@
       "evidence": [],
       "explanation": {
         "text": "Contains [/] and [red]tags[/red] plus <script>alert(1)</script>.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "inj1"
       }
     }

@@ -73,8 +73,6 @@ def _validate(request: AnalysisRequest) -> Path:
     lo, hi = MAX_MUTANTS_RANGE
     if not lo <= request.max_mutants <= hi:
         raise GreenlineError("bad_max_mutants", {"value": request.max_mutants})
-    if request.explain and not request.offline and not os.environ.get("ANTHROPIC_API_KEY"):
-        raise GreenlineError("no_api_key", {})  # fail before any slow work
     if not request.repo.is_dir():
         raise GreenlineError("not_git", {"repo": request.repo.name})
     return git.repo_root(request.repo)
@@ -192,7 +190,7 @@ def _scores(ctx: Context, findings: list[Finding], results: list[MutantResult],
     for p in ctx.patches:
         own = [f for f in findings if f.patch == p.name]
         mine = [r for r in results if r.spec.patch == p.name]
-        out[p.name] = real(own, mine) if real else _placeholder_score(own, mine, ctx.checks)
+        out[p.name] = real(own, mine, checks_run=ctx.checks) if real else _placeholder_score(own, mine, ctx.checks)
     return out
 
 
@@ -243,7 +241,10 @@ def llm_variance(request: AnalysisRequest, runs: int) -> VarianceReport:
     real = load_optional("greenline.llm.variance", "llm_variance", None)
     if real is not None:
         with build_context(request) as ctx:
-            return real(ctx, runs)
+            diff = git._git(ctx.repo_root, "diff", "--no-ext-diff", "--no-textconv",
+                            f"{ctx.base_ref}...{ctx.patches[0].ref}").stdout
+            replay = request.model_copy(update={"explain": False})
+            return real(ctx, runs, diff=diff, report_hash=lambda: analyze(replay).hash)
     hashes = [analyze(request).hash for _ in range(runs)]  # shortcut: no LLM verdicts until AI/ML lands
     return VarianceReport(runs=runs, model="none (AI/ML variance not available yet)", verdicts={},
                           our_hashes=hashes)

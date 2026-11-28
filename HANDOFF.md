@@ -120,6 +120,13 @@ Format:
 - Why: a real run stopped because Redis wasn't started, and the old text blamed an import error with no hint.
 - Needs: none.
 
+## 2026-11-28: Perun AI integration (Codex)
+- User requested publication directly to main, without git pull. Prepared on origin/main 02607d6, retaining the real Backend pipeline, contract v2/project-dir and the new UI. Local preview API and older UI were NOT copied.
+- Added AI/ML detectors, deterministic mutation generation, scoring, bench helpers and Perun explanations. Model deepseek-v4.1-flash; PERUN_API_KEY and PERUN_BASE_URL come from greenline .env/environment. No credentials included.
+- Dependencies: replace anthropic with openai==2.8.0 and python-dotenv==1.2.1; move existing hypothesis pin to runtime. Backend passes checks_run to scoring. Missing credentials are checked on cold provider calls so warm/offline caches work.
+- Full native Windows suite encounters existing POSIX runner requirements (os.killpg, shell tools); no WSL distribution is installed. Original checkout: targeted Perun SDK/cache/error tests passed. Main integration validation is recorded below.
+- Needs: backend/aiml: review real runner end-to-end behavior on Linux. No benchmark measurements or calibration claims.
+
 ## 2026-11-29 00:20: backend (Claude Code), also frontend files on the human's request
 - Done (branch `ui/workspace-look`, on top of `backend/service-hint`):
   - Progress: `analyze` now announces each slow stage when it starts (`coverage` 0/N before the test run, `checks` 0/N, `mutation` 0/N), so the progress bar and its timer keep moving. Before, the screen showed only the finished "Preparing git worktrees 1/1" for the whole test run (about 30 s on a real project) and looked frozen.
