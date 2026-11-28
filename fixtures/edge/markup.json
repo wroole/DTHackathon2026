@@ -1,0 +1,159 @@
+{
+  "schema_version": "1",
+  "tool_version": "0.1.0",
+  "command": "compare",
+  "request": {
+    "repo": ".",
+    "base": "main",
+    "refs": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ],
+    "checks": null,
+    "explain": false,
+    "seed": 0,
+    "max_mutants": 60,
+    "offline": false,
+    "cache_dir": null,
+    "import_sarif": []
+  },
+  "checks_run": [
+    "mutation",
+    "duplication",
+    "scattering",
+    "change_sim",
+    "empty_tests",
+    "crap",
+    "no_coverage"
+  ],
+  "external_tools": [],
+  "refs": {
+    "base": "1111111111111111111111111111111111111111",
+    "A": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "B": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "scores": {
+    "A": {
+      "total": 0,
+      "parts": [
+        {
+          "check": "mutation",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "duplication",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "scattering",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "change_sim",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "empty_tests",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "crap",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "no_coverage",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        }
+      ]
+    },
+    "B": {
+      "total": 5,
+      "parts": [
+        {
+          "check": "mutation",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "duplication",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "scattering",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "change_sim",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "empty_tests",
+          "points": 5,
+          "count": 1,
+          "note": "placeholder"
+        },
+        {
+          "check": "crap",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "no_coverage",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "emp-f82ba47a",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "medium",
+      "file": "tests/test_[bold].py",
+      "lines": [
+        1,
+        2
+      ],
+      "why": "Text with [bold]markup[/] and [red]color[/red] must render literally",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": "assert '[/]' != '[bold]'",
+      "evidence": [],
+      "explanation": null
+    }
+  ],
+  "hash": "2486435f22ca3d0100e58cb04e21f49b594f3b649453a3a54ceac4b1cb8b14c4",
+  "meta": {
+    "duration_s": {
+      "worktree": 0.4,
+      "coverage": 3.1,
+      "mutation": 41.0
+    }
+  }
+}

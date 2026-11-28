@@ -1,0 +1,159 @@
+{
+  "schema_version": "1",
+  "tool_version": "0.1.0",
+  "command": "compare",
+  "request": {
+    "repo": ".",
+    "base": "main",
+    "refs": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ],
+    "checks": null,
+    "explain": false,
+    "seed": 0,
+    "max_mutants": 60,
+    "offline": false,
+    "cache_dir": null,
+    "import_sarif": []
+  },
+  "checks_run": [
+    "mutation",
+    "duplication",
+    "scattering",
+    "change_sim",
+    "empty_tests",
+    "crap",
+    "no_coverage"
+  ],
+  "external_tools": [],
+  "refs": {
+    "base": "1111111111111111111111111111111111111111",
+    "A": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "B": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "scores": {
+    "A": {
+      "total": 0,
+      "parts": [
+        {
+          "check": "mutation",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "duplication",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "scattering",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "change_sim",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "empty_tests",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "crap",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "no_coverage",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        }
+      ]
+    },
+    "B": {
+      "total": 2,
+      "parts": [
+        {
+          "check": "mutation",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "duplication",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "scattering",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "change_sim",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "empty_tests",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "crap",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "no_coverage",
+          "points": 2,
+          "count": 1,
+          "note": "placeholder"
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "cov-002062db",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "low",
+      "file": "very_long_directory_name/very_long_directory_name/very_long_directory_name/very_long_directory_name/very_long_directory_name/very_long_directory_name/very_long_directory_name/very_long_directory_name/very_long_directory_name/very_long_directory_name/very_long_directory_name/very_long_directory_name/module.py",
+      "lines": [
+        1,
+        2
+      ],
+      "why": "Long path",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    }
+  ],
+  "hash": "816607287de8b84303033eb9fe7e42c1d4c419ca0560487387581f8594c2d7a4",
+  "meta": {
+    "duration_s": {
+      "worktree": 0.4,
+      "coverage": 3.1,
+      "mutation": 41.0
+    }
+  }
+}

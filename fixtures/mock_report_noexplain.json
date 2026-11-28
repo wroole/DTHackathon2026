@@ -1,0 +1,385 @@
+{
+  "schema_version": "1",
+  "tool_version": "0.1.0",
+  "command": "compare",
+  "request": {
+    "repo": ".",
+    "base": "main",
+    "refs": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ],
+    "checks": [
+      "mutation",
+      "duplication",
+      "change_sim",
+      "empty_tests",
+      "crap",
+      "no_coverage"
+    ],
+    "explain": false,
+    "seed": 0,
+    "max_mutants": 60,
+    "offline": false,
+    "cache_dir": null,
+    "import_sarif": []
+  },
+  "checks_run": [
+    "mutation",
+    "duplication",
+    "change_sim",
+    "empty_tests",
+    "crap",
+    "no_coverage"
+  ],
+  "external_tools": [
+    "ruff"
+  ],
+  "refs": {
+    "base": "1111111111111111111111111111111111111111",
+    "A": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "B": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "scores": {
+    "A": {
+      "total": 2,
+      "parts": [
+        {
+          "check": "mutation",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "duplication",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "change_sim",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "empty_tests",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "crap",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "no_coverage",
+          "points": 2,
+          "count": 1,
+          "note": "placeholder"
+        }
+      ]
+    },
+    "B": {
+      "total": 55,
+      "parts": [
+        {
+          "check": "mutation",
+          "points": 15,
+          "count": 2,
+          "note": "placeholder"
+        },
+        {
+          "check": "duplication",
+          "points": 15,
+          "count": 2,
+          "note": "placeholder"
+        },
+        {
+          "check": "change_sim",
+          "points": 10,
+          "count": 1,
+          "note": "placeholder"
+        },
+        {
+          "check": "empty_tests",
+          "points": 5,
+          "count": 1,
+          "note": "placeholder"
+        },
+        {
+          "check": "crap",
+          "points": 5,
+          "count": 1,
+          "note": "placeholder"
+        },
+        {
+          "check": "no_coverage",
+          "points": 5,
+          "count": 1,
+          "note": "placeholder"
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "cov-0a5db8b5",
+      "patch": "A",
+      "check": "no_coverage",
+      "severity": "low",
+      "file": "dispatch/rules.py",
+      "lines": [
+        9,
+        10
+      ],
+      "why": "No test executes these changed lines",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-143c628f",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "high",
+      "file": "dispatch/routes.py",
+      "lines": [
+        14,
+        22
+      ],
+      "why": "Rule 'total >= 100 -> courier' is repeated in 3 places",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": "if order.total >= 100:\n    return \"courier\"",
+      "evidence": [
+        {
+          "kind": "related",
+          "file": "dispatch/api.py",
+          "lines": [
+            40,
+            48
+          ],
+          "snippet": "if order.total >= 100:\n    return \"courier\""
+        },
+        {
+          "kind": "related",
+          "file": "dispatch/jobs.py",
+          "lines": [
+            7,
+            12
+          ],
+          "snippet": null
+        }
+      ],
+      "explanation": null
+    },
+    {
+      "id": "sim-abc50068",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "high",
+      "file": "dispatch/routes.py",
+      "lines": [
+        15,
+        15
+      ],
+      "why": "Changing the threshold in one copy makes the paths disagree",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [
+        {
+          "kind": "counterexample",
+          "input": {
+            "total": 150
+          },
+          "outputs": {
+            "routes.py:create": "post",
+            "api.py:handle": "courier"
+          },
+          "change": "100 -> 200 in routes.py:15 only"
+        }
+      ],
+      "explanation": null
+    },
+    {
+      "id": "mut-cc221b8f",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "high",
+      "file": "dispatch/routes.py",
+      "lines": [
+        15,
+        15
+      ],
+      "why": "Survived mutant: '>=' -> '>' and every test still passes",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": "if order.total >= 100:",
+      "evidence": [
+        {
+          "kind": "mutant",
+          "mutant_id": "m-0007",
+          "diff": "--- a/dispatch/routes.py\n+++ b/dispatch/routes.py\n@@ -15 +15 @@\n-    if order.total >= 100:\n+    if order.total > 100:\n",
+          "status": "survived",
+          "operator": "ROR >=->>",
+          "origin": "rule",
+          "tests": [
+            "tests/test_routes.py::test_big_order",
+            "tests/test_routes.py::test_small_order"
+          ],
+          "maybe_equivalent": false
+        }
+      ],
+      "explanation": null
+    },
+    {
+      "id": "cpx-b28571de",
+      "patch": "B",
+      "check": "crap",
+      "severity": "medium",
+      "file": "dispatch/api.py",
+      "lines": [
+        30,
+        55
+      ],
+      "why": "CRAP 52 (CC 7, coverage 20%), was 9 on base",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": "def handle(order):",
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-b660c0aa",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "medium",
+      "file": "dispatch/api.py",
+      "lines": [
+        41,
+        41
+      ],
+      "why": "Survived LLM mutant: courier/post swapped on the fallback path",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [
+        {
+          "kind": "mutant",
+          "mutant_id": "m-0012",
+          "diff": "@@ -41 +41 @@\n-        return \"courier\"\n+        return \"post\"\n",
+          "status": "survived",
+          "operator": "llm",
+          "origin": "llm",
+          "tests": [
+            "tests/test_api.py::test_handle"
+          ],
+          "maybe_equivalent": true
+        }
+      ],
+      "explanation": null
+    },
+    {
+      "id": "cov-e091849f",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "medium",
+      "file": "dispatch/api.py",
+      "lines": [
+        44,
+        48
+      ],
+      "why": "No test executes these changed lines",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-4319da20",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "medium",
+      "file": "dispatch/jobs.py",
+      "lines": [
+        7,
+        12
+      ],
+      "why": "Looks like the same delivery rule, written differently",
+      "source": "llm",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [
+        {
+          "kind": "related",
+          "file": "dispatch/routes.py",
+          "lines": [
+            14,
+            22
+          ],
+          "snippet": null
+        }
+      ],
+      "explanation": null
+    },
+    {
+      "id": "emp-389b52f7",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "medium",
+      "file": "tests/test_api.py",
+      "lines": [
+        3,
+        6
+      ],
+      "why": "Test has no real assertion: only 'assert result is not None'",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": "def test_handle():\n    result = handle(order)\n    assert result is not None",
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "ext-2b6918db",
+      "patch": "B",
+      "check": "external",
+      "severity": "low",
+      "file": "dispatch/api.py",
+      "lines": [
+        30,
+        30
+      ],
+      "why": "Do not use mutable data structures for argument defaults",
+      "source": "external",
+      "tool": "ruff",
+      "rule_id": "B006",
+      "snippet": "def handle(order, opts={}):",
+      "evidence": [],
+      "explanation": null
+    }
+  ],
+  "hash": "61724f3d5d21489374b7115580d3b3e2eebe9189720fc6ee2f08243c10b069c3",
+  "meta": {
+    "duration_s": {
+      "worktree": 0.4,
+      "coverage": 3.1,
+      "mutation": 41.0
+    }
+  }
+}
