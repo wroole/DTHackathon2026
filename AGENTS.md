@@ -98,7 +98,7 @@ Contract change process: update `models.py`, `fixtures/mock_report.json` and `SC
 | Role | Guide | Owns | Interface it provides |
 |---|---|---|---|
 | **Frontend (CLI UX/UI)** | [FRONTEND_AGENT_GUIDE.md](FRONTEND_AGENT_GUIDE.md) | `greenline/cli.py` (commands, flags, exit codes), `greenline/render/` (interactive view, text, md, sarif), `greenline/messages.py`, `demo-repo/`, `bench/tasks.md`, `README.md`, `slides/` | the CLI itself: builds `AnalysisRequest`, calls `api.analyze`, renders `Report` |
-| **Backend** | [BACKEND_AGENT_GUIDE.md](BACKEND_AGENT_GUIDE.md) | `greenline/models.py` (contract), `greenline/api.py`, `git.py`, `coverage_map.py`, `runner.py`, `mutator/engine.py`, `report.py`, `detectors/{empty_tests,crap,no_coverage,__init__}.py`, `importers/sarif.py`, `pyproject.toml`, `Dockerfile`, `action.yml`, `.github/`, `fixtures/` | `analyze(request, on_progress) -> Report`, `llm_variance(...)`, `bench(...)` |
+| **Backend** | [BACKEND_AGENT_GUIDE.md](BACKEND_AGENT_GUIDE.md) | `greenline/models.py` (contract), `greenline/api.py`, `git.py`, `coverage_map.py`, `runner.py`, `mutator/engine.py`, `report.py`, `detectors/{empty_tests,crap,no_coverage,__init__}.py`, `importers/sarif.py`, `pyproject.toml`, `action.yml`, `.github/`, `fixtures/` | `analyze(request, on_progress) -> Report`, `llm_variance(...)`, `bench(...)` |
 | **AI/ML** | [AIML_AGENT_GUIDE.md](AIML_AGENT_GUIDE.md) | `mutator/{operators,spans,arid,equivalence}.py`, `detectors/{duplication,scattering,change_sim}.py`, `llm/` (client, prompts, mutants, explain, variance), `scoring.py`, `bench/` (except `tasks.md`) | `generate(ctx, seed)`, `detect(ctx)`, `score(...)`, `explain_findings(findings, ctx) -> list[Finding]`, `llm_variance(...)` |
 
 Do not edit files outside your role. If you need a change there, write it in `HANDOFF.md` with `Needs: <role>`.
@@ -177,9 +177,11 @@ for something listed here as done, this list is right.
   `greenline/mutator/arid.is_test_file`.
 - **SARIF import** (`--import-sarif`): other tools' findings on changed lines, shown but never scored;
   skipped results are counted in `report.meta["sarif"]`.
-- **Docker and CI:** `Dockerfile` (no network, read-only project mount), `action.yml` (GitHub Action:
-  SARIF annotations, job summary, PR comment, score gate) and `.github/workflows/ci.yml` (runs `pytest`).
-  greenline copies each ref with a private git index, so it never writes into the analyzed repo.
+- **CI:** `action.yml` (GitHub Action: SARIF annotations, job summary, PR comment, score gate) and
+  `.github/workflows/ci.yml` (runs `pytest`). greenline copies each ref with a private git index, so it
+  never writes into the analyzed repo.
+- **No Docker image, by decision (2026-11-29):** greenline runs directly on Linux or WSL, so users need
+  nothing extra installed. Ignore the Dockerfile steps the guides and PLAN.md still describe.
 - **Not done yet:** LLM-proposed mutants and `bench` measurements.
 
 ## Docs status

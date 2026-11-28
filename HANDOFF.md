@@ -174,3 +174,6 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
   - `action.yml`: composite GitHub Action (one analysis; SARIF upload with codeql-action v4, job summary, PR comment that updates itself, optional score gate). Inputs reach scripts only through environment variables. Scripts were run locally against the demo.
   - `.github/workflows/ci.yml`: runs `pytest` on every push and pull request.
 - Not run: the Action on a real GitHub pull request.
+
+## 2026-11-29 04:00: backend (Claude Code)
+- Decision (the human): **no Docker image.** `Dockerfile` and `.dockerignore` removed, README/AGENTS updated. Users run greenline directly (Linux or WSL), with nothing extra to install. The read-only copy of each ref (private git index) stays: it keeps greenline from writing into the analyzed repo, Docker or not.

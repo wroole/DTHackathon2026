@@ -70,7 +70,7 @@ def test_worktree_rejects_unresolved_ref(tiny_repo: Path):
 
 
 def test_copy_works_on_a_read_only_repo_and_writes_nothing(tiny_repo: Path):
-    # In Docker the project is mounted read-only; greenline must never need to write into it.
+    # greenline must never write into the analyzed repo, so it even works when the repo is read-only.
     import hashlib
     import stat
 
