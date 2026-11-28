@@ -64,6 +64,21 @@ def test_failure_detail_hints_at_missing_dependency(tmp_path: Path):
     with pytest.raises(GreenlineError) as e:
         build_coverage_map(tmp_path, ["test_x.py"], 60)
     d = e.value.detail
-    assert d["returncode"] == 2 and "importing or collecting" in d["reason"]
+    assert d["returncode"] == 2 and "could not be imported" in d["reason"]
     assert d["failed"] == ["test_x.py"] and "pip install" in d["hint"]
     assert "not_installed_pkg" in d["output_tail"]
+
+
+def test_failure_detail_when_test_setup_stops_the_run(tmp_path: Path):
+    # A project's test setup can stop everything itself, e.g. when a service it needs is not running.
+    write_files(tmp_path, {
+        "conftest.py": "import pytest\n\ndef pytest_sessionstart(session):\n"
+                       "    pytest.exit('Redis is not reachable at redis://127.0.0.1:56381/15')\n",
+        "test_x.py": "def test_a():\n    pass\n",
+    })
+    with pytest.raises(GreenlineError) as e:
+        build_coverage_map(tmp_path, ["test_x.py"], 60)
+    d = e.value.detail
+    assert d["reason"] == ("the project's test setup stopped the run: "
+                           "Redis is not reachable at redis://127.0.0.1:56381/15")
+    assert "service the tests need is not running" in d["hint"]

@@ -114,3 +114,8 @@ Format:
 - Why: repos that hold several Python projects, each in its own folder with its own pytest settings, failed with tests_fail_on_base when the tests were run from the repo root.
 - Frontend files (human's request): `--project-dir` on `check`, `compare`, `llm-variance` in `cli.py`; `HELP_PROJECT_DIR` and a `bad_request` template in `messages.py`. Not added to the full-screen launcher's setup form yet.
 - Needs: frontend: add "project dir" to the launcher form. aiml: `ctx.project_dir` exists; `change_sim` should run code from `worktree / ctx.project_dir` if set.
+
+## 2026-11-28 23:45: backend (Claude Code)
+- Done (branch `backend/service-hint`): when a project's own test setup stops the run with `pytest.exit(...)`, the `tests_fail_on_base` reason now quotes its message ("the project's test setup stopped the run: Redis is not reachable at …"). New hint when a service the tests need isn't running (database, Redis). The exit-code-2 text now names both causes. Test added.
+- Why: a real run stopped because Redis wasn't started, and the old text blamed an import error with no hint.
+- Needs: none.
