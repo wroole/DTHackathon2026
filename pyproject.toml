@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "greenline"
+version = "0.1.0"
+description = "Shows where a green CI lies about AI-generated code."
+requires-python = ">=3.12"
+# Pinned so results are reproducible (BACKEND_AGENT_GUIDE §7).
+dependencies = [
+    "pydantic==2.14.4",
+    "typer==0.29.3",
+    "rich==15.0.0",
+    "coverage==7.17.5",
+    "radon==6.0.1",
+    "anthropic==2.14.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "hypothesis==6.170.23",
+]
+
+[project.scripts]
+greenline = "greenline.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["greenline*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

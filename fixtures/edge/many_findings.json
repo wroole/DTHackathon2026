@@ -1,0 +1,3741 @@
+{
+  "schema_version": "1",
+  "tool_version": "0.1.0",
+  "command": "compare",
+  "request": {
+    "repo": ".",
+    "base": "main",
+    "refs": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ],
+    "checks": null,
+    "explain": false,
+    "seed": 0,
+    "max_mutants": 60,
+    "offline": false,
+    "cache_dir": null,
+    "import_sarif": []
+  },
+  "checks_run": [
+    "mutation",
+    "duplication",
+    "scattering",
+    "change_sim",
+    "empty_tests",
+    "crap",
+    "no_coverage"
+  ],
+  "external_tools": [],
+  "refs": {
+    "base": "1111111111111111111111111111111111111111",
+    "A": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "B": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "scores": {
+    "A": {
+      "total": 0,
+      "parts": [
+        {
+          "check": "mutation",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "duplication",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "scattering",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "change_sim",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "empty_tests",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "crap",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        },
+        {
+          "check": "no_coverage",
+          "points": 0,
+          "count": 0,
+          "note": "placeholder"
+        }
+      ]
+    },
+    "B": {
+      "total": 100,
+      "parts": [
+        {
+          "check": "mutation",
+          "points": 160,
+          "count": 29,
+          "note": "placeholder"
+        },
+        {
+          "check": "duplication",
+          "points": 168,
+          "count": 29,
+          "note": "placeholder"
+        },
+        {
+          "check": "scattering",
+          "points": 165,
+          "count": 29,
+          "note": "placeholder"
+        },
+        {
+          "check": "change_sim",
+          "points": 160,
+          "count": 29,
+          "note": "placeholder"
+        },
+        {
+          "check": "empty_tests",
+          "points": 158,
+          "count": 28,
+          "note": "placeholder"
+        },
+        {
+          "check": "crap",
+          "points": 163,
+          "count": 28,
+          "note": "placeholder"
+        },
+        {
+          "check": "no_coverage",
+          "points": 155,
+          "count": 28,
+          "note": "placeholder"
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "sim-b8228c40",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "high",
+      "file": "pkg/mod_0.py",
+      "lines": [
+        18,
+        20
+      ],
+      "why": "Finding number 17",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-8ab72739",
+      "patch": "B",
+      "check": "crap",
+      "severity": "high",
+      "file": "pkg/mod_0.py",
+      "lines": [
+        69,
+        71
+      ],
+      "why": "Finding number 68",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-1f356dba",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "high",
+      "file": "pkg/mod_0.py",
+      "lines": [
+        120,
+        122
+      ],
+      "why": "Finding number 119",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-6c1daab1",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "high",
+      "file": "pkg/mod_0.py",
+      "lines": [
+        171,
+        173
+      ],
+      "why": "Finding number 170",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-b0dde4ae",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "high",
+      "file": "pkg/mod_1.py",
+      "lines": [
+        36,
+        38
+      ],
+      "why": "Finding number 35",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-b60f5b99",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "high",
+      "file": "pkg/mod_1.py",
+      "lines": [
+        87,
+        89
+      ],
+      "why": "Finding number 86",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-5010d58b",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "high",
+      "file": "pkg/mod_1.py",
+      "lines": [
+        138,
+        140
+      ],
+      "why": "Finding number 137",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-205a781e",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "high",
+      "file": "pkg/mod_1.py",
+      "lines": [
+        189,
+        191
+      ],
+      "why": "Finding number 188",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-c28c3256",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "high",
+      "file": "pkg/mod_10.py",
+      "lines": [
+        45,
+        47
+      ],
+      "why": "Finding number 44",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-f03ebbe7",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "high",
+      "file": "pkg/mod_10.py",
+      "lines": [
+        96,
+        98
+      ],
+      "why": "Finding number 95",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-2e8d125d",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "high",
+      "file": "pkg/mod_10.py",
+      "lines": [
+        147,
+        149
+      ],
+      "why": "Finding number 146",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-ab501b15",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "high",
+      "file": "pkg/mod_10.py",
+      "lines": [
+        198,
+        200
+      ],
+      "why": "Finding number 197",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-4e9302aa",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "high",
+      "file": "pkg/mod_11.py",
+      "lines": [
+        12,
+        14
+      ],
+      "why": "Finding number 11",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-7b1e737d",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "high",
+      "file": "pkg/mod_11.py",
+      "lines": [
+        63,
+        65
+      ],
+      "why": "Finding number 62",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-fc560e0f",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "high",
+      "file": "pkg/mod_11.py",
+      "lines": [
+        114,
+        116
+      ],
+      "why": "Finding number 113",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-1b949aa0",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "high",
+      "file": "pkg/mod_11.py",
+      "lines": [
+        165,
+        167
+      ],
+      "why": "Finding number 164",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-60d6e343",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "high",
+      "file": "pkg/mod_12.py",
+      "lines": [
+        30,
+        32
+      ],
+      "why": "Finding number 29",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-906e57e8",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "high",
+      "file": "pkg/mod_12.py",
+      "lines": [
+        81,
+        83
+      ],
+      "why": "Finding number 80",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-b4403e21",
+      "patch": "B",
+      "check": "crap",
+      "severity": "high",
+      "file": "pkg/mod_12.py",
+      "lines": [
+        132,
+        134
+      ],
+      "why": "Finding number 131",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-b5a066ba",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "high",
+      "file": "pkg/mod_12.py",
+      "lines": [
+        183,
+        185
+      ],
+      "why": "Finding number 182",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-11fd38fb",
+      "patch": "B",
+      "check": "crap",
+      "severity": "high",
+      "file": "pkg/mod_13.py",
+      "lines": [
+        48,
+        50
+      ],
+      "why": "Finding number 47",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-c920b4dd",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "high",
+      "file": "pkg/mod_13.py",
+      "lines": [
+        99,
+        101
+      ],
+      "why": "Finding number 98",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-5b253c5f",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "high",
+      "file": "pkg/mod_13.py",
+      "lines": [
+        150,
+        152
+      ],
+      "why": "Finding number 149",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-f3e28d00",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "high",
+      "file": "pkg/mod_14.py",
+      "lines": [
+        15,
+        17
+      ],
+      "why": "Finding number 14",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-aa0ddfa5",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "high",
+      "file": "pkg/mod_14.py",
+      "lines": [
+        66,
+        68
+      ],
+      "why": "Finding number 65",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-5881d95b",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "high",
+      "file": "pkg/mod_14.py",
+      "lines": [
+        117,
+        119
+      ],
+      "why": "Finding number 116",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-5c309724",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "high",
+      "file": "pkg/mod_14.py",
+      "lines": [
+        168,
+        170
+      ],
+      "why": "Finding number 167",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-9b71bb77",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "high",
+      "file": "pkg/mod_15.py",
+      "lines": [
+        33,
+        35
+      ],
+      "why": "Finding number 32",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-7c1c63f7",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "high",
+      "file": "pkg/mod_15.py",
+      "lines": [
+        84,
+        86
+      ],
+      "why": "Finding number 83",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-d4ca5e9c",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "high",
+      "file": "pkg/mod_15.py",
+      "lines": [
+        135,
+        137
+      ],
+      "why": "Finding number 134",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-07cb521e",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "high",
+      "file": "pkg/mod_15.py",
+      "lines": [
+        186,
+        188
+      ],
+      "why": "Finding number 185",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-eb1b0c92",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "high",
+      "file": "pkg/mod_16.py",
+      "lines": [
+        51,
+        53
+      ],
+      "why": "Finding number 50",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-6ed0b27b",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "high",
+      "file": "pkg/mod_16.py",
+      "lines": [
+        102,
+        104
+      ],
+      "why": "Finding number 101",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-8b282293",
+      "patch": "B",
+      "check": "crap",
+      "severity": "high",
+      "file": "pkg/mod_16.py",
+      "lines": [
+        153,
+        155
+      ],
+      "why": "Finding number 152",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-6dcf81cc",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "high",
+      "file": "pkg/mod_2.py",
+      "lines": [
+        3,
+        5
+      ],
+      "why": "Finding number 2",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-4f44e92c",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "high",
+      "file": "pkg/mod_2.py",
+      "lines": [
+        54,
+        56
+      ],
+      "why": "Finding number 53",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-15944877",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "high",
+      "file": "pkg/mod_2.py",
+      "lines": [
+        105,
+        107
+      ],
+      "why": "Finding number 104",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-c3b3770e",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "high",
+      "file": "pkg/mod_2.py",
+      "lines": [
+        156,
+        158
+      ],
+      "why": "Finding number 155",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-c6a0064a",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "high",
+      "file": "pkg/mod_3.py",
+      "lines": [
+        21,
+        23
+      ],
+      "why": "Finding number 20",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-48417f71",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "high",
+      "file": "pkg/mod_3.py",
+      "lines": [
+        72,
+        74
+      ],
+      "why": "Finding number 71",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-54c90925",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "high",
+      "file": "pkg/mod_3.py",
+      "lines": [
+        123,
+        125
+      ],
+      "why": "Finding number 122",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-78618402",
+      "patch": "B",
+      "check": "crap",
+      "severity": "high",
+      "file": "pkg/mod_3.py",
+      "lines": [
+        174,
+        176
+      ],
+      "why": "Finding number 173",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-61fff065",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "high",
+      "file": "pkg/mod_4.py",
+      "lines": [
+        39,
+        41
+      ],
+      "why": "Finding number 38",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-cd836e81",
+      "patch": "B",
+      "check": "crap",
+      "severity": "high",
+      "file": "pkg/mod_4.py",
+      "lines": [
+        90,
+        92
+      ],
+      "why": "Finding number 89",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-45aad1ae",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "high",
+      "file": "pkg/mod_4.py",
+      "lines": [
+        141,
+        143
+      ],
+      "why": "Finding number 140",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-2d578d7b",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "high",
+      "file": "pkg/mod_4.py",
+      "lines": [
+        192,
+        194
+      ],
+      "why": "Finding number 191",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-55dd8fe9",
+      "patch": "B",
+      "check": "crap",
+      "severity": "high",
+      "file": "pkg/mod_5.py",
+      "lines": [
+        6,
+        8
+      ],
+      "why": "Finding number 5",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-1b953135",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "high",
+      "file": "pkg/mod_5.py",
+      "lines": [
+        57,
+        59
+      ],
+      "why": "Finding number 56",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-a5b5fd31",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "high",
+      "file": "pkg/mod_5.py",
+      "lines": [
+        108,
+        110
+      ],
+      "why": "Finding number 107",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-7476493a",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "high",
+      "file": "pkg/mod_5.py",
+      "lines": [
+        159,
+        161
+      ],
+      "why": "Finding number 158",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-595587cb",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "high",
+      "file": "pkg/mod_6.py",
+      "lines": [
+        24,
+        26
+      ],
+      "why": "Finding number 23",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-18ade976",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "high",
+      "file": "pkg/mod_6.py",
+      "lines": [
+        75,
+        77
+      ],
+      "why": "Finding number 74",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-2f25f0d7",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "high",
+      "file": "pkg/mod_6.py",
+      "lines": [
+        126,
+        128
+      ],
+      "why": "Finding number 125",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-fcb560c5",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "high",
+      "file": "pkg/mod_6.py",
+      "lines": [
+        177,
+        179
+      ],
+      "why": "Finding number 176",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-79bbaae3",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "high",
+      "file": "pkg/mod_7.py",
+      "lines": [
+        42,
+        44
+      ],
+      "why": "Finding number 41",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-306ead99",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "high",
+      "file": "pkg/mod_7.py",
+      "lines": [
+        93,
+        95
+      ],
+      "why": "Finding number 92",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-81ba08a9",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "high",
+      "file": "pkg/mod_7.py",
+      "lines": [
+        144,
+        146
+      ],
+      "why": "Finding number 143",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-3872edb5",
+      "patch": "B",
+      "check": "crap",
+      "severity": "high",
+      "file": "pkg/mod_7.py",
+      "lines": [
+        195,
+        197
+      ],
+      "why": "Finding number 194",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-5470b20c",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "high",
+      "file": "pkg/mod_8.py",
+      "lines": [
+        9,
+        11
+      ],
+      "why": "Finding number 8",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-bcd93dd0",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "high",
+      "file": "pkg/mod_8.py",
+      "lines": [
+        60,
+        62
+      ],
+      "why": "Finding number 59",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-be5b5677",
+      "patch": "B",
+      "check": "crap",
+      "severity": "high",
+      "file": "pkg/mod_8.py",
+      "lines": [
+        111,
+        113
+      ],
+      "why": "Finding number 110",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-fd2c41c7",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "high",
+      "file": "pkg/mod_8.py",
+      "lines": [
+        162,
+        164
+      ],
+      "why": "Finding number 161",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-1731dcab",
+      "patch": "B",
+      "check": "crap",
+      "severity": "high",
+      "file": "pkg/mod_9.py",
+      "lines": [
+        27,
+        29
+      ],
+      "why": "Finding number 26",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-c80338aa",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "high",
+      "file": "pkg/mod_9.py",
+      "lines": [
+        78,
+        80
+      ],
+      "why": "Finding number 77",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-c2de06b4",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "high",
+      "file": "pkg/mod_9.py",
+      "lines": [
+        129,
+        131
+      ],
+      "why": "Finding number 128",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-f73b1eda",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "high",
+      "file": "pkg/mod_9.py",
+      "lines": [
+        180,
+        182
+      ],
+      "why": "Finding number 179",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-e06305ff",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "medium",
+      "file": "pkg/mod_0.py",
+      "lines": [
+        35,
+        37
+      ],
+      "why": "Finding number 34",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-3a04a56f",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "medium",
+      "file": "pkg/mod_0.py",
+      "lines": [
+        86,
+        88
+      ],
+      "why": "Finding number 85",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-57b294f0",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "medium",
+      "file": "pkg/mod_0.py",
+      "lines": [
+        137,
+        139
+      ],
+      "why": "Finding number 136",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-2d672558",
+      "patch": "B",
+      "check": "crap",
+      "severity": "medium",
+      "file": "pkg/mod_0.py",
+      "lines": [
+        188,
+        190
+      ],
+      "why": "Finding number 187",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-752025b6",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "medium",
+      "file": "pkg/mod_1.py",
+      "lines": [
+        2,
+        4
+      ],
+      "why": "Finding number 1",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-cd800770",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "medium",
+      "file": "pkg/mod_1.py",
+      "lines": [
+        53,
+        55
+      ],
+      "why": "Finding number 52",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-fdd9eac2",
+      "patch": "B",
+      "check": "crap",
+      "severity": "medium",
+      "file": "pkg/mod_1.py",
+      "lines": [
+        104,
+        106
+      ],
+      "why": "Finding number 103",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-f96ecdc9",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "medium",
+      "file": "pkg/mod_1.py",
+      "lines": [
+        155,
+        157
+      ],
+      "why": "Finding number 154",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-c01c28f3",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "medium",
+      "file": "pkg/mod_10.py",
+      "lines": [
+        11,
+        13
+      ],
+      "why": "Finding number 10",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-c3637c14",
+      "patch": "B",
+      "check": "crap",
+      "severity": "medium",
+      "file": "pkg/mod_10.py",
+      "lines": [
+        62,
+        64
+      ],
+      "why": "Finding number 61",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-ad2dab7d",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "medium",
+      "file": "pkg/mod_10.py",
+      "lines": [
+        113,
+        115
+      ],
+      "why": "Finding number 112",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-ca59e708",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "medium",
+      "file": "pkg/mod_10.py",
+      "lines": [
+        164,
+        166
+      ],
+      "why": "Finding number 163",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-52dc408d",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "medium",
+      "file": "pkg/mod_11.py",
+      "lines": [
+        29,
+        31
+      ],
+      "why": "Finding number 28",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-827ebb14",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "medium",
+      "file": "pkg/mod_11.py",
+      "lines": [
+        80,
+        82
+      ],
+      "why": "Finding number 79",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-5c59600a",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "medium",
+      "file": "pkg/mod_11.py",
+      "lines": [
+        131,
+        133
+      ],
+      "why": "Finding number 130",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-4a8f0cea",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "medium",
+      "file": "pkg/mod_11.py",
+      "lines": [
+        182,
+        184
+      ],
+      "why": "Finding number 181",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-2d87c87a",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "medium",
+      "file": "pkg/mod_12.py",
+      "lines": [
+        47,
+        49
+      ],
+      "why": "Finding number 46",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-cf7a7a72",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "medium",
+      "file": "pkg/mod_12.py",
+      "lines": [
+        98,
+        100
+      ],
+      "why": "Finding number 97",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-e9ed645a",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "medium",
+      "file": "pkg/mod_12.py",
+      "lines": [
+        149,
+        151
+      ],
+      "why": "Finding number 148",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-86f92e11",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "medium",
+      "file": "pkg/mod_12.py",
+      "lines": [
+        200,
+        202
+      ],
+      "why": "Finding number 199",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-0129820b",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "medium",
+      "file": "pkg/mod_13.py",
+      "lines": [
+        14,
+        16
+      ],
+      "why": "Finding number 13",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-ba6e7415",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "medium",
+      "file": "pkg/mod_13.py",
+      "lines": [
+        65,
+        67
+      ],
+      "why": "Finding number 64",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-15709d83",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "medium",
+      "file": "pkg/mod_13.py",
+      "lines": [
+        116,
+        118
+      ],
+      "why": "Finding number 115",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-e4ede188",
+      "patch": "B",
+      "check": "crap",
+      "severity": "medium",
+      "file": "pkg/mod_13.py",
+      "lines": [
+        167,
+        169
+      ],
+      "why": "Finding number 166",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-9fe82730",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "medium",
+      "file": "pkg/mod_14.py",
+      "lines": [
+        32,
+        34
+      ],
+      "why": "Finding number 31",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-2f474744",
+      "patch": "B",
+      "check": "crap",
+      "severity": "medium",
+      "file": "pkg/mod_14.py",
+      "lines": [
+        83,
+        85
+      ],
+      "why": "Finding number 82",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-83e3d0a8",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "medium",
+      "file": "pkg/mod_14.py",
+      "lines": [
+        134,
+        136
+      ],
+      "why": "Finding number 133",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-ca02ad26",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "medium",
+      "file": "pkg/mod_14.py",
+      "lines": [
+        185,
+        187
+      ],
+      "why": "Finding number 184",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-02147abc",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "medium",
+      "file": "pkg/mod_15.py",
+      "lines": [
+        50,
+        52
+      ],
+      "why": "Finding number 49",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-5e641c7d",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "medium",
+      "file": "pkg/mod_15.py",
+      "lines": [
+        101,
+        103
+      ],
+      "why": "Finding number 100",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-53ca213e",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "medium",
+      "file": "pkg/mod_15.py",
+      "lines": [
+        152,
+        154
+      ],
+      "why": "Finding number 151",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-052ea3ca",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "medium",
+      "file": "pkg/mod_16.py",
+      "lines": [
+        17,
+        19
+      ],
+      "why": "Finding number 16",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-056ef546",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "medium",
+      "file": "pkg/mod_16.py",
+      "lines": [
+        68,
+        70
+      ],
+      "why": "Finding number 67",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-7056ed2c",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "medium",
+      "file": "pkg/mod_16.py",
+      "lines": [
+        119,
+        121
+      ],
+      "why": "Finding number 118",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-7cc49f47",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "medium",
+      "file": "pkg/mod_16.py",
+      "lines": [
+        170,
+        172
+      ],
+      "why": "Finding number 169",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-9f58a89d",
+      "patch": "B",
+      "check": "crap",
+      "severity": "medium",
+      "file": "pkg/mod_2.py",
+      "lines": [
+        20,
+        22
+      ],
+      "why": "Finding number 19",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-d1843102",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "medium",
+      "file": "pkg/mod_2.py",
+      "lines": [
+        71,
+        73
+      ],
+      "why": "Finding number 70",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-67a9d6b5",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "medium",
+      "file": "pkg/mod_2.py",
+      "lines": [
+        122,
+        124
+      ],
+      "why": "Finding number 121",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-1f90c1f9",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "medium",
+      "file": "pkg/mod_2.py",
+      "lines": [
+        173,
+        175
+      ],
+      "why": "Finding number 172",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-170f7723",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "medium",
+      "file": "pkg/mod_3.py",
+      "lines": [
+        38,
+        40
+      ],
+      "why": "Finding number 37",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-54e100e5",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "medium",
+      "file": "pkg/mod_3.py",
+      "lines": [
+        89,
+        91
+      ],
+      "why": "Finding number 88",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-f37c716c",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "medium",
+      "file": "pkg/mod_3.py",
+      "lines": [
+        140,
+        142
+      ],
+      "why": "Finding number 139",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-28f45517",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "medium",
+      "file": "pkg/mod_3.py",
+      "lines": [
+        191,
+        193
+      ],
+      "why": "Finding number 190",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-4ea56e5f",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "medium",
+      "file": "pkg/mod_4.py",
+      "lines": [
+        5,
+        7
+      ],
+      "why": "Finding number 4",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-57b301b6",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "medium",
+      "file": "pkg/mod_4.py",
+      "lines": [
+        56,
+        58
+      ],
+      "why": "Finding number 55",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-4105ffad",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "medium",
+      "file": "pkg/mod_4.py",
+      "lines": [
+        107,
+        109
+      ],
+      "why": "Finding number 106",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-b64c148a",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "medium",
+      "file": "pkg/mod_4.py",
+      "lines": [
+        158,
+        160
+      ],
+      "why": "Finding number 157",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-739f5b42",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "medium",
+      "file": "pkg/mod_5.py",
+      "lines": [
+        23,
+        25
+      ],
+      "why": "Finding number 22",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-dc9a4d33",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "medium",
+      "file": "pkg/mod_5.py",
+      "lines": [
+        74,
+        76
+      ],
+      "why": "Finding number 73",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-568f3ec8",
+      "patch": "B",
+      "check": "crap",
+      "severity": "medium",
+      "file": "pkg/mod_5.py",
+      "lines": [
+        125,
+        127
+      ],
+      "why": "Finding number 124",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-d35701b3",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "medium",
+      "file": "pkg/mod_5.py",
+      "lines": [
+        176,
+        178
+      ],
+      "why": "Finding number 175",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-d9ebffaf",
+      "patch": "B",
+      "check": "crap",
+      "severity": "medium",
+      "file": "pkg/mod_6.py",
+      "lines": [
+        41,
+        43
+      ],
+      "why": "Finding number 40",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-e8fe8f06",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "medium",
+      "file": "pkg/mod_6.py",
+      "lines": [
+        92,
+        94
+      ],
+      "why": "Finding number 91",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-fb4f8ce7",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "medium",
+      "file": "pkg/mod_6.py",
+      "lines": [
+        143,
+        145
+      ],
+      "why": "Finding number 142",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-139aea68",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "medium",
+      "file": "pkg/mod_6.py",
+      "lines": [
+        194,
+        196
+      ],
+      "why": "Finding number 193",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-87e01001",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "medium",
+      "file": "pkg/mod_7.py",
+      "lines": [
+        8,
+        10
+      ],
+      "why": "Finding number 7",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-091e2277",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "medium",
+      "file": "pkg/mod_7.py",
+      "lines": [
+        59,
+        61
+      ],
+      "why": "Finding number 58",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-0a485c49",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "medium",
+      "file": "pkg/mod_7.py",
+      "lines": [
+        110,
+        112
+      ],
+      "why": "Finding number 109",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-01a0769d",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "medium",
+      "file": "pkg/mod_7.py",
+      "lines": [
+        161,
+        163
+      ],
+      "why": "Finding number 160",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-f193e65b",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "medium",
+      "file": "pkg/mod_8.py",
+      "lines": [
+        26,
+        28
+      ],
+      "why": "Finding number 25",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-e0959f6c",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "medium",
+      "file": "pkg/mod_8.py",
+      "lines": [
+        77,
+        79
+      ],
+      "why": "Finding number 76",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-a3e07a61",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "medium",
+      "file": "pkg/mod_8.py",
+      "lines": [
+        128,
+        130
+      ],
+      "why": "Finding number 127",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-662b7257",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "medium",
+      "file": "pkg/mod_8.py",
+      "lines": [
+        179,
+        181
+      ],
+      "why": "Finding number 178",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-433c6156",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "medium",
+      "file": "pkg/mod_9.py",
+      "lines": [
+        44,
+        46
+      ],
+      "why": "Finding number 43",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-296e9720",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "medium",
+      "file": "pkg/mod_9.py",
+      "lines": [
+        95,
+        97
+      ],
+      "why": "Finding number 94",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-57eac782",
+      "patch": "B",
+      "check": "crap",
+      "severity": "medium",
+      "file": "pkg/mod_9.py",
+      "lines": [
+        146,
+        148
+      ],
+      "why": "Finding number 145",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-06ca2938",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "medium",
+      "file": "pkg/mod_9.py",
+      "lines": [
+        197,
+        199
+      ],
+      "why": "Finding number 196",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-af09e541",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "low",
+      "file": "pkg/mod_0.py",
+      "lines": [
+        1,
+        3
+      ],
+      "why": "Finding number 0",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-850e6e98",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "low",
+      "file": "pkg/mod_0.py",
+      "lines": [
+        52,
+        54
+      ],
+      "why": "Finding number 51",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-525cbded",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "low",
+      "file": "pkg/mod_0.py",
+      "lines": [
+        103,
+        105
+      ],
+      "why": "Finding number 102",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-e0e90f2d",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "low",
+      "file": "pkg/mod_0.py",
+      "lines": [
+        154,
+        156
+      ],
+      "why": "Finding number 153",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-65298802",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "low",
+      "file": "pkg/mod_1.py",
+      "lines": [
+        19,
+        21
+      ],
+      "why": "Finding number 18",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-2ea0565c",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "low",
+      "file": "pkg/mod_1.py",
+      "lines": [
+        70,
+        72
+      ],
+      "why": "Finding number 69",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-9f60286c",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "low",
+      "file": "pkg/mod_1.py",
+      "lines": [
+        121,
+        123
+      ],
+      "why": "Finding number 120",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-64d1683e",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "low",
+      "file": "pkg/mod_1.py",
+      "lines": [
+        172,
+        174
+      ],
+      "why": "Finding number 171",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-dc9c3ef8",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "low",
+      "file": "pkg/mod_10.py",
+      "lines": [
+        28,
+        30
+      ],
+      "why": "Finding number 27",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-f406267b",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "low",
+      "file": "pkg/mod_10.py",
+      "lines": [
+        79,
+        81
+      ],
+      "why": "Finding number 78",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-9d1517a5",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "low",
+      "file": "pkg/mod_10.py",
+      "lines": [
+        130,
+        132
+      ],
+      "why": "Finding number 129",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-d78e0732",
+      "patch": "B",
+      "check": "crap",
+      "severity": "low",
+      "file": "pkg/mod_10.py",
+      "lines": [
+        181,
+        183
+      ],
+      "why": "Finding number 180",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-991659b0",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "low",
+      "file": "pkg/mod_11.py",
+      "lines": [
+        46,
+        48
+      ],
+      "why": "Finding number 45",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-7d72961b",
+      "patch": "B",
+      "check": "crap",
+      "severity": "low",
+      "file": "pkg/mod_11.py",
+      "lines": [
+        97,
+        99
+      ],
+      "why": "Finding number 96",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-fe2885fe",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "low",
+      "file": "pkg/mod_11.py",
+      "lines": [
+        148,
+        150
+      ],
+      "why": "Finding number 147",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-683f9db5",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "low",
+      "file": "pkg/mod_11.py",
+      "lines": [
+        199,
+        201
+      ],
+      "why": "Finding number 198",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-98112b1d",
+      "patch": "B",
+      "check": "crap",
+      "severity": "low",
+      "file": "pkg/mod_12.py",
+      "lines": [
+        13,
+        15
+      ],
+      "why": "Finding number 12",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-29910291",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "low",
+      "file": "pkg/mod_12.py",
+      "lines": [
+        64,
+        66
+      ],
+      "why": "Finding number 63",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-930ae9fb",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "low",
+      "file": "pkg/mod_12.py",
+      "lines": [
+        115,
+        117
+      ],
+      "why": "Finding number 114",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-499620ce",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "low",
+      "file": "pkg/mod_12.py",
+      "lines": [
+        166,
+        168
+      ],
+      "why": "Finding number 165",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-0e57aad3",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "low",
+      "file": "pkg/mod_13.py",
+      "lines": [
+        31,
+        33
+      ],
+      "why": "Finding number 30",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-83737b11",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "low",
+      "file": "pkg/mod_13.py",
+      "lines": [
+        82,
+        84
+      ],
+      "why": "Finding number 81",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-fc0e4ada",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "low",
+      "file": "pkg/mod_13.py",
+      "lines": [
+        133,
+        135
+      ],
+      "why": "Finding number 132",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-1c66ca80",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "low",
+      "file": "pkg/mod_13.py",
+      "lines": [
+        184,
+        186
+      ],
+      "why": "Finding number 183",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-c22dbf45",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "low",
+      "file": "pkg/mod_14.py",
+      "lines": [
+        49,
+        51
+      ],
+      "why": "Finding number 48",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-40c42e0c",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "low",
+      "file": "pkg/mod_14.py",
+      "lines": [
+        100,
+        102
+      ],
+      "why": "Finding number 99",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-3f324686",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "low",
+      "file": "pkg/mod_14.py",
+      "lines": [
+        151,
+        153
+      ],
+      "why": "Finding number 150",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-8ff65f35",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "low",
+      "file": "pkg/mod_15.py",
+      "lines": [
+        16,
+        18
+      ],
+      "why": "Finding number 15",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-0f254878",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "low",
+      "file": "pkg/mod_15.py",
+      "lines": [
+        67,
+        69
+      ],
+      "why": "Finding number 66",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-a109dc56",
+      "patch": "B",
+      "check": "crap",
+      "severity": "low",
+      "file": "pkg/mod_15.py",
+      "lines": [
+        118,
+        120
+      ],
+      "why": "Finding number 117",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-bc36bc74",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "low",
+      "file": "pkg/mod_15.py",
+      "lines": [
+        169,
+        171
+      ],
+      "why": "Finding number 168",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-40c28bf1",
+      "patch": "B",
+      "check": "crap",
+      "severity": "low",
+      "file": "pkg/mod_16.py",
+      "lines": [
+        34,
+        36
+      ],
+      "why": "Finding number 33",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-ab229ad1",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "low",
+      "file": "pkg/mod_16.py",
+      "lines": [
+        85,
+        87
+      ],
+      "why": "Finding number 84",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-34eee9da",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "low",
+      "file": "pkg/mod_16.py",
+      "lines": [
+        136,
+        138
+      ],
+      "why": "Finding number 135",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-05e1543b",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "low",
+      "file": "pkg/mod_16.py",
+      "lines": [
+        187,
+        189
+      ],
+      "why": "Finding number 186",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-cd0b159b",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "low",
+      "file": "pkg/mod_2.py",
+      "lines": [
+        37,
+        39
+      ],
+      "why": "Finding number 36",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-73b0c4d7",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "low",
+      "file": "pkg/mod_2.py",
+      "lines": [
+        88,
+        90
+      ],
+      "why": "Finding number 87",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-0acf6ffc",
+      "patch": "B",
+      "check": "crap",
+      "severity": "low",
+      "file": "pkg/mod_2.py",
+      "lines": [
+        139,
+        141
+      ],
+      "why": "Finding number 138",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-8aee8a84",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "low",
+      "file": "pkg/mod_2.py",
+      "lines": [
+        190,
+        192
+      ],
+      "why": "Finding number 189",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-f0c9bf31",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "low",
+      "file": "pkg/mod_3.py",
+      "lines": [
+        4,
+        6
+      ],
+      "why": "Finding number 3",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-c71683d1",
+      "patch": "B",
+      "check": "crap",
+      "severity": "low",
+      "file": "pkg/mod_3.py",
+      "lines": [
+        55,
+        57
+      ],
+      "why": "Finding number 54",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-abbfe495",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "low",
+      "file": "pkg/mod_3.py",
+      "lines": [
+        106,
+        108
+      ],
+      "why": "Finding number 105",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-8e318c3b",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "low",
+      "file": "pkg/mod_3.py",
+      "lines": [
+        157,
+        159
+      ],
+      "why": "Finding number 156",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-6d2d020e",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "low",
+      "file": "pkg/mod_4.py",
+      "lines": [
+        22,
+        24
+      ],
+      "why": "Finding number 21",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-5e14d7d3",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "low",
+      "file": "pkg/mod_4.py",
+      "lines": [
+        73,
+        75
+      ],
+      "why": "Finding number 72",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-9f37bd8b",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "low",
+      "file": "pkg/mod_4.py",
+      "lines": [
+        124,
+        126
+      ],
+      "why": "Finding number 123",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-cef007f1",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "low",
+      "file": "pkg/mod_4.py",
+      "lines": [
+        175,
+        177
+      ],
+      "why": "Finding number 174",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-195186fb",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "low",
+      "file": "pkg/mod_5.py",
+      "lines": [
+        40,
+        42
+      ],
+      "why": "Finding number 39",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-593673bf",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "low",
+      "file": "pkg/mod_5.py",
+      "lines": [
+        91,
+        93
+      ],
+      "why": "Finding number 90",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-3bb0f306",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "low",
+      "file": "pkg/mod_5.py",
+      "lines": [
+        142,
+        144
+      ],
+      "why": "Finding number 141",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-16635b62",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "low",
+      "file": "pkg/mod_5.py",
+      "lines": [
+        193,
+        195
+      ],
+      "why": "Finding number 192",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-db95a35c",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "low",
+      "file": "pkg/mod_6.py",
+      "lines": [
+        7,
+        9
+      ],
+      "why": "Finding number 6",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-fc3fe561",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "low",
+      "file": "pkg/mod_6.py",
+      "lines": [
+        58,
+        60
+      ],
+      "why": "Finding number 57",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-4dc41819",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "low",
+      "file": "pkg/mod_6.py",
+      "lines": [
+        109,
+        111
+      ],
+      "why": "Finding number 108",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-4239df01",
+      "patch": "B",
+      "check": "crap",
+      "severity": "low",
+      "file": "pkg/mod_6.py",
+      "lines": [
+        160,
+        162
+      ],
+      "why": "Finding number 159",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sim-fbd53bfc",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "low",
+      "file": "pkg/mod_7.py",
+      "lines": [
+        25,
+        27
+      ],
+      "why": "Finding number 24",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cpx-3732fbe7",
+      "patch": "B",
+      "check": "crap",
+      "severity": "low",
+      "file": "pkg/mod_7.py",
+      "lines": [
+        76,
+        78
+      ],
+      "why": "Finding number 75",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-b7f49c47",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "low",
+      "file": "pkg/mod_7.py",
+      "lines": [
+        127,
+        129
+      ],
+      "why": "Finding number 126",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-1c322f5e",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "low",
+      "file": "pkg/mod_7.py",
+      "lines": [
+        178,
+        180
+      ],
+      "why": "Finding number 177",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "mut-d70617c9",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "low",
+      "file": "pkg/mod_8.py",
+      "lines": [
+        43,
+        45
+      ],
+      "why": "Finding number 42",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-6a35e907",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "low",
+      "file": "pkg/mod_8.py",
+      "lines": [
+        94,
+        96
+      ],
+      "why": "Finding number 93",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-d7730032",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "low",
+      "file": "pkg/mod_8.py",
+      "lines": [
+        145,
+        147
+      ],
+      "why": "Finding number 144",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-536aa2a1",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "low",
+      "file": "pkg/mod_8.py",
+      "lines": [
+        196,
+        198
+      ],
+      "why": "Finding number 195",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "sca-abaed907",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "low",
+      "file": "pkg/mod_9.py",
+      "lines": [
+        10,
+        12
+      ],
+      "why": "Finding number 9",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "emp-7d96e701",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "low",
+      "file": "pkg/mod_9.py",
+      "lines": [
+        61,
+        63
+      ],
+      "why": "Finding number 60",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "cov-b8ab9033",
+      "patch": "B",
+      "check": "no_coverage",
+      "severity": "low",
+      "file": "pkg/mod_9.py",
+      "lines": [
+        112,
+        114
+      ],
+      "why": "Finding number 111",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    },
+    {
+      "id": "dup-5f6c7c3d",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "low",
+      "file": "pkg/mod_9.py",
+      "lines": [
+        163,
+        165
+      ],
+      "why": "Finding number 162",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    }
+  ],
+  "hash": "30e3de4af135f6117fc47687617f53b4e2a518d3e5c0763e9a9965bbb49c852c",
+  "meta": {
+    "duration_s": {
+      "worktree": 0.4,
+      "coverage": 3.1,
+      "mutation": 41.0
+    }
+  }
+}
