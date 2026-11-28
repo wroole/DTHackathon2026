@@ -16,6 +16,7 @@ from typing import Any
 import typer
 
 from greenline import git
+from greenline.context import add_context
 from greenline.coverage_map import build_coverage_map
 from greenline.detectors import get_detector, load_optional, stub
 from greenline.errors import GreenlineError
@@ -227,7 +228,7 @@ def analyze(request: AnalysisRequest, on_progress: ProgressFn | None = None) -> 
         external, tools, counters = import_sarif(request.import_sarif, ctx)
         if counters:
             meta["sarif"] = counters
-        findings = own + external
+        findings = add_context(own + external, ctx)  # the code around each finding, for display
         if request.explain and findings:
             findings = _explain(findings, ctx, progress)
         refs = {"base": ctx.base_ref, **{p.name: p.ref for p in ctx.patches}}

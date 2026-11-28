@@ -1,5 +1,5 @@
 {
-  "schema_version": "2",
+  "schema_version": "3",
   "tool_version": "0.1.0",
   "command": "check",
   "request": {
@@ -81,7 +81,7 @@
     }
   },
   "findings": [],
-  "hash": "8dcf41f57ed54d3c6c7e193e0573e3e92596910a7f9d23be1b2a4373670bf169",
+  "hash": "1eaba5c55e0a4124ad1e2d9295258ee57b34d8681862978fb9bbbd4b4a846753",
   "meta": {
     "note": "no .py changes in the diff"
   }

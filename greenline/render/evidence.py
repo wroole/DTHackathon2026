@@ -11,7 +11,7 @@ from rich.syntax import Syntax
 from rich.table import Table
 from rich.text import Text
 
-from greenline.render.style import MUTANT_STATUS_COLORS, framed_table
+from greenline.render.style import CODE_HIGHLIGHT, MUTANT_STATUS_COLORS, framed_table
 
 
 def _get_field(ev: Any, name: str, default: Any = None) -> Any:
@@ -49,6 +49,25 @@ def _render_mutant(ev: Any) -> list[RenderableType]:
     return items
 
 
+def code_block(context: Any, flagged: tuple[int, int]) -> Text:
+    """Code with line numbers and syntax colors; the flagged lines get a background highlight
+    (nothing else marks them, no arrow), the lines around them give context."""
+    start = int(_get_field(context, "start", 1))
+    source = list(_get_field(context, "lines", []))
+    painted = Syntax("", "python", background_color="default").highlight("\n".join(source))
+    width = len(str(start + len(source) - 1))
+    block = Text()
+    for offset, line in enumerate(painted.split("\n", allow_blank=True)[:len(source)]):
+        number = start + offset
+        block.append(f"{number:>{width}} ", style="dim")
+        if flagged[0] <= number <= flagged[1]:
+            line.stylize(CODE_HIGHLIGHT)
+        block.append_text(line)
+        if offset < len(source) - 1:
+            block.append("\n")
+    return block
+
+
 def _render_related(ev: Any) -> list[RenderableType]:
     file_path = str(_get_field(ev, "file", ""))
     lines = _get_field(ev, "lines", (1, 1))
@@ -57,7 +76,10 @@ def _render_related(ev: Any) -> list[RenderableType]:
     loc = Text("Related: ", style="bold")
     loc.append(f"{file_path}:{lines[0]}-{lines[1]}")
     items: list[RenderableType] = [loc]
-    if snippet:
+    context = _get_field(ev, "context", None)
+    if context:
+        items.append(code_block(context, (lines[0], lines[1])))
+    elif snippet:  # reports saved before v3 have no context
         items.append(Syntax(str(snippet), "python", word_wrap=True))
     return items
 

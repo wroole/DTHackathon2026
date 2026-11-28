@@ -1,5 +1,5 @@
 {
-  "schema_version": "2",
+  "schema_version": "3",
   "tool_version": "0.1.0",
   "command": "compare",
   "request": {
@@ -145,11 +145,12 @@
       "tool": null,
       "rule_id": null,
       "snippet": "assert '[/]' != '[bold]'",
+      "context": null,
       "evidence": [],
       "explanation": null
     }
   ],
-  "hash": "e0843753b874c1367702e0a2f6b6e3a62eed5353457c0c854181b3eb94ffeb33",
+  "hash": "4aafeb017f1fc17d358c2cf577ffb08808e9c18d8112cd86b01e62f9da60d028",
   "meta": {
     "duration_s": {
       "worktree": 0.4,

@@ -1,5 +1,5 @@
 {
-  "schema_version": "2",
+  "schema_version": "3",
   "tool_version": "0.1.0",
   "command": "compare",
   "request": {
@@ -145,6 +145,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": "if сумма >= 100:  # € ✓",
+      "context": null,
       "evidence": [],
       "explanation": {
         "text": "AI, not verified: Правило «≥ 100 €» повторено 🚚 / 配送ルール. Check заказы/доставка.py:3 against its other copies.",
@@ -153,7 +154,7 @@
       }
     }
   ],
-  "hash": "16c13d604ddefa5c429b2f52c846aec6f2c83fe8e30d6357e9b00a2145fb1814",
+  "hash": "ecd43f5432d5e0467a7f20be9fac5ef1e5cf3aa90c29c827a97b735b6b24e1f9",
   "meta": {
     "duration_s": {
       "worktree": 0.4,

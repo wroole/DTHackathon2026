@@ -177,3 +177,8 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
 
 ## 2026-11-29 04:00: backend (Claude Code)
 - Decision (the human): **no Docker image.** `Dockerfile` and `.dockerignore` removed, README/AGENTS updated. Users run greenline directly (Linux or WSL), with nothing extra to install. The read-only copy of each ref (private git index) stays: it keeps greenline from writing into the analyzed repo, Docker or not.
+
+## 2026-11-29 05:50: backend (Claude Code), also frontend files on the human's request
+- Done (branch `backend/code-context`): **contract v3**, `SCHEMA_VERSION = "3"`. New optional `CodeContext {start, lines}` as `Finding.context` and `RelatedEv.context`: the flagged lines plus 3 lines before and after (1 for related places), lines capped at 300 characters, at most 30 flagged lines. Filled by `greenline/context.py` (`add_context`, called in `api.analyze`) from greenline's copy of each patch, so saved reports show it without the repo. Old reports still load and show the old snippet.
+- Cards (text view and the full-screen detail view) show the context with dim line numbers and syntax colours; the flagged lines get only a background highlight (`style.CODE_HIGHLIGHT`), no arrow or marker. Markdown output still shows the plain snippet.
+- Needs: frontend: review when back. aiml: nothing; `context` is extra data, scoring and ids are unchanged.
