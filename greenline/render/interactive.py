@@ -12,7 +12,7 @@ from greenline import messages
 from greenline.models import Finding, Report, Severity
 from greenline.render.filters import RenderOptions, apply_filters
 from greenline.render.screen import Screen, ScreenUnavailable, move, open_screen, single_line, tail
-from greenline.render.style import get_severity_style, worst_severity_color
+from greenline.render.style import get_severity_style
 from greenline.render.text import _compute_verdict, render_finding_card, render_text
 
 
@@ -87,8 +87,7 @@ def browse_report(screen: Screen, report: Report, opts: RenderOptions) -> bool:
             subtitle = f"{notice}  {subtitle}"
         while True:
             screen.draw(title, subtitle, rows, messages.INTERACTIVE_HINT, focus=index if findings else None,
-                        header=header if findings else None,
-                        border_style=worst_severity_color([f.severity for f in findings]))
+                        header=header if findings else None)
             key = screen.key()
             if key.lower() == "q":
                 return True
