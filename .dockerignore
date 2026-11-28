@@ -1,0 +1,10 @@
+# Only the package and its sample reports go into the image; never local secrets or environments.
+*
+!pyproject.toml
+!README.md
+!INSTALL.md
+!greenline/
+!fixtures/
+greenline/**/__pycache__
+.env
+**/.env
