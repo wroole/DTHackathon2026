@@ -1,5 +1,5 @@
 {
-  "schema_version": "2",
+  "schema_version": "1",
   "tool_version": "0.1.0",
   "command": "compare",
   "request": {
@@ -15,8 +15,7 @@
     "max_mutants": 60,
     "offline": false,
     "cache_dir": null,
-    "import_sarif": [],
-    "project_dir": null
+    "import_sarif": []
   },
   "checks_run": [
     "mutation",
@@ -148,12 +147,12 @@
       "evidence": [],
       "explanation": {
         "text": "AI, not verified: Правило «≥ 100 €» повторено 🚚 / 配送ルール. Check заказы/доставка.py:3 against its other copies.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "93c294b60861a69b"
       }
     }
   ],
-  "hash": "16c13d604ddefa5c429b2f52c846aec6f2c83fe8e30d6357e9b00a2145fb1814",
+  "hash": "5173fa8edff39aa226812752879646673af8ae78b49ebcf8252ceee0d216bfa8",
   "meta": {
     "duration_s": {
       "worktree": 0.4,

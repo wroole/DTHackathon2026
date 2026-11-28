@@ -507,7 +507,7 @@ def _stub_analyze(
                     f"In {f.file}:{f.lines[0]}-{f.lines[1]}, {f.why}. "
                     "Centralize the rule or add a boundary assertion so future edits cannot drift."
                 ),
-                model="claude-sonnet-5-5 (stub)",
+                model="deepseek-v4.1-flash (stub)",
                 prompt_hash=hashlib.sha256(f.id.encode()).hexdigest()[:12],
             )
             explained.append(f.model_copy(update={"explanation": exp}))
@@ -551,7 +551,7 @@ def _stub_llm_variance(request: AnalysisRequest, runs: int) -> VarianceReport:
     sample_hash = hashlib.sha256(f"variance|{request.seed}|{','.join(request.refs)}".encode()).hexdigest()[:16]
     return VarianceReport(
         runs=runs,
-        model="claude-sonnet-5-5 (stub)",
+        model="deepseek-v4.1-flash (stub)",
         verdicts={"approve": approve, "reject": reject},
         our_hashes=[sample_hash, sample_hash, sample_hash],
     )

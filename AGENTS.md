@@ -126,7 +126,7 @@ greenline bench <dir>
 Common: --format text|json|md|sarif, --fail-above N, --offline, --cache-dir PATH, --max-mutants N,
         --import-sarif PATH (repeatable: merge findings from Ruff/Semgrep/Sonar/…)
 ```
-- Default `--checks` is all checks. `--explain` is off by default, because it needs `ANTHROPIC_API_KEY` or a warm cache with `--offline`.
+- Default `--checks` is all checks. `--explain` is off by default, because it needs `PERUN_API_KEY` or a warm cache with `--offline`.
 - Display options (filters, collapse/expand, verbosity) are frontend-only. They never change the request, the hash or the exit code.
 
 ## Agreed for later (not in v1, do not build yet)
@@ -145,13 +145,13 @@ Common: --format text|json|md|sarif, --fail-above N, --offline, --cache-dir PATH
 - **Determinism:** the same request gives the same `Report.hash`. Use seeded RNG and sorted outputs. LLM text reaches the report only through the cache, and it is excluded from the hash.
 - **Untrusted code:** the analyzed repo's code and tests run only through `greenline/runner.py`. No `shell=True`, no `eval`/`exec`.
 - **Untrusted text:** repo code and LLM output are untrusted. The frontend renders them as plain text (`rich.text.Text` / `escape`), never as markup.
-- **Secrets:** `ANTHROPIC_API_KEY` comes from env only. Never print, log, cache or put it in the report.
+- **Secrets:** `PERUN_API_KEY` comes from greenline's .env or environment. Never print, log, cache or put it in the report.
 - **AI is advice:** `Finding.explanation` and LLM-suggested findings never change severity, score or exit code. The UI always labels them "AI, not verified".
 - The tool never writes into the analyzed repo and never runs `git commit`/`push`.
 - No new dependency without a `HANDOFF.md` entry.
 
 ## Stack and commands
-Python 3.12, `typer` + `rich`, `pydantic` v2, `pytest`, `coverage`, `radon`, `hypothesis`, Anthropic SDK.
+Python 3.12, `typer` + `rich`, `pydantic` v2, `pytest`, `coverage`, `radon`, `hypothesis`, Perun via OpenAI SDK.
 Install with `pip install -e ".[dev]"`. Test with `pytest`. Run `greenline compare <ref_a> <ref_b>` inside `demo-repo/`.
 
 ## Tool notes

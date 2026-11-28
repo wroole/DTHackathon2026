@@ -56,7 +56,7 @@
       "evidence": [],
       "explanation": {
         "text": "Порог 100 € дублируется в kilku miejscach — вынесите в константу.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "nonascii1"
       }
     }

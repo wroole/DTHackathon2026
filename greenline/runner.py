@@ -31,7 +31,7 @@ class RunResult:
 
 
 def clean_env(extra: dict[str, str] | None = None) -> dict[str, str]:
-    """Allowlist, so ANTHROPIC_API_KEY and any other secret never reach the child."""
+    """Allowlist, so PERUN_API_KEY and any other secret never reach the child."""
     env = {k: os.environ[k] for k in _ENV_ALLOWLIST if k in os.environ}
     env.update({"PYTHONHASHSEED": "0", "PYTHONDONTWRITEBYTECODE": "1", "GIT_TERMINAL_PROMPT": "0"})
     env.update(extra or {})
@@ -47,7 +47,7 @@ def _limits(cpu_s: int) -> None:  # runs in the child between fork and exec
 
 def _protect_parent() -> None:
     """Make this process non-dumpable: same-uid children can no longer read our
-    /proc/<pid>/environ (which still holds ANTHROPIC_API_KEY) or /proc/<pid>/mem."""
+    /proc/<pid>/environ (which still holds PERUN_API_KEY) or /proc/<pid>/mem."""
     import ctypes
     libc = ctypes.CDLL(None, use_errno=True)
     if libc.prctl(_PR_SET_DUMPABLE, 0, 0, 0, 0) != 0:

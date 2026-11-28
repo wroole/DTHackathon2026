@@ -156,7 +156,7 @@ def test_greenline_error_maps_to_exit_2_without_traceback() -> None:
     with patch("greenline.cli.analyze", side_effect=GreenlineError("no_api_key", {})):
         res = runner.invoke(app, ["check", "--explain"])
     assert res.exit_code == 2
-    assert "ANTHROPIC_API_KEY" in res.output
+    assert "PERUN_API_KEY" in res.output
     assert "Traceback" not in res.output
 
 

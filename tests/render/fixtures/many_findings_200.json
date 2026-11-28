@@ -56,7 +56,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #0: threshold 100 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000000"
       }
     },
@@ -78,7 +78,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #1: threshold 101 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000001"
       }
     },
@@ -100,7 +100,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #2: threshold 102 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000002"
       }
     },
@@ -122,7 +122,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #3: threshold 103 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000003"
       }
     },
@@ -144,7 +144,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #4: threshold 104 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000004"
       }
     },
@@ -166,7 +166,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #5: threshold 105 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000005"
       }
     },
@@ -188,7 +188,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #6: threshold 106 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000006"
       }
     },
@@ -210,7 +210,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #7: threshold 107 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000007"
       }
     },
@@ -232,7 +232,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #8: threshold 108 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000008"
       }
     },
@@ -254,7 +254,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #9: threshold 109 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000009"
       }
     },
@@ -276,7 +276,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #10: threshold 110 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00000a"
       }
     },
@@ -298,7 +298,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #11: threshold 111 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00000b"
       }
     },
@@ -320,7 +320,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #12: threshold 112 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00000c"
       }
     },
@@ -342,7 +342,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #13: threshold 113 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00000d"
       }
     },
@@ -364,7 +364,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #14: threshold 114 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00000e"
       }
     },
@@ -386,7 +386,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #15: threshold 115 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00000f"
       }
     },
@@ -408,7 +408,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #16: threshold 116 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000010"
       }
     },
@@ -430,7 +430,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #17: threshold 117 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000011"
       }
     },
@@ -452,7 +452,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #18: threshold 118 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000012"
       }
     },
@@ -474,7 +474,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #19: threshold 119 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000013"
       }
     },
@@ -496,7 +496,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #20: threshold 120 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000014"
       }
     },
@@ -518,7 +518,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #21: threshold 121 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000015"
       }
     },
@@ -540,7 +540,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #22: threshold 122 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000016"
       }
     },
@@ -562,7 +562,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #23: threshold 123 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000017"
       }
     },
@@ -584,7 +584,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #24: threshold 124 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000018"
       }
     },
@@ -606,7 +606,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #25: threshold 125 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000019"
       }
     },
@@ -628,7 +628,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #26: threshold 126 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00001a"
       }
     },
@@ -650,7 +650,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #27: threshold 127 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00001b"
       }
     },
@@ -672,7 +672,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #28: threshold 128 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00001c"
       }
     },
@@ -694,7 +694,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #29: threshold 129 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00001d"
       }
     },
@@ -716,7 +716,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #30: threshold 130 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00001e"
       }
     },
@@ -738,7 +738,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #31: threshold 131 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00001f"
       }
     },
@@ -760,7 +760,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #32: threshold 132 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000020"
       }
     },
@@ -782,7 +782,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #33: threshold 133 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000021"
       }
     },
@@ -804,7 +804,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #34: threshold 134 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000022"
       }
     },
@@ -826,7 +826,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #35: threshold 135 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000023"
       }
     },
@@ -848,7 +848,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #36: threshold 136 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000024"
       }
     },
@@ -870,7 +870,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #37: threshold 137 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000025"
       }
     },
@@ -892,7 +892,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #38: threshold 138 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000026"
       }
     },
@@ -914,7 +914,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #39: threshold 139 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000027"
       }
     },
@@ -936,7 +936,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #40: threshold 140 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000028"
       }
     },
@@ -958,7 +958,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #41: threshold 141 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000029"
       }
     },
@@ -980,7 +980,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #42: threshold 142 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00002a"
       }
     },
@@ -1002,7 +1002,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #43: threshold 143 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00002b"
       }
     },
@@ -1024,7 +1024,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #44: threshold 144 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00002c"
       }
     },
@@ -1046,7 +1046,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #45: threshold 145 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00002d"
       }
     },
@@ -1068,7 +1068,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #46: threshold 146 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00002e"
       }
     },
@@ -1090,7 +1090,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #47: threshold 147 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00002f"
       }
     },
@@ -1112,7 +1112,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #48: threshold 148 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000030"
       }
     },
@@ -1134,7 +1134,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #49: threshold 149 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000031"
       }
     },
@@ -1156,7 +1156,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #50: threshold 150 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000032"
       }
     },
@@ -1178,7 +1178,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #51: threshold 151 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000033"
       }
     },
@@ -1200,7 +1200,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #52: threshold 152 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000034"
       }
     },
@@ -1222,7 +1222,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #53: threshold 153 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000035"
       }
     },
@@ -1244,7 +1244,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #54: threshold 154 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000036"
       }
     },
@@ -1266,7 +1266,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #55: threshold 155 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000037"
       }
     },
@@ -1288,7 +1288,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #56: threshold 156 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000038"
       }
     },
@@ -1310,7 +1310,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #57: threshold 157 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000039"
       }
     },
@@ -1332,7 +1332,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #58: threshold 158 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00003a"
       }
     },
@@ -1354,7 +1354,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #59: threshold 159 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00003b"
       }
     },
@@ -1376,7 +1376,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #60: threshold 160 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00003c"
       }
     },
@@ -1398,7 +1398,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #61: threshold 161 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00003d"
       }
     },
@@ -1420,7 +1420,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #62: threshold 162 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00003e"
       }
     },
@@ -1442,7 +1442,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #63: threshold 163 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00003f"
       }
     },
@@ -1464,7 +1464,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #64: threshold 164 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000040"
       }
     },
@@ -1486,7 +1486,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #65: threshold 165 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000041"
       }
     },
@@ -1508,7 +1508,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #66: threshold 166 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000042"
       }
     },
@@ -1530,7 +1530,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #67: threshold 167 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000043"
       }
     },
@@ -1552,7 +1552,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #68: threshold 168 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000044"
       }
     },
@@ -1574,7 +1574,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #69: threshold 169 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000045"
       }
     },
@@ -1596,7 +1596,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #70: threshold 170 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000046"
       }
     },
@@ -1618,7 +1618,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #71: threshold 171 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000047"
       }
     },
@@ -1640,7 +1640,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #72: threshold 172 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000048"
       }
     },
@@ -1662,7 +1662,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #73: threshold 173 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000049"
       }
     },
@@ -1684,7 +1684,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #74: threshold 174 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00004a"
       }
     },
@@ -1706,7 +1706,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #75: threshold 175 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00004b"
       }
     },
@@ -1728,7 +1728,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #76: threshold 176 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00004c"
       }
     },
@@ -1750,7 +1750,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #77: threshold 177 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00004d"
       }
     },
@@ -1772,7 +1772,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #78: threshold 178 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00004e"
       }
     },
@@ -1794,7 +1794,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #79: threshold 179 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00004f"
       }
     },
@@ -1816,7 +1816,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #80: threshold 180 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000050"
       }
     },
@@ -1838,7 +1838,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #81: threshold 181 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000051"
       }
     },
@@ -1860,7 +1860,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #82: threshold 182 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000052"
       }
     },
@@ -1882,7 +1882,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #83: threshold 183 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000053"
       }
     },
@@ -1904,7 +1904,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #84: threshold 184 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000054"
       }
     },
@@ -1926,7 +1926,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #85: threshold 185 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000055"
       }
     },
@@ -1948,7 +1948,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #86: threshold 186 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000056"
       }
     },
@@ -1970,7 +1970,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #87: threshold 187 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000057"
       }
     },
@@ -1992,7 +1992,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #88: threshold 188 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000058"
       }
     },
@@ -2014,7 +2014,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #89: threshold 189 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000059"
       }
     },
@@ -2036,7 +2036,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #90: threshold 190 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00005a"
       }
     },
@@ -2058,7 +2058,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #91: threshold 191 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00005b"
       }
     },
@@ -2080,7 +2080,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #92: threshold 192 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00005c"
       }
     },
@@ -2102,7 +2102,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #93: threshold 193 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00005d"
       }
     },
@@ -2124,7 +2124,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #94: threshold 194 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00005e"
       }
     },
@@ -2146,7 +2146,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #95: threshold 195 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00005f"
       }
     },
@@ -2168,7 +2168,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #96: threshold 196 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000060"
       }
     },
@@ -2190,7 +2190,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #97: threshold 197 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000061"
       }
     },
@@ -2212,7 +2212,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #98: threshold 198 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000062"
       }
     },
@@ -2234,7 +2234,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #99: threshold 199 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000063"
       }
     },
@@ -2256,7 +2256,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #100: threshold 200 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000064"
       }
     },
@@ -2278,7 +2278,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #101: threshold 201 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000065"
       }
     },
@@ -2300,7 +2300,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #102: threshold 202 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000066"
       }
     },
@@ -2322,7 +2322,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #103: threshold 203 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000067"
       }
     },
@@ -2344,7 +2344,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #104: threshold 204 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000068"
       }
     },
@@ -2366,7 +2366,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #105: threshold 205 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000069"
       }
     },
@@ -2388,7 +2388,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #106: threshold 206 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00006a"
       }
     },
@@ -2410,7 +2410,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #107: threshold 207 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00006b"
       }
     },
@@ -2432,7 +2432,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #108: threshold 208 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00006c"
       }
     },
@@ -2454,7 +2454,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #109: threshold 209 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00006d"
       }
     },
@@ -2476,7 +2476,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #110: threshold 210 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00006e"
       }
     },
@@ -2498,7 +2498,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #111: threshold 211 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00006f"
       }
     },
@@ -2520,7 +2520,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #112: threshold 212 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000070"
       }
     },
@@ -2542,7 +2542,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #113: threshold 213 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000071"
       }
     },
@@ -2564,7 +2564,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #114: threshold 214 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000072"
       }
     },
@@ -2586,7 +2586,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #115: threshold 215 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000073"
       }
     },
@@ -2608,7 +2608,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #116: threshold 216 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000074"
       }
     },
@@ -2630,7 +2630,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #117: threshold 217 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000075"
       }
     },
@@ -2652,7 +2652,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #118: threshold 218 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000076"
       }
     },
@@ -2674,7 +2674,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #119: threshold 219 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000077"
       }
     },
@@ -2696,7 +2696,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #120: threshold 220 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000078"
       }
     },
@@ -2718,7 +2718,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #121: threshold 221 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000079"
       }
     },
@@ -2740,7 +2740,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #122: threshold 222 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00007a"
       }
     },
@@ -2762,7 +2762,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #123: threshold 223 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00007b"
       }
     },
@@ -2784,7 +2784,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #124: threshold 224 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00007c"
       }
     },
@@ -2806,7 +2806,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #125: threshold 225 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00007d"
       }
     },
@@ -2828,7 +2828,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #126: threshold 226 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00007e"
       }
     },
@@ -2850,7 +2850,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #127: threshold 227 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00007f"
       }
     },
@@ -2872,7 +2872,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #128: threshold 228 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000080"
       }
     },
@@ -2894,7 +2894,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #129: threshold 229 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000081"
       }
     },
@@ -2916,7 +2916,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #130: threshold 230 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000082"
       }
     },
@@ -2938,7 +2938,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #131: threshold 231 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000083"
       }
     },
@@ -2960,7 +2960,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #132: threshold 232 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000084"
       }
     },
@@ -2982,7 +2982,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #133: threshold 233 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000085"
       }
     },
@@ -3004,7 +3004,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #134: threshold 234 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000086"
       }
     },
@@ -3026,7 +3026,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #135: threshold 235 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000087"
       }
     },
@@ -3048,7 +3048,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #136: threshold 236 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000088"
       }
     },
@@ -3070,7 +3070,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #137: threshold 237 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000089"
       }
     },
@@ -3092,7 +3092,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #138: threshold 238 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00008a"
       }
     },
@@ -3114,7 +3114,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #139: threshold 239 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00008b"
       }
     },
@@ -3136,7 +3136,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #140: threshold 240 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00008c"
       }
     },
@@ -3158,7 +3158,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #141: threshold 241 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00008d"
       }
     },
@@ -3180,7 +3180,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #142: threshold 242 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00008e"
       }
     },
@@ -3202,7 +3202,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #143: threshold 243 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00008f"
       }
     },
@@ -3224,7 +3224,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #144: threshold 244 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000090"
       }
     },
@@ -3246,7 +3246,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #145: threshold 245 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000091"
       }
     },
@@ -3268,7 +3268,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #146: threshold 246 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000092"
       }
     },
@@ -3290,7 +3290,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #147: threshold 247 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000093"
       }
     },
@@ -3312,7 +3312,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #148: threshold 248 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000094"
       }
     },
@@ -3334,7 +3334,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #149: threshold 249 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000095"
       }
     },
@@ -3356,7 +3356,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #150: threshold 250 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000096"
       }
     },
@@ -3378,7 +3378,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #151: threshold 251 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000097"
       }
     },
@@ -3400,7 +3400,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #152: threshold 252 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000098"
       }
     },
@@ -3422,7 +3422,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #153: threshold 253 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph000099"
       }
     },
@@ -3444,7 +3444,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #154: threshold 254 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00009a"
       }
     },
@@ -3466,7 +3466,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #155: threshold 255 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00009b"
       }
     },
@@ -3488,7 +3488,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #156: threshold 256 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00009c"
       }
     },
@@ -3510,7 +3510,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #157: threshold 257 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00009d"
       }
     },
@@ -3532,7 +3532,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #158: threshold 258 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00009e"
       }
     },
@@ -3554,7 +3554,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #159: threshold 259 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph00009f"
       }
     },
@@ -3576,7 +3576,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #160: threshold 260 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000a0"
       }
     },
@@ -3598,7 +3598,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #161: threshold 261 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000a1"
       }
     },
@@ -3620,7 +3620,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #162: threshold 262 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000a2"
       }
     },
@@ -3642,7 +3642,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #163: threshold 263 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000a3"
       }
     },
@@ -3664,7 +3664,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #164: threshold 264 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000a4"
       }
     },
@@ -3686,7 +3686,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #165: threshold 265 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000a5"
       }
     },
@@ -3708,7 +3708,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #166: threshold 266 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000a6"
       }
     },
@@ -3730,7 +3730,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #167: threshold 267 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000a7"
       }
     },
@@ -3752,7 +3752,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #168: threshold 268 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000a8"
       }
     },
@@ -3774,7 +3774,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #169: threshold 269 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000a9"
       }
     },
@@ -3796,7 +3796,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #170: threshold 270 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000aa"
       }
     },
@@ -3818,7 +3818,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #171: threshold 271 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000ab"
       }
     },
@@ -3840,7 +3840,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #172: threshold 272 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000ac"
       }
     },
@@ -3862,7 +3862,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #173: threshold 273 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000ad"
       }
     },
@@ -3884,7 +3884,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #174: threshold 274 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000ae"
       }
     },
@@ -3906,7 +3906,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #175: threshold 275 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000af"
       }
     },
@@ -3928,7 +3928,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #176: threshold 276 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000b0"
       }
     },
@@ -3950,7 +3950,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #177: threshold 277 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000b1"
       }
     },
@@ -3972,7 +3972,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #178: threshold 278 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000b2"
       }
     },
@@ -3994,7 +3994,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #179: threshold 279 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000b3"
       }
     },
@@ -4016,7 +4016,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #180: threshold 280 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000b4"
       }
     },
@@ -4038,7 +4038,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #181: threshold 281 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000b5"
       }
     },
@@ -4060,7 +4060,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #182: threshold 282 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000b6"
       }
     },
@@ -4082,7 +4082,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #183: threshold 283 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000b7"
       }
     },
@@ -4104,7 +4104,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #184: threshold 284 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000b8"
       }
     },
@@ -4126,7 +4126,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #185: threshold 285 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000b9"
       }
     },
@@ -4148,7 +4148,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #186: threshold 286 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000ba"
       }
     },
@@ -4170,7 +4170,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #187: threshold 287 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000bb"
       }
     },
@@ -4192,7 +4192,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #188: threshold 288 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000bc"
       }
     },
@@ -4214,7 +4214,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #189: threshold 289 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000bd"
       }
     },
@@ -4236,7 +4236,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #190: threshold 290 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000be"
       }
     },
@@ -4258,7 +4258,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #191: threshold 291 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000bf"
       }
     },
@@ -4280,7 +4280,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #192: threshold 292 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000c0"
       }
     },
@@ -4302,7 +4302,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #193: threshold 293 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000c1"
       }
     },
@@ -4324,7 +4324,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #194: threshold 294 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000c2"
       }
     },
@@ -4346,7 +4346,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #195: threshold 295 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000c3"
       }
     },
@@ -4368,7 +4368,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #196: threshold 296 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000c4"
       }
     },
@@ -4390,7 +4390,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #197: threshold 297 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000c5"
       }
     },
@@ -4412,7 +4412,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #198: threshold 298 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000c6"
       }
     },
@@ -4434,7 +4434,7 @@
       "evidence": [],
       "explanation": {
         "text": "Explanation #199: threshold 299 is duplicated in multiple places.",
-        "model": "claude-sonnet-5-5",
+        "model": "deepseek-v4.1-flash",
         "prompt_hash": "ph0000c7"
       }
     }

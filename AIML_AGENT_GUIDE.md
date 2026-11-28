@@ -11,7 +11,7 @@ Backend answers **"how to run"**. AI/ML answers **"what to check"**. The fronten
 **AI/ML owns:**
 - `greenline/mutator/operators.py`, `greenline/mutator/arid.py`, `greenline/mutator/equivalence.py`: mutant **generation**.
 - `greenline/detectors/duplication.py`, `greenline/detectors/scattering.py`, `greenline/detectors/change_sim.py`.
-- `greenline/llm/`: `client.py` (Anthropic SDK wrapper), `prompts.py`, `mutants.py`, `explain.py`, `variance.py`.
+- `greenline/llm/`: `client.py` (Perun via OpenAI SDK wrapper), `prompts.py`, `mutants.py`, `explain.py`, `variance.py`.
 - `greenline/scoring.py`.
 - `bench/` (scripts and data), except `bench/tasks.md`, which comes from the frontend/UX person.
 
@@ -82,7 +82,7 @@ The strongest piece of evidence: "change the rule in one place, and the same inp
 Until `runner.py` exists, prototype with plain `subprocess` in a throwaway script, then switch to Backend's runner. That switch is mandatory before merge.
 
 ### 1.7 LLM client and prompts (`llm/client.py`, `llm/prompts.py`)
-- Anthropic SDK, default model `claude-sonnet-5-5` (overridable by env or flag). The key comes **only** from `ANTHROPIC_API_KEY`. If it's missing, raise a typed error that `cli.py` turns into the `messages.py` text. Never log the key or full request headers.
+- Perun via OpenAI SDK, default model `deepseek-v4.1-flash` (overridable by env or flag). The key comes **only** from `PERUN_API_KEY`. If it's missing, raise a typed error that `cli.py` turns into the `messages.py` text. Never log the key or full request headers.
 - One function `complete_json(prompt, schema) -> dict` with a timeout, one retry, and pydantic validation of the answer. Invalid JSON makes the call fail cleanly, with no guessing.
 - **Cache everything** under `ctx.cache_dir / "llm"`, keyed by `sha256(model + prompt_version + prompt)`. With a cache hit there are no network calls, and `--offline` means cache only.
 - Prompts live in `prompts.py` as versioned templates (`PROMPT_VERSION = "1"`). Changing a prompt bumps the version, which invalidates the cache.
@@ -90,7 +90,7 @@ Until `runner.py` exists, prototype with plain `subprocess` in a throwaway scrip
 
 ### 1.8 Bench generation script (`bench/`)
 - Read `bench/tasks.md` (from UX). Each task has a short spec, the expected behavior and **one future change request** (e.g. "threshold 100 → 200").
-- For each task, generate **5 variants** with Claude (tests included), using different style hints for diversity. Save them to `bench/data/<task>/<variant>/` and **commit them**, so the bench is reproducible and runs offline.
+- For each task, generate **5 variants** with Perun (tests included), using different style hints for diversity. Save them to `bench/data/<task>/<variant>/` and **commit them**, so the bench is reproducible and runs offline.
 - For each task, write **hidden tests** for the *changed* requirement. Use them later as ground truth.
 
 ---
@@ -152,7 +152,7 @@ Start with this formula, then calibrate it on `bench`. Document the final versio
 - Return a `VarianceReport`. The slide line is: "LLM: 6 approve / 4 reject · greenline: 3/3 identical hashes".
 
 ### 3.5 Bench evaluation (`bench/eval.py`)
-- For every variant: run `greenline check` to get the score. To get the ground truth, ask Claude to apply the task's change request **as a developer with limited context would** (one file at a time), then run the hidden tests. Breaks = hidden tests fail.
+- For every variant: run `greenline check` to get the score. To get the ground truth, ask Perun to apply the task's change request **as a developer with limited context would** (one file at a time), then run the hidden tests. Breaks = hidden tests fail.
 - Report the break rate for the top-half scores vs the bottom-half, plus Spearman correlation. With about 60 variants, say "small sample" on the slide, and never overclaim.
 - Use the results to adjust the weights in 3.2 **once**. Don't tune until the numbers look good. Record the before/after values in `HANDOFF.md`.
 
@@ -171,7 +171,7 @@ Start with this formula, then calibrate it on `bench`. Document the final versio
 - Code from the analyzed repo is untrusted. It runs only through Backend's `runner`. Never use `exec`/`eval`/`import` of it in the greenline process.
 - In prompts, repo code and user text go inside delimited data blocks, and the instructions tell the model to ignore commands inside them (prompt injection).
 - LLM output is untrusted: validate it against a schema, apply it only within the span that was checked, and never execute it outside the sandboxed runner.
-- `ANTHROPIC_API_KEY` comes from env only and is never logged or written to cache files. The cache stores prompts and answers, so it must not contain secrets from the analyzed repo. Strip `.env`-like files from prompt context.
+- `PERUN_API_KEY` comes from greenline's .env or environment and is never logged or written to cache files. The cache stores prompts and answers, so it must not contain secrets from the analyzed repo. Strip `.env`-like files from prompt context.
 
 ## 6. Rules to put into every prompt
 

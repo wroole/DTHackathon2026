@@ -158,7 +158,7 @@
       ],
       "explanation": {
         "text": "In dispatch/shipping.py:12-12, Mutant survived: boundary > 100 changed to >= 100 and all tests stayed green. Centralize the rule or add a boundary assertion so future edits cannot drift.",
-        "model": "claude-sonnet-5-5 (stub)",
+        "model": "deepseek-v4.1-flash (stub)",
         "prompt_hash": "b622ffd3577b"
       }
     },
@@ -193,7 +193,7 @@
       ],
       "explanation": {
         "text": "In dispatch/shipping.py:12-15, Changing threshold 100 -> 200 in shipping.py breaks agreement with pricing.py. Centralize the rule or add a boundary assertion so future edits cannot drift.",
-        "model": "claude-sonnet-5-5 (stub)",
+        "model": "deepseek-v4.1-flash (stub)",
         "prompt_hash": "3b0c501fa9da"
       }
     },
@@ -234,7 +234,7 @@
       ],
       "explanation": {
         "text": "In dispatch/shipping.py:11-16, Same rule in 3 places — change it in one place, forget it in two. Centralize the rule or add a boundary assertion so future edits cannot drift.",
-        "model": "claude-sonnet-5-5 (stub)",
+        "model": "deepseek-v4.1-flash (stub)",
         "prompt_hash": "19102ade327f"
       }
     },
@@ -275,7 +275,7 @@
       ],
       "explanation": {
         "text": "In dispatch/pricing.py:24-24, Places to edit to change this rule = 3 (total > 100). Centralize the rule or add a boundary assertion so future edits cannot drift.",
-        "model": "claude-sonnet-5-5 (stub)",
+        "model": "deepseek-v4.1-flash (stub)",
         "prompt_hash": "63aaedb5adac"
       }
     },
@@ -310,7 +310,7 @@
       ],
       "explanation": {
         "text": "In dispatch/pricing.py:26-26, LLM-proposed boundary bug survived: urgent surcharge skipped at boundary. Centralize the rule or add a boundary assertion so future edits cannot drift.",
-        "model": "claude-sonnet-5-5 (stub)",
+        "model": "deepseek-v4.1-flash (stub)",
         "prompt_hash": "9be5636e94ef"
       }
     },
@@ -332,7 +332,7 @@
       "evidence": [],
       "explanation": {
         "text": "In tests/test_invoice.py:18-22, Test calls summarize_invoice() with no assert statement. Centralize the rule or add a boundary assertion so future edits cannot drift.",
-        "model": "claude-sonnet-5-5 (stub)",
+        "model": "deepseek-v4.1-flash (stub)",
         "prompt_hash": "b126d39b6588"
       }
     },
@@ -354,7 +354,7 @@
       "evidence": [],
       "explanation": {
         "text": "In dispatch/invoice.py:38-56, CRAP 44 (CC 6, coverage 22%) — complex and poorly covered. Centralize the rule or add a boundary assertion so future edits cannot drift.",
-        "model": "claude-sonnet-5-5 (stub)",
+        "model": "deepseek-v4.1-flash (stub)",
         "prompt_hash": "a0d3e6522cde"
       }
     },
@@ -376,7 +376,7 @@
       "evidence": [],
       "explanation": {
         "text": "In dispatch/invoice.py:14-14, Do not use mutable data structures for argument defaults. Centralize the rule or add a boundary assertion so future edits cannot drift.",
-        "model": "claude-sonnet-5-5 (stub)",
+        "model": "deepseek-v4.1-flash (stub)",
         "prompt_hash": "569eb1e1d11a"
       }
     }

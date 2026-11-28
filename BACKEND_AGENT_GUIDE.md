@@ -261,7 +261,7 @@ Until a side is ready, the caller uses the stub, which returns `[]` or a fixed m
 
 ### 3.3 Runner (`runner.py`): untrusted code
 The analyzed repo's tests are untrusted code. Every execution goes through here, including the AI/ML change simulation.
-- `subprocess.run` with `timeout`, its own `cwd`, a clean env (no `ANTHROPIC_API_KEY` or other secrets passed to the child), and `stdin=DEVNULL`.
+- `subprocess.run` with `timeout`, its own `cwd`, a clean env (no `PERUN_API_KEY` or other secrets passed to the child), and `stdin=DEVNULL`.
 - Linux: `resource.setrlimit` in `preexec_fn` (CPU seconds, address space).
 - In Docker mode, the whole tool runs with `--network none`, memory/CPU limits and read-only sources.
 - A timeout kills the whole process group (`start_new_session=True` + `os.killpg`).
@@ -346,7 +346,7 @@ The CodeRabbit idea: don't rewrite linters, collect their results. Any tool that
 
 - Never use `shell=True`. Pass refs, paths and test ids as arguments only. Validate refs with `rev-parse`.
 - The tested code and tests are untrusted. They go through `runner.py` only, with a timeout, no secrets in env, and `--network none` in Docker.
-- Secrets come only from env (`ANTHROPIC_API_KEY`). Never print or log them, and never put them in the report or `meta`.
+- Secrets come only from env (`PERUN_API_KEY`). Never print or log them, and never put them in the report or `meta`.
 - Paths in the report are repo-relative. Reject anything outside the worktree (no `..`, no absolute paths from git output).
 - Error messages contain no stack traces, internal paths or secrets unless `--debug` is set.
 - `explain_findings` / LLM output never changes findings, severity, score or the exit code. Assert it in a test: `explain=True` and `explain=False` give the same hash and scores.
