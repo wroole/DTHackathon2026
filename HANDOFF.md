@@ -65,3 +65,18 @@ Format:
 - Done: added `jsonschema==4.26.0` to the `[dev]` extra in `pyproject.toml`. `tests/render/test_render.py` on `ui/frontend-cli` imports it, and without it `pytest` fails at collection on a clean `pip install -e ".[dev]"`.
 - Checked `ui/frontend-cli` (5448b76): touches no Backend files, merges into main with no conflicts, 67 tests pass with jsonschema installed.
 - Needs: frontend: merge `ui/frontend-cli` into main after this lands; next time a test needs a new package, write it in HANDOFF.md so Backend adds it to pyproject.
+
+## 2026-11-28 20:50: backend (Claude Code)
+- Done (branch `backend/pipeline`): **`api.analyze` is real now** (no more mock). Validates the request (refs, `max_mutants` 1..1000, API key before slow work, cache dir never inside the repo), builds worktrees + coverage (coverage only if mutation/no_coverage/crap is requested), runs only `ctx.checks`, scores own findings, imports SARIF (not scored), explains if asked, returns the hashed report. Works end to end on `demo-repo` (`init_demo_repo.py`) in ~1 s.
+  - `build_context(request)` is a **context manager**: `with build_context(req) as ctx:` (worktrees removed on exit).
+  - Mutation engine (§4) done: span apply, a worktree copy per worker process, covering tests only, statuses killed/survived/timeout/error, sorted by `spec.id`.
+  - `report.py`: `request.offline` is no longer hashed (cache-only must give the same hash). Fixtures regenerated, only the `hash` line changed.
+- Contract: none. **Convention for AI/ML:** `MutantSpec.col/end_col` are character offsets (tokenize); ast's UTF-8 byte offsets also work. If the span text isn't `spec.original`, the mutant is `error`.
+- Needs: aiml: Backend loads `greenline.mutator.operators.generate(ctx, seed)`, `greenline.scoring.score(findings, mutant_results) -> Score`, `greenline.llm.explain.explain_findings(findings, ctx)` and `greenline.llm.variance.llm_variance(ctx, runs)`. Until a module exists, a stub is used and its check is listed in `report.meta["stubbed"]`. `explain_findings` must return the same findings, changing only `explanation`, or analyze raises `explain_failed`.
+- Needs: frontend: (1) when `report.meta["stubbed"]` isn't empty, don't print "Clean: no maintainability lies detected"; say which checks are not implemented yet. (2) I changed `tests/cli/test_cli.py::test_llm_variance_and_bench_commands` to fake `api_llm_variance`, because the real API rejects a non-git `--repo`.
+
+## 2026-11-28 21:15: backend (Claude Code)
+- Done (branch `backend/pipeline`): detectors `no_coverage`, `crap`, `empty_tests` (§6), severity rules in each module docstring.
+  - On `demo-repo`: B = 26/100, A = 2/100 (placeholder score). B gets CRAP 72 high on `compute_invoice_surcharge`, no_coverage on its body, empty_tests on `test_invoice_smoke`. Same hash on rerun.
+- Not done: CRAP "was N on base" delta (needs a base worktree in Context). SARIF importer, Dockerfile, action.yml.
+- Needs: none.

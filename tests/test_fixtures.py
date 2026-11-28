@@ -3,9 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from greenline import api
-from greenline.errors import GreenlineError
-from greenline.models import AnalysisRequest, Report
+from greenline.models import Report
 from greenline.report import compute_hash
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
@@ -49,28 +47,3 @@ def test_mock_covers_contract():
         (FIXTURES / "mock_report_noexplain.json").read_text(encoding="utf-8"))
     assert all(f.explanation is None for f in plain.findings)
     assert plain.hash == mock.hash  # explanations are not hashed
-
-
-def test_analyze_stub_explain_does_not_change_hash_or_scores():
-    req = AnalysisRequest(repo=Path("."), refs=["A", "B"])
-    plain = api.analyze(req)
-    explained = api.analyze(req.model_copy(update={"explain": True}))
-    assert all(f.explanation is None for f in plain.findings)
-    assert all(f.explanation for f in explained.findings)
-    assert plain.hash == explained.hash and plain.scores == explained.scores
-
-
-def test_analyze_stub_honors_checks():
-    progress = []
-    rep = api.analyze(AnalysisRequest(repo=Path("."), refs=["A", "B"], checks=["duplication"]),
-                      on_progress=lambda *a: progress.append(a))
-    assert rep.checks_run == ["duplication"]
-    assert {f.check for f in rep.findings} == {"duplication", "external"}
-    assert all(p.check == "duplication" for s in rep.scores.values() for p in s.parts)
-    assert progress
-
-
-def test_analyze_rejects_bad_ref_count():
-    with pytest.raises(GreenlineError) as e:
-        api.analyze(AnalysisRequest(repo=Path("."), refs=[]))
-    assert e.value.code == "bad_request"

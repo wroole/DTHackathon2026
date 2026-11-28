@@ -35,6 +35,12 @@ def repo_root(repo: Path) -> Path:
     return Path(res.stdout.strip())
 
 
+def remote_url(repo: Path) -> str | None:
+    res = _git(repo, "config", "--get", "remote.origin.url")
+    url = res.stdout.strip()
+    return url if res.returncode == 0 and url else None
+
+
 def resolve_ref(repo: Path, ref: str) -> str:
     """Full commit sha for ref, or GreenlineError('bad_ref')."""
     if not ref or ref.startswith("-"):

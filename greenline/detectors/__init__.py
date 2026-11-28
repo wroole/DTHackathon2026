@@ -1,6 +1,7 @@
 """Detector registry: check name -> detect(ctx) -> list[Finding]. `mutation` is not here (engine.py)."""
 import importlib
 from collections.abc import Callable
+from typing import Any
 
 from greenline.models import CheckName, Context, Finding
 
@@ -16,17 +17,24 @@ _MODULES: dict[CheckName, str] = {
 }
 
 
-def _stub(ctx: Context) -> list[Finding]:
+def stub(ctx: Context) -> list[Finding]:
     return []
 
 
-def get_detector(check: CheckName) -> Detector:
-    """The module's detect(), or a stub returning [] while the owner has not written it yet."""
-    name = _MODULES[check]
+def load_optional(module_name: str, attr: str, fallback: Any) -> Any:
+    """module.attr, or fallback while the owner hasn't written the module yet."""
     try:
-        module = importlib.import_module(name)
+        module = importlib.import_module(module_name)
     except ModuleNotFoundError as e:
-        if e.name != name:  # the module exists but one of its own imports is broken: surface it
+        missing = e.name or ""
+        # the module or its parent package (e.g. greenline.llm) isn't written yet -> fallback;
+        # anything else means the module exists but one of its own imports is broken: surface it
+        if not (module_name == missing or module_name.startswith(missing + ".")):
             raise
-        return _stub
-    return module.detect
+        return fallback
+    return getattr(module, attr)
+
+
+def get_detector(check: CheckName) -> Detector:
+    """The module's detect(), or `stub` (returns []) while it doesn't exist."""
+    return load_optional(_MODULES[check], "detect", stub)
