@@ -10,10 +10,11 @@ from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 
 from rich.console import Console, Group
+from rich.panel import Panel
 from rich.text import Text
 
 from greenline import messages
-from greenline.render.style import TUI_BRAND, TUI_FOCUS, TUI_HINT
+from greenline.render.style import TUI_BORDER, TUI_BRAND, TUI_FOCUS, TUI_HINT
 
 
 class ScreenUnavailable(Exception):
@@ -120,42 +121,62 @@ class Screen:
         self.console.no_color = self._original_no_color or enabled
 
     @property
+    def inner_width(self) -> int:
+        """Columns available for text inside the frame (last cell, borders and padding removed)."""
+        return max(1, self.console.width - 5)
+
+    @property
     def capacity(self) -> int:
         height = self.console.height
         return max(1, height - (5 if height >= 6 else 2))
 
     def draw(self, title: str, subtitle: str, rows: Sequence[str | Text], hint: str, *,
-             focus: int | None = None, offset: int = 0) -> None:
+             focus: int | None = None, offset: int = 0, header: Text | None = None,
+             border_style: str = TUI_BORDER) -> None:
+        """One full-screen page: a rounded frame with the title in its top border, a subtitle line,
+        an optional column header (for tables), the rows, and the key hints in its bottom border."""
         self._size = self.console.size
         width, height = self._size
         width = max(1, width - 1)  # leave the last cell alone, including on auto-wrapping Windows consoles
         capacity = self.capacity
         if focus is not None:
             offset = min(focus // capacity * capacity, max(0, len(rows) - capacity))
-        head = Text(" greenline ", style=TUI_BRAND)
-        head.append(" / " + single_line(title), style="bold")
+        if height < 6:  # too small for a frame: rows and hint only
+            lines = [self._row(rows, n, focus) for n in range(offset, offset + capacity)]
+            if height >= 3:
+                lines.append(Text(" " + hint, style=TUI_HINT))
+            for line in lines:
+                line.truncate(width, overflow="ellipsis")
+            self.console.update_screen(Group(*lines), region=(0, 0, width, height))
+            return
+        inner = self.inner_width
+        top = Text(" greenline ", style=TUI_BRAND)
+        top.append(f"· {single_line(title)} ", style="bold")
         if len(rows) > capacity:
-            head.append(f"   {offset + 1}–{min(len(rows), offset + capacity)}/{len(rows)}", style=TUI_HINT)
-        rule = Text("─" * width, style=TUI_HINT)
-        lines = [head] if height > 1 else []
-        if height >= 6:
-            lines.extend((Text(" " + single_line(subtitle)), rule))
-        for i in range(capacity):
-            n = offset + i
-            prefix = (" › " if n == focus else "   ") if focus is not None else " "
-            row = Text(style=TUI_FOCUS if n == focus else "")
-            if n < len(rows):
-                row.append(prefix)
-                cell = rows[n]
-                row.append(cell if isinstance(cell, Text) else single_line(cell))
-            lines.append(row)
-        if height >= 6:
-            lines.append(rule)
-        if height >= 3:
-            lines.append(Text(" " + hint, style=TUI_HINT))
+            top.append(f"· {offset + 1}–{min(len(rows), offset + capacity)} of {len(rows)} ", style=TUI_HINT)
+        lines = [Text(single_line(subtitle)), Text("─" * inner, style=TUI_HINT)]
+        if header is not None:
+            lines.append(Text("  ") + header)
+        lines.extend(self._row(rows, n, focus) for n in range(offset, offset + capacity))
         for line in lines:
-            line.truncate(width, overflow="ellipsis")
-        self.console.update_screen(Group(*lines), region=(0, 0, width, height))
+            line.truncate(inner, overflow="ellipsis")
+        top.truncate(max(1, width - 4), overflow="ellipsis")
+        frame = Panel(Group(*lines), title=top, title_align="left", border_style=border_style,
+                      subtitle=Text(f" {hint} ", style=TUI_HINT) if hint else None,
+                      subtitle_align="left", padding=(0, 1), width=width, height=height)
+        self.console.update_screen(frame, region=(0, 0, width, height))
+
+    @staticmethod
+    def _row(rows: Sequence[str | Text], n: int, focus: int | None) -> Text:
+        """Row n, marked with › and a soft highlight when it has the keyboard focus."""
+        focused = n == focus
+        row = Text(style=TUI_FOCUS if focused else "")
+        if n < len(rows):
+            if focus is not None:
+                row.append("› " if focused else "  ", style="bold cyan" if focused else "")
+            cell = rows[n]
+            row.append(cell if isinstance(cell, Text) else single_line(cell))
+        return row
 
     def key(self) -> str:
         while True:

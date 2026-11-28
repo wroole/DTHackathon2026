@@ -195,7 +195,8 @@ def _change(screen: Screen, setup: Setup, name: str, key: str) -> str:
 
 
 def _rows(screen: Screen, setup: Setup, fields: list[str]) -> list[str]:
-    return [f"{_LABELS[k]:<19} {tail(setup.display(k), screen.console.width - 24)}" for k in fields]
+    # 20 columns for the label and 2 for the › focus marker; long values keep their end visible
+    return [f"{_LABELS[k]:<19} {tail(setup.display(k), screen.inner_width - 22)}" for k in fields]
 
 
 def _display_options(screen: Screen, setup: Setup) -> None:

@@ -119,3 +119,11 @@ Format:
 - Done (branch `backend/service-hint`): when a project's own test setup stops the run with `pytest.exit(...)`, the `tests_fail_on_base` reason now quotes its message ("the project's test setup stopped the run: Redis is not reachable at …"). New hint when a service the tests need isn't running (database, Redis). The exit-code-2 text now names both causes. Test added.
 - Why: a real run stopped because Redis wasn't started, and the old text blamed an import error with no hint.
 - Needs: none.
+
+## 2026-11-29 00:20: backend (Claude Code), also frontend files on the human's request
+- Done (branch `ui/workspace-look`, on top of `backend/service-hint`):
+  - Progress: `analyze` now announces each slow stage when it starts (`coverage` 0/N before the test run, `checks` 0/N, `mutation` 0/N), so the progress bar and its timer keep moving. Before, the screen showed only the finished "Preparing git worktrees 1/1" for the whole test run (about 30 s on a real project) and looked frozen.
+  - Full-screen view: `Screen.draw` draws every page as a rounded frame with the title in the top border and the key hints in the bottom border, with an optional column header and a caller-chosen border color. The findings list is now an aligned table (Sev, Patch, Location, Check, Why) like the normal output, framed in the color of its worst severity. Focus is a soft highlight plus "›" instead of inverse video. `Screen.inner_width` is the single source for content width (setup form values, detail pager).
+  - The "busy" page tells the user the project's tests are running.
+  - `tests/cli/test_launcher.py`: two layout tests now read the text inside the frame (same checks, new frame).
+- Needs: frontend: review when back.

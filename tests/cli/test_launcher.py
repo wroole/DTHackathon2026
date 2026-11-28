@@ -40,6 +40,11 @@ def keyboard(keys, *, width=100, height=24):
     return Screen(console, lambda timeout: next(events)), frames
 
 
+def inside(line: str) -> str:
+    """The text of one row of the full-screen frame, without the frame's side borders."""
+    return line.strip().strip("│").strip()
+
+
 def launch(keys):
     screen, frames = keyboard(keys)
     with patch("greenline.cli._launcher_has_terminal", return_value=True), patch(
@@ -120,9 +125,10 @@ def test_detail_pager_keeps_long_evidence_in_the_viewport(width):
     assert not page(screen, "Detail", "Fixture preview", lambda _: payload)
     first, last = (frame.splitlines() for frame in frames)
     assert len(first) == len(last) == 8
-    assert first[3:6] == [" first [bold]", " middle", " middle"]
-    assert last[3:6] == [" middle", " middle", " last  [2J"]
-    assert first[-1] == last[-1] == " " + messages.INTERACTIVE_DETAIL_HINT
+    # Inside the frame: subtitle, a rule, then the visible part of the content.
+    assert [inside(line) for line in first[3:6]] == ["first [bold]", "middle", "middle"]
+    assert [inside(line) for line in last[3:6]] == ["middle", "middle", "last  [2J"]
+    assert messages.INTERACTIVE_DETAIL_HINT in first[-1] and messages.INTERACTIVE_DETAIL_HINT in last[-1]
 
 
 def test_nonterminal_invocation_gives_direct_usage_without_reading_input():
@@ -139,10 +145,12 @@ def test_fixed_size_opening_frame_and_keyboard_focus(width):
     assert not choose_run(screen, Setup(repo=Path("project")))
     first, second = (frame.splitlines() for frame in frames)
     assert len(first) == len(second) == 12
-    assert first[:5] == [" greenline  / Workspace   1–7/15", " " + messages.LAUNCH_READY, "─" * (width - 1),
-                         " › Repository          project", "   Action              check"]
-    assert second[4] == " › Action              check"
-    assert first[-1] == second[-1] == " " + messages.LAUNCH_HINT
+    assert "greenline · Workspace" in first[0] and "1–7 of 15" in first[0]  # title in the top border
+    assert inside(first[1]) == messages.LAUNCH_READY
+    assert inside(first[3]) == "› Repository          project"
+    assert inside(first[4]) == "Action              check"
+    assert inside(second[4]) == "› Action              check"  # the down arrow moved the focus
+    assert messages.LAUNCH_HINT in first[-1] and messages.LAUNCH_HINT in second[-1]  # hint in the bottom border
 
 
 def test_missing_repo_is_rejected_directly(tmp_path):

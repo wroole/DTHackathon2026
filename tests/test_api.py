@@ -25,11 +25,13 @@ def _fake_explain(findings, ctx):
 
 def test_check_runs_everything_and_cleans_up(tiny_repo: Path, tmp_path: Path):
     stages = []
-    rep = api.analyze(req(tiny_repo, tmp_path), on_progress=lambda s, d, t: stages.append(s))
+    rep = api.analyze(req(tiny_repo, tmp_path), on_progress=lambda s, d, t: stages.append((s, d, t)))
     assert rep.command == "check" and list(rep.scores) == ["head"]
     assert rep.checks_run == list(api.ALL_CHECKS)
     assert set(rep.refs) == {"base", "head"} and len(rep.refs["head"]) == 40
-    assert {"worktree", "coverage", "checks"} <= set(stages)
+    assert {"worktree", "coverage", "checks"} <= {s for s, _, _ in stages}
+    # Each slow stage is announced before it finishes, so the progress timer keeps running.
+    assert stages.index(("coverage", 0, 1)) < stages.index(("coverage", 1, 1))
     assert rep.request.repo == Path(".") and rep.request.cache_dir is None  # no absolute paths
     assert "mutation" in rep.meta["stubbed"]
     worktrees = subprocess.run(["git", "-C", str(tiny_repo), "worktree", "list"], check=True,

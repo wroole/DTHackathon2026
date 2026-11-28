@@ -136,6 +136,8 @@ def build_context(request: AnalysisRequest,
         coverage: dict[str, dict[str, dict[int, list[str]]]] = {p.name: {} for p in patches}
         if _COVERAGE_CHECKS & set(checks):
             for i, p in enumerate(patches, start=1):
+                # Announce the stage before the (often long) test run, so the progress timer runs.
+                progress("coverage", i - 1, len(patches))
                 if p.changed:
                     coverage[p.name] = build_coverage_map(p.worktree, sorted(p.changed),
                                                           COVERAGE_TIMEOUT_S, label=p.name,
@@ -172,6 +174,7 @@ def _run_detectors(ctx: Context, progress: ProgressFn, meta: dict[str, Any]) -> 
     checks = [c for c in ctx.checks if c != "mutation"]
     findings: list[Finding] = []
     for i, check in enumerate(checks, start=1):
+        progress("checks", i - 1, len(checks))  # announced first, so a slow check never looks frozen
         detect = get_detector(check)
         if detect is stub:
             meta["stubbed"].append(check)

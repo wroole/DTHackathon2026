@@ -99,7 +99,8 @@ def _workspace(screen: Screen) -> int:
     notice, code = "", 0
 
     def progress(stage: str, done: int, total: int) -> None:
-        screen.draw(messages.LAUNCH_BUSY, messages.STAGE_LABELS.get(stage, stage), [f"{done}/{total}"], "")
+        rows = [f"{done} of {total} done", "", messages.LAUNCH_BUSY_WAIT]
+        screen.draw(messages.LAUNCH_BUSY, messages.STAGE_LABELS.get(stage, stage), rows, "")
 
     while choose_run(screen, setup, notice):
         screen.draw(messages.LAUNCH_BUSY, messages.LAUNCH_LOADING, [], "")

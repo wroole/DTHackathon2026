@@ -190,6 +190,7 @@ INTERACTIVE_HEADER = "Findings"
 INTERACTIVE_HINT = "↑↓ Move   → or Space Inspect   F Severity   Esc Back   Q Quit"
 INTERACTIVE_DETAIL_HINT = "↑↓ Scroll   PgUp/PgDn Page   ← or Esc Back   Q Quit"
 INTERACTIVE_SEVERITY = "Minimum severity"
+LAUNCH_BUSY_WAIT = "Your project's tests are running. This can take a minute; the screen updates after each step."
 INTERACTIVE_ONLY_SEVERITY = "Show only severity"  # the in-view [f] filter: exact match
 INTERACTIVE_SELECT_HINT = "↑↓ Move   Space Select   Esc Back"
 

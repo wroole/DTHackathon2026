@@ -110,6 +110,8 @@ def execute(specs: list[MutantSpec], ctx: Context,
     results: list[MutantResult] = []
     if not jobs:
         return results
+    if on_progress:
+        on_progress("mutation", 0, len(jobs))  # show the stage (and its timer) before the first mutant ends
     workers = min(max_workers or os.cpu_count() or 1, len(jobs))
     with tempfile.TemporaryDirectory(prefix="greenline-mut-") as root, \
             ProcessPoolExecutor(max_workers=workers, initializer=_init_worker,
