@@ -75,7 +75,7 @@ def _render_related(ev: Any) -> list[RenderableType]:
 
     loc = Text("Related: ", style="bold")
     loc.append(f"{file_path}:{lines[0]}-{lines[1]}")
-    items: list[RenderableType] = [loc]
+    items: list[RenderableType] = [Text(""), loc]  # an empty line first, so the code blocks stay apart
     context = _get_field(ev, "context", None)
     if context:
         items.append(code_block(context, (lines[0], lines[1])))
