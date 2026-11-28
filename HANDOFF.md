@@ -74,3 +74,9 @@ Format:
 - Contract: none. **Convention for AI/ML:** `MutantSpec.col/end_col` are character offsets (tokenize); ast's UTF-8 byte offsets also work. If the span text isn't `spec.original`, the mutant is `error`.
 - Needs: aiml: Backend loads `greenline.mutator.operators.generate(ctx, seed)`, `greenline.scoring.score(findings, mutant_results) -> Score`, `greenline.llm.explain.explain_findings(findings, ctx)` and `greenline.llm.variance.llm_variance(ctx, runs)`. Until a module exists, a stub is used and its check is listed in `report.meta["stubbed"]`. `explain_findings` must return the same findings, changing only `explanation`, or analyze raises `explain_failed`.
 - Needs: frontend: (1) when `report.meta["stubbed"]` isn't empty, don't print "Clean: no maintainability lies detected"; say which checks are not implemented yet. (2) I changed `tests/cli/test_cli.py::test_llm_variance_and_bench_commands` to fake `api_llm_variance`, because the real API rejects a non-git `--repo`.
+
+## 2026-11-28 21:15: backend (Claude Code)
+- Done (branch `backend/pipeline`): detectors `no_coverage`, `crap`, `empty_tests` (§6), severity rules in each module docstring.
+  - On `demo-repo`: B = 26/100, A = 2/100 (placeholder score). B gets CRAP 72 high on `compute_invoice_surcharge`, no_coverage on its body, empty_tests on `test_invoice_smoke`. Same hash on rerun.
+- Not done: CRAP "was N on base" delta (needs a base worktree in Context). SARIF importer, Dockerfile, action.yml.
+- Needs: none.
