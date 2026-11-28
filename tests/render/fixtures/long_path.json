@@ -1,0 +1,62 @@
+{
+  "schema_version": "1",
+  "tool_version": "0.1.0",
+  "command": "check",
+  "request": {
+    "repo": ".",
+    "base": "main",
+    "refs": [
+      "HEAD"
+    ],
+    "checks": null,
+    "explain": false,
+    "seed": 0,
+    "max_mutants": 60,
+    "offline": false,
+    "cache_dir": null,
+    "import_sarif": []
+  },
+  "checks_run": [
+    "no_coverage"
+  ],
+  "external_tools": [],
+  "refs": {
+    "base": "main",
+    "head": "HEAD"
+  },
+  "scores": {
+    "head": {
+      "total": 12,
+      "parts": [
+        {
+          "check": "no_coverage",
+          "points": 12,
+          "count": 1,
+          "note": null
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "cov-longpath",
+      "patch": "head",
+      "check": "no_coverage",
+      "severity": "medium",
+      "file": "packages/enterprise_billing_core/subsystems/european_vat_reconciliation/adapters/v2/very_long_module_name_that_exceeds_eighty_columns.py",
+      "lines": [
+        120,
+        145
+      ],
+      "why": "Changed lines inside deeply nested module path have zero test coverage",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": null,
+      "evidence": [],
+      "explanation": null
+    }
+  ],
+  "hash": "51f476cbdda20a17",
+  "meta": {}
+}

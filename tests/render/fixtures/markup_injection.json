@@ -1,0 +1,66 @@
+{
+  "schema_version": "1",
+  "tool_version": "0.1.0",
+  "command": "check",
+  "request": {
+    "repo": ".",
+    "base": "main",
+    "refs": [
+      "HEAD"
+    ],
+    "checks": null,
+    "explain": true,
+    "seed": 0,
+    "max_mutants": 60,
+    "offline": false,
+    "cache_dir": null,
+    "import_sarif": []
+  },
+  "checks_run": [
+    "empty_tests"
+  ],
+  "external_tools": [],
+  "refs": {
+    "base": "main",
+    "head": "HEAD"
+  },
+  "scores": {
+    "head": {
+      "total": 15,
+      "parts": [
+        {
+          "check": "empty_tests",
+          "points": 15,
+          "count": 1,
+          "note": null
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "emp-inject01",
+      "patch": "head",
+      "check": "empty_tests",
+      "severity": "high",
+      "file": "tests/[bold]evil[/].py",
+      "lines": [
+        3,
+        5
+      ],
+      "why": "Literal [bold red]fake[/] [link=https://evil.test]click[/link] must not parse as Rich markup",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": "def test_fake():\n    msg = '[bold]hello[/]'\n    assert True",
+      "evidence": [],
+      "explanation": {
+        "text": "Contains [/] and [red]tags[/red] plus <script>alert(1)</script>.",
+        "model": "claude-sonnet-5-5",
+        "prompt_hash": "inj1"
+      }
+    }
+  ],
+  "hash": "35d2d0d967085404",
+  "meta": {}
+}

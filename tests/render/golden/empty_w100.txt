@@ -1,0 +1,11 @@
+╭─────────────────────────────────────────── greenline ────────────────────────────────────────────╮
+│ Clean: no maintainability lies detected · Risk 0/100                                             │
+│ base=main | head=HEAD                                                                            │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+Summary: 0 HIGH · 0 MED · 0 LOW  |  Checks: Mutation, Duplication, Scattering, Change Sim, Empty 
+Tests, CRAP Score, No Coverage
+
+No findings to display. All requested checks passed cleanly.
+
+hash=518f49da2b5c1b25 · seed=0
+Re-run with --verbose for full cards & score formula, or -i to browse interactively.

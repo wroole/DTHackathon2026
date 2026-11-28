@@ -1,0 +1,44 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Ruff",
+          "version": "0.8.0",
+          "rules": [
+            {
+              "id": "B006",
+              "shortDescription": {
+                "text": "Do not use mutable data structures for argument defaults"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "B006",
+          "level": "warning",
+          "message": {
+            "text": "Do not use mutable data structures for argument defaults"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dispatch/invoice.py"
+                },
+                "region": {
+                  "startLine": 14,
+                  "endLine": 14
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "schema_version": "1",
+  "tool_version": "0.1.0",
+  "command": "check",
+  "request": {
+    "repo": ".",
+    "base": "main",
+    "refs": [
+      "HEAD"
+    ],
+    "checks": null,
+    "explain": false,
+    "seed": 0,
+    "max_mutants": 60,
+    "offline": false,
+    "cache_dir": null,
+    "import_sarif": []
+  },
+  "checks_run": [
+    "mutation",
+    "duplication",
+    "scattering",
+    "change_sim",
+    "empty_tests",
+    "crap",
+    "no_coverage"
+  ],
+  "external_tools": [],
+  "refs": {
+    "base": "main",
+    "head": "HEAD"
+  },
+  "scores": {
+    "head": {
+      "total": 0,
+      "parts": [
+        {
+          "check": "mutation",
+          "points": 0,
+          "count": 0,
+          "note": null
+        },
+        {
+          "check": "duplication",
+          "points": 0,
+          "count": 0,
+          "note": null
+        },
+        {
+          "check": "scattering",
+          "points": 0,
+          "count": 0,
+          "note": null
+        },
+        {
+          "check": "change_sim",
+          "points": 0,
+          "count": 0,
+          "note": null
+        },
+        {
+          "check": "empty_tests",
+          "points": 0,
+          "count": 0,
+          "note": null
+        },
+        {
+          "check": "crap",
+          "points": 0,
+          "count": 0,
+          "note": null
+        },
+        {
+          "check": "no_coverage",
+          "points": 0,
+          "count": 0,
+          "note": null
+        }
+      ]
+    }
+  },
+  "findings": [],
+  "hash": "518f49da2b5c1b25",
+  "meta": {}
+}

@@ -1,0 +1,159 @@
+"""CLI unit and integration tests for greenline."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from unittest.mock import patch
+
+from typer.testing import CliRunner
+
+from greenline._compat import AnalysisRequest, GreenlineError, Report
+from greenline.cli import app
+
+runner = CliRunner()
+FIXTURES = Path(__file__).resolve().parent.parent / "render" / "fixtures"
+
+
+def test_check_builds_expected_analysis_request(tmp_path: Path) -> None:
+    sarif_file = FIXTURES / "sample_ruff.sarif"
+    captured: list[AnalysisRequest] = []
+    mock_report = Report.model_validate_json((FIXTURES / "mock_report_noexplain.json").read_text())
+
+    def fake_analyze(req: AnalysisRequest, on_progress=None) -> Report:
+        captured.append(req)
+        return mock_report
+
+    with patch("greenline.cli.analyze", side_effect=fake_analyze):
+        res = runner.invoke(
+            app,
+            [
+                "check",
+                "feature-x",
+                "--repo",
+                str(tmp_path),
+                "--base",
+                "develop",
+                "--checks",
+                "mutation,duplication",
+                "--explain",
+                "--seed",
+                "42",
+                "--max-mutants",
+                "25",
+                "--offline",
+                "--cache-dir",
+                str(tmp_path / "cache"),
+                "--import-sarif",
+                str(sarif_file),
+            ],
+        )
+
+    assert res.exit_code == 0, res.output
+    assert len(captured) == 1
+    req = captured[0]
+    assert req.repo == tmp_path
+    assert req.base == "develop"
+    assert req.refs == ["feature-x"]
+    assert req.checks == ["mutation", "duplication"]
+    assert req.explain is True
+    assert req.seed == 42
+    assert req.max_mutants == 25
+    assert req.offline is True
+    assert req.cache_dir == tmp_path / "cache"
+    assert req.import_sarif == [sarif_file]
+
+
+def test_unknown_check_exits_2() -> None:
+    res = runner.invoke(app, ["check", "--checks", "mutation,not_a_real_check"])
+    assert res.exit_code == 2
+    assert "Unknown check" in res.output
+
+
+def test_missing_import_sarif_exits_2() -> None:
+    res = runner.invoke(app, ["check", "--import-sarif", "/nonexistent/missing.sarif"])
+    assert res.exit_code == 2
+    assert "does not exist" in res.output
+
+
+def test_compare_with_import_sarif_stub_groups_external_findings() -> None:
+    sarif_ruff = FIXTURES / "sample_ruff.sarif"
+    sarif_semgrep = FIXTURES / "sample_semgrep.sarif"
+    res = runner.invoke(
+        app,
+        [
+            "compare",
+            "patch-a",
+            "patch-b",
+            "--no-color",
+            "--import-sarif",
+            str(sarif_ruff),
+            "--import-sarif",
+            str(sarif_semgrep),
+        ],
+    )
+    assert res.exit_code == 0, res.output
+    assert "From Ruff (imported)" in res.output
+    assert "From Semgrep (imported)" in res.output
+
+
+def test_fail_above_exit_1_and_filters_do_not_bypass_gate() -> None:
+    report_path = FIXTURES / "mock_report.json"
+    # Even if --severity low or --top 0 hides findings, score > fail-above still exits 1!
+    res = runner.invoke(
+        app,
+        ["show", str(report_path), "--fail-above", "50", "--top", "0", "--no-color"],
+    )
+    assert res.exit_code == 1
+
+    res_ok = runner.invoke(
+        app,
+        ["show", str(report_path), "--fail-above", "95", "--no-color"],
+    )
+    assert res_ok.exit_code == 0
+
+
+def test_greenline_error_maps_to_exit_2_without_traceback() -> None:
+    with patch("greenline.cli.analyze", side_effect=GreenlineError("no_api_key", {})):
+        res = runner.invoke(app, ["check", "--explain"])
+    assert res.exit_code == 2
+    assert "ANTHROPIC_API_KEY" in res.output
+    assert "Traceback" not in res.output
+
+
+def test_show_in_all_three_modes_and_formats() -> None:
+    report_path = FIXTURES / "mock_report.json"
+    for flag in ("--quiet", "--verbose"):
+        res = runner.invoke(app, ["show", str(report_path), flag, "--no-color"])
+        assert res.exit_code == 0, res.output
+
+    res_json = runner.invoke(app, ["show", str(report_path), "--format", "json"])
+    assert res_json.exit_code == 0
+    parsed = json.loads(res_json.output)
+    assert parsed["hash"]
+
+    res_md = runner.invoke(app, ["show", str(report_path), "--format", "md"])
+    assert res_md.exit_code == 0
+    assert "## greenline Maintainability Risk Report" in res_md.output
+
+    res_sarif = runner.invoke(app, ["show", str(report_path), "--format", "sarif"])
+    assert res_sarif.exit_code == 0
+    sarif_parsed = json.loads(res_sarif.output)
+    assert sarif_parsed["version"] == "2.1.0"
+
+
+def test_interactive_disabled_when_piped() -> None:
+    report_path = FIXTURES / "mock_report.json"
+    res = runner.invoke(app, ["show", str(report_path), "-i", "--no-color"])
+    assert res.exit_code == 0
+    assert "Patch B carries higher risk" in res.output
+
+
+def test_llm_variance_and_bench_commands(tmp_path: Path) -> None:
+    res_var = runner.invoke(app, ["llm-variance", "patch-b", "--repo", str(tmp_path), "--runs", "5", "--no-color"])
+    assert res_var.exit_code == 0
+    assert "LLM Reviewer Variance" in res_var.output
+
+    res_bench = runner.invoke(app, ["bench", str(tmp_path), "--no-color"])
+    assert res_bench.exit_code == 0
+    assert "greenline bench summary" in res_bench.output
