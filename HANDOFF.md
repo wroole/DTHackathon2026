@@ -177,3 +177,13 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
 
 ## 2026-11-29 04:00: backend (Claude Code)
 - Decision (the human): **no Docker image.** `Dockerfile` and `.dockerignore` removed, README/AGENTS updated. Users run greenline directly (Linux or WSL), with nothing extra to install. The read-only copy of each ref (private git index) stays: it keeps greenline from writing into the analyzed repo, Docker or not.
+
+## 2026-11-29 04:30: backend (Claude Code), frontend files on the human's request
+- Done (branch `ui/error-page`): in the start screen, a failed run now opens a "Run failed" page with the whole error, wrapped to the screen and scrollable: the message, failing tests, summary, hint and the end of the test output (`messages.format_error_details`). Before, only a cut-off first line was shown above the settings. Esc goes back to the settings with a short reminder; Q quits. Test: `test_a_long_error_is_shown_in_full_on_its_own_page`.
+
+## 2026-11-29 05:00: backend (Claude Code), frontend files on the human's request
+- Done (branch `ui/error-page`): the start screen's progress page now matches the command-line mode: one line per step with a spinner (✓ when done), a bar, the count and a timer, plus a total "Running for" time. New `greenline/render/progress_view.py` (`LiveProgress`): the analysis stays in the main thread (Ctrl+C still cleans up); a background thread only redraws 5 times a second and is the only thing drawing during a run. Before, the page redrew only when a step reported, so a long test run looked frozen.
+- Verified on a real 64 s run of a sub-project: the coverage step's timer kept counting from 0:00:01 to 0:00:29 while the tests reported nothing. Tests: `tests/cli/test_progress_view.py`.
+
+## 2026-11-29 05:20: backend (Claude Code)
+- Fixed: "Generating AI explanations" stayed at 0 until the end. `explain_findings` already makes one AI call per finding, but Backend handed it all findings at once and reported only 0/N and N/N. `api._explain` now hands them over one at a time and reports after each answer. Same calls, same cache, same results and hash. Test: `test_explain_progress_moves_after_every_finding`.
