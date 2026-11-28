@@ -1,0 +1,66 @@
+{
+  "schema_version": "1",
+  "tool_version": "0.1.0",
+  "command": "check",
+  "request": {
+    "repo": ".",
+    "base": "main",
+    "refs": [
+      "HEAD"
+    ],
+    "checks": null,
+    "explain": true,
+    "seed": 0,
+    "max_mutants": 60,
+    "offline": false,
+    "cache_dir": null,
+    "import_sarif": []
+  },
+  "checks_run": [
+    "scattering"
+  ],
+  "external_tools": [],
+  "refs": {
+    "base": "main",
+    "head": "HEAD"
+  },
+  "scores": {
+    "head": {
+      "total": 25,
+      "parts": [
+        {
+          "check": "scattering",
+          "points": 25,
+          "count": 1,
+          "note": null
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "sca-nonascii",
+      "patch": "head",
+      "check": "scattering",
+      "severity": "medium",
+      "file": "dispatch/tarifs_€_česká.py",
+      "lines": [
+        7,
+        9
+      ],
+      "why": "Порог «доставка > 100 €» разбросан в 3 файлах — café / naïve",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": "label = \"Бесплатная доставка от 100 € · café\"",
+      "evidence": [],
+      "explanation": {
+        "text": "Порог 100 € дублируется в kilku miejscach — вынесите в константу.",
+        "model": "claude-sonnet-5-5",
+        "prompt_hash": "nonascii1"
+      }
+    }
+  ],
+  "hash": "285e2a367fb8ae8b",
+  "meta": {}
+}

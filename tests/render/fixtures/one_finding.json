@@ -1,0 +1,75 @@
+{
+  "schema_version": "1",
+  "tool_version": "0.1.0",
+  "command": "check",
+  "request": {
+    "repo": ".",
+    "base": "main",
+    "refs": [
+      "HEAD"
+    ],
+    "checks": null,
+    "explain": false,
+    "seed": 0,
+    "max_mutants": 60,
+    "offline": false,
+    "cache_dir": null,
+    "import_sarif": []
+  },
+  "checks_run": [
+    "mutation"
+  ],
+  "external_tools": [],
+  "refs": {
+    "base": "main",
+    "head": "HEAD"
+  },
+  "scores": {
+    "head": {
+      "total": 40,
+      "parts": [
+        {
+          "check": "mutation",
+          "points": 40,
+          "count": 1,
+          "note": null
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "mut-a1b2c3d4",
+      "patch": "head",
+      "check": "mutation",
+      "severity": "high",
+      "file": "dispatch/shipping.py",
+      "lines": [
+        12,
+        12
+      ],
+      "why": "Mutant survived: boundary > 100 changed to >= 100 and all tests stayed green",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": "if order.total > 100:\n    return 'free'",
+      "evidence": [
+        {
+          "kind": "mutant",
+          "mutant_id": "mut-a1b2c3d4",
+          "diff": "--- a/dispatch/shipping.py\n+++ b/dispatch/shipping.py\n@@ -12,1 +12,1 @@\n-    if order.total > 100:\n+    if order.total >= 100:",
+          "status": "survived",
+          "operator": "ROR >->=",
+          "origin": "rule",
+          "tests": [
+            "tests/test_dispatch.py::test_free_delivery_large_order"
+          ],
+          "maybe_equivalent": false
+        }
+      ],
+      "explanation": null
+    }
+  ],
+  "hash": "0ef4eb02197957b5",
+  "meta": {}
+}

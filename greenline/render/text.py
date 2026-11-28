@@ -1,0 +1,338 @@
+"""Rich terminal renderer for greenline reports."""
+
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from typing import Any
+
+from rich.console import Console, Group, RenderableType
+from rich.panel import Panel
+from rich.syntax import Syntax
+from rich.table import Table
+from rich.text import Text
+
+from greenline import messages
+from greenline._compat import ALL_CHECKS, Finding, Report
+from greenline.render.evidence import render_evidence_item
+from greenline.render.filters import RenderOptions, apply_filters
+from greenline.render.style import (
+    SOURCE_BADGE_STYLES,
+    get_severity_style,
+    score_color,
+)
+
+
+def _compute_verdict(report: Report) -> tuple[str, int]:
+    """Build the primary 1-line verdict and headline risk score from report fields."""
+    scores = report.scores
+    if report.command == "compare" and "A" in scores and "B" in scores:
+        score_a = scores["A"].total
+        score_b = scores["B"].total
+        if score_a == score_b == 0 and not report.findings:
+            return messages.VERDICT_CLEAN.format(score=0), 0
+        if score_b >= score_a:
+            worst, worst_s, best, best_s = "B", score_b, "A", score_a
+        else:
+            worst, worst_s, best, best_s = "A", score_a, "B", score_b
+        return (
+            messages.VERDICT_COMPARE_RISK.format(
+                worst=worst, worst_score=worst_s, best=best, best_score=best_s
+            ),
+            worst_s,
+        )
+
+    headline_score = max((s.total for s in scores.values()), default=0)
+    survived = sum(
+        1
+        for f in report.findings
+        if f.check == "mutation" and f.source != "external"
+    )
+    if survived > 0:
+        total_mut = survived
+        for s in scores.values():
+            for part in s.parts:
+                if part.check == "mutation":
+                    total_mut = max(total_mut, part.count)
+        return (
+            messages.VERDICT_MUTATION_LIES.format(
+                survived=survived, total=total_mut, score=headline_score
+            ),
+            headline_score,
+        )
+    non_ext = [f for f in report.findings if f.source != "external"]
+    if non_ext:
+        return (
+            messages.VERDICT_ISSUES.format(count=len(non_ext), score=headline_score),
+            headline_score,
+        )
+    return messages.VERDICT_CLEAN.format(score=headline_score), headline_score
+
+
+def _severity_badge(severity: str) -> Text:
+    st = get_severity_style(severity)
+    return Text(f"{st.icon} {st.label}", style=st.color)
+
+
+def _format_location(finding: Finding) -> Text:
+    start, end = finding.lines
+    loc = f"{finding.file}:{start}" if start == end else f"{finding.file}:{start}-{end}"
+    return Text(loc)
+
+
+def _render_summary_header(
+    full_report: Report,
+    console: Console,
+) -> None:
+    """Render lines 1-3: Verdict + Risk score + Severity/Check summary."""
+    verdict_text, headline_score = _compute_verdict(full_report)
+
+    header = Text()
+    header.append(verdict_text, style=score_color(headline_score))
+
+    ref_bits = [f"{k}={v}" for k, v in full_report.refs.items()]
+    sub = Text(" | ".join(ref_bits), style="dim")
+
+    console.print(Panel(Group(header, sub), title=Text("greenline"), expand=True))
+
+    counts = Counter(f.severity for f in full_report.findings if f.source != "external")
+    checks_str = ", ".join(messages.CHECK_LABELS.get(c, c) for c in full_report.checks_run)
+    summary = Text(
+        messages.SUMMARY_LINE.format(
+            high=counts.get("high", 0),
+            med=counts.get("medium", 0),
+            low=counts.get("low", 0),
+            checks=checks_str or "none",
+        )
+    )
+    console.print(summary)
+
+
+def _render_findings_table(
+    findings: list[Finding],
+    is_compare: bool,
+    console: Console,
+) -> None:
+    table = Table(expand=True, show_lines=False)
+    table.add_column("Sev", no_wrap=True, width=7)
+    if is_compare:
+        table.add_column("Patch", no_wrap=True, width=5)
+    table.add_column("Location", ratio=2, overflow="fold")
+    table.add_column("Check", no_wrap=True, width=18)
+    table.add_column("Why", ratio=3, overflow="fold")
+
+    has_explained = False
+    for f in findings:
+        check_label = Text(messages.CHECK_LABELS.get(f.check, f.check))
+        if f.source == "llm":
+            check_label.append(" [AI]", style="magenta")
+        if f.explanation is not None:
+            has_explained = True
+            check_label.append(" ⓘ", style="cyan")
+
+        row: list[RenderableType] = [_severity_badge(f.severity)]
+        if is_compare:
+            row.append(Text(f.patch))
+        row.extend([_format_location(f), check_label, Text(f.why)])
+        table.add_row(*row)
+
+    console.print(table)
+    if has_explained:
+        console.print(Text(messages.EXPLANATION_MARKER_HINT, style="dim"))
+
+
+def _render_external_groups(findings: list[Finding], console: Console) -> None:
+    by_tool: dict[str, list[Finding]] = defaultdict(list)
+    for f in findings:
+        by_tool[f.tool or "external"].append(f)
+
+    for tool_name in sorted(by_tool.keys()):
+        group = by_tool[tool_name]
+        console.print()
+        console.print(
+            Text(
+                messages.EXTERNAL_GROUP_HEADER.format(tool=tool_name),
+                style="bold blue",
+            )
+        )
+        table = Table(expand=True, show_lines=False)
+        table.add_column("Sev", no_wrap=True, width=7)
+        table.add_column("Rule", no_wrap=True, width=12)
+        table.add_column("Location", ratio=2, overflow="fold")
+        table.add_column("Message", ratio=3, overflow="fold")
+        for f in group:
+            table.add_row(
+                _severity_badge(f.severity),
+                Text(f.rule_id or "-"),
+                _format_location(f),
+                Text(f.why),
+            )
+        console.print(table)
+
+
+def render_finding_card(finding: Finding) -> Panel:
+    """Render a detailed finding card safely (all repo/LLM text escaped)."""
+    st = get_severity_style(finding.severity)
+    title = Text()
+    title.append(f"{st.icon} {st.label} ", style=st.color)
+    title.append(f"{messages.CHECK_LABELS.get(finding.check, finding.check)} · ")
+    title.append(f"{finding.file}:{finding.lines[0]}-{finding.lines[1]} · ")
+    title.append(f"[{finding.patch}] {finding.id}")
+
+    body: list[RenderableType] = []
+
+    if finding.source == "llm":
+        badge_color, badge_text = SOURCE_BADGE_STYLES["llm"]
+        body.append(Text(f"[{badge_text}] {messages.AI_FINDING_BADGE}", style=badge_color))
+    elif finding.source == "external":
+        tool = finding.tool or "external"
+        rule = finding.rule_id or "-"
+        body.append(Text(f"From {tool} ({rule}) · not scored", style="blue"))
+
+    body.append(Text(finding.why, style="bold"))
+
+    if finding.snippet:
+        body.append(Syntax(finding.snippet, "python", word_wrap=True))
+
+    for ev in finding.evidence:
+        body.extend(render_evidence_item(ev))
+
+    if finding.explanation is not None:
+        exp_title = Text(
+            messages.AI_EXPLANATION_HEADER.format(model=finding.explanation.model)
+        )
+        body.append(
+            Panel(
+                Text(finding.explanation.text),
+                title=exp_title,
+                border_style="magenta",
+                expand=True,
+            )
+        )
+
+    return Panel(Group(*body), title=title, border_style=st.color, expand=True)
+
+
+def _render_score_breakdown(report: Report, console: Console) -> None:
+    """Render score parts as reported by backend/AI-ML (never recomputed)."""
+    table = Table(title=Text("Score Breakdown (from checks run)"), expand=True)
+    table.add_column("Patch", no_wrap=True, width=6)
+    table.add_column("Check", no_wrap=True, width=16)
+    table.add_column("Count", justify="right", width=6)
+    table.add_column("Points", justify="right", width=7)
+    table.add_column("Note", overflow="fold")
+
+    for patch_name, score in report.scores.items():
+        for part in score.parts:
+            table.add_row(
+                Text(patch_name),
+                Text(messages.CHECK_LABELS.get(part.check, part.check)),
+                Text(str(part.count)),
+                Text(str(part.points)),
+                Text(part.note or ""),
+            )
+        table.add_row(
+            Text(patch_name, style="bold"),
+            Text("TOTAL", style="bold"),
+            Text("-"),
+            Text(f"{score.total}/100", style=score_color(score.total)),
+            Text(""),
+        )
+    console.print()
+    console.print(table)
+
+
+def _render_footer(
+    full_report: Report,
+    shown_count: int,
+    opts: RenderOptions,
+    console: Console,
+) -> None:
+    console.print()
+    parts: list[str] = [
+        f"hash={full_report.hash or 'unhashed'}",
+        f"seed={full_report.request.seed}",
+    ]
+    if len(full_report.checks_run) < len(ALL_CHECKS):
+        parts.append(
+            messages.PARTIAL_CHECKS_NOTE.format(
+                run=len(full_report.checks_run),
+                total=len(ALL_CHECKS),
+                checks=",".join(full_report.checks_run),
+            )
+        )
+    total_count = len(full_report.findings)
+    if shown_count != total_count:
+        parts.append(
+            messages.FILTERED_COUNT_NOTE.format(shown=shown_count, total=total_count)
+        )
+
+    console.print(Text(" · ".join(parts), style="dim"))
+
+    if full_report.meta.get("stub"):
+        console.print(Text(messages.STUB_MODE_NOTICE, style="dim"))
+    if opts.mode == "normal":
+        console.print(Text(messages.FOOTER_RERUN_HINT, style="dim"))
+    if not full_report.request.explain and total_count > 0:
+        console.print(Text(messages.FOOTER_EXPLAIN_HINT, style="dim"))
+
+
+def render_text(
+    report: Report,
+    console: Console,
+    opts: RenderOptions,
+    *,
+    fail_above: int | None = None,
+) -> None:
+    """Render Report to Rich Console in quiet, normal, or verbose mode."""
+    filtered = apply_filters(report, opts)
+
+    if opts.mode == "quiet":
+        verdict_text, headline_score = _compute_verdict(report)
+        exit_code = 1 if (fail_above is not None and any(s.total > fail_above for s in report.scores.values())) else 0
+        console.print(
+            Text(
+                messages.VERDICT_QUIET.format(
+                    verdict=verdict_text,
+                    score=headline_score,
+                    findings=len(filtered.findings),
+                    exit_code=exit_code,
+                )
+            )
+        )
+        return
+
+    _render_summary_header(report, console)
+
+    if not filtered.findings:
+        console.print()
+        console.print(Text(messages.EMPTY_REPORT_MESSAGE, style="green"))
+        if opts.mode == "verbose":
+            _render_score_breakdown(report, console)
+        _render_footer(report, 0, opts, console)
+        return
+
+    internal_findings = [f for f in filtered.findings if f.source != "external"]
+    external_findings = [f for f in filtered.findings if f.source == "external"]
+    is_compare = report.command == "compare"
+
+    if internal_findings:
+        console.print()
+        _render_findings_table(internal_findings, is_compare, console)
+
+    if external_findings:
+        _render_external_groups(external_findings, console)
+
+    if opts.mode == "verbose" or opts.finding_id:
+        cards_to_show = filtered.findings
+    else:
+        cards_to_show = internal_findings[:3] if internal_findings else filtered.findings[:3]
+
+    if cards_to_show:
+        console.print()
+        for f in cards_to_show:
+            console.print(render_finding_card(f))
+
+    if opts.mode == "verbose":
+        _render_score_breakdown(report, console)
+
+    _render_footer(report, len(filtered.findings), opts, console)

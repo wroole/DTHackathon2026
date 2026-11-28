@@ -1,0 +1,390 @@
+{
+  "schema_version": "1",
+  "tool_version": "0.1.0",
+  "command": "compare",
+  "request": {
+    "repo": ".",
+    "base": "main",
+    "refs": [
+      "patch-a",
+      "patch-b"
+    ],
+    "checks": [
+      "mutation",
+      "duplication",
+      "scattering",
+      "change_sim",
+      "empty_tests",
+      "crap"
+    ],
+    "explain": true,
+    "seed": 1,
+    "max_mutants": 60,
+    "offline": false,
+    "cache_dir": null,
+    "import_sarif": [
+      "/Users/tibit/Documents/DTHackathon2026/tests/render/fixtures/sample_ruff.sarif"
+    ]
+  },
+  "checks_run": [
+    "mutation",
+    "duplication",
+    "scattering",
+    "change_sim",
+    "empty_tests",
+    "crap"
+  ],
+  "external_tools": [
+    "Ruff"
+  ],
+  "refs": {
+    "base": "main",
+    "A": "patch-a",
+    "B": "patch-b"
+  },
+  "scores": {
+    "A": {
+      "total": 0,
+      "parts": [
+        {
+          "check": "mutation",
+          "points": 0,
+          "count": 0,
+          "note": null
+        },
+        {
+          "check": "duplication",
+          "points": 0,
+          "count": 0,
+          "note": null
+        },
+        {
+          "check": "scattering",
+          "points": 0,
+          "count": 0,
+          "note": null
+        },
+        {
+          "check": "change_sim",
+          "points": 0,
+          "count": 0,
+          "note": null
+        },
+        {
+          "check": "empty_tests",
+          "points": 0,
+          "count": 0,
+          "note": null
+        },
+        {
+          "check": "crap",
+          "points": 0,
+          "count": 0,
+          "note": null
+        }
+      ]
+    },
+    "B": {
+      "total": 87,
+      "parts": [
+        {
+          "check": "mutation",
+          "points": 30,
+          "count": 2,
+          "note": "2 survived in stub run"
+        },
+        {
+          "check": "duplication",
+          "points": 16,
+          "count": 1,
+          "note": null
+        },
+        {
+          "check": "scattering",
+          "points": 12,
+          "count": 1,
+          "note": null
+        },
+        {
+          "check": "change_sim",
+          "points": 20,
+          "count": 1,
+          "note": null
+        },
+        {
+          "check": "empty_tests",
+          "points": 5,
+          "count": 1,
+          "note": null
+        },
+        {
+          "check": "crap",
+          "points": 4,
+          "count": 1,
+          "note": null
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "mut-a1b2c3d4",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "high",
+      "file": "dispatch/shipping.py",
+      "lines": [
+        12,
+        12
+      ],
+      "why": "Mutant survived: boundary > 100 changed to >= 100 and all tests stayed green",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": "if order.total > 100:\n    return 'free'",
+      "evidence": [
+        {
+          "kind": "mutant",
+          "mutant_id": "mut-a1b2c3d4",
+          "diff": "--- a/dispatch/shipping.py\n+++ b/dispatch/shipping.py\n@@ -12,1 +12,1 @@\n-    if order.total > 100:\n+    if order.total >= 100:",
+          "status": "survived",
+          "operator": "ROR >->=",
+          "origin": "rule",
+          "tests": [
+            "tests/test_dispatch.py::test_free_delivery_large_order"
+          ],
+          "maybe_equivalent": false
+        }
+      ],
+      "explanation": {
+        "text": "In dispatch/shipping.py:12-12, Mutant survived: boundary > 100 changed to >= 100 and all tests stayed green. Centralize the rule or add a boundary assertion so future edits cannot drift.",
+        "model": "claude-sonnet-5-5 (stub)",
+        "prompt_hash": "b622ffd3577b"
+      }
+    },
+    {
+      "id": "sim-e5f60718",
+      "patch": "B",
+      "check": "change_sim",
+      "severity": "high",
+      "file": "dispatch/shipping.py",
+      "lines": [
+        12,
+        15
+      ],
+      "why": "Changing threshold 100 -> 200 in shipping.py breaks agreement with pricing.py",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": "if order.total > 100:",
+      "evidence": [
+        {
+          "kind": "counterexample",
+          "input": {
+            "total": 150,
+            "urgent": false
+          },
+          "outputs": {
+            "dispatch/shipping.py:select_tier": "standard",
+            "dispatch/pricing.py:delivery_fee": "free"
+          },
+          "change": "100 -> 200 in dispatch/shipping.py:12 only"
+        }
+      ],
+      "explanation": {
+        "text": "In dispatch/shipping.py:12-15, Changing threshold 100 -> 200 in shipping.py breaks agreement with pricing.py. Centralize the rule or add a boundary assertion so future edits cannot drift.",
+        "model": "claude-sonnet-5-5 (stub)",
+        "prompt_hash": "3b0c501fa9da"
+      }
+    },
+    {
+      "id": "dup-90ab12cd",
+      "patch": "B",
+      "check": "duplication",
+      "severity": "high",
+      "file": "dispatch/shipping.py",
+      "lines": [
+        11,
+        16
+      ],
+      "why": "Same rule in 3 places — change it in one place, forget it in two",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": "if order.total > 100:\n    return 0",
+      "evidence": [
+        {
+          "kind": "related",
+          "file": "dispatch/pricing.py",
+          "lines": [
+            24,
+            29
+          ],
+          "snippet": "if cart.total > 100:\n    fee = 0"
+        },
+        {
+          "kind": "related",
+          "file": "dispatch/invoice.py",
+          "lines": [
+            41,
+            46
+          ],
+          "snippet": "if invoice.total > 100:\n    shipping_cost = 0"
+        }
+      ],
+      "explanation": {
+        "text": "In dispatch/shipping.py:11-16, Same rule in 3 places — change it in one place, forget it in two. Centralize the rule or add a boundary assertion so future edits cannot drift.",
+        "model": "claude-sonnet-5-5 (stub)",
+        "prompt_hash": "19102ade327f"
+      }
+    },
+    {
+      "id": "sca-34ef56ab",
+      "patch": "B",
+      "check": "scattering",
+      "severity": "medium",
+      "file": "dispatch/pricing.py",
+      "lines": [
+        24,
+        24
+      ],
+      "why": "Places to edit to change this rule = 3 (total > 100)",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": "if cart.total > 100:",
+      "evidence": [
+        {
+          "kind": "related",
+          "file": "dispatch/shipping.py",
+          "lines": [
+            12,
+            12
+          ],
+          "snippet": null
+        },
+        {
+          "kind": "related",
+          "file": "dispatch/invoice.py",
+          "lines": [
+            41,
+            41
+          ],
+          "snippet": null
+        }
+      ],
+      "explanation": {
+        "text": "In dispatch/pricing.py:24-24, Places to edit to change this rule = 3 (total > 100). Centralize the rule or add a boundary assertion so future edits cannot drift.",
+        "model": "claude-sonnet-5-5 (stub)",
+        "prompt_hash": "63aaedb5adac"
+      }
+    },
+    {
+      "id": "mut-llm77889",
+      "patch": "B",
+      "check": "mutation",
+      "severity": "medium",
+      "file": "dispatch/pricing.py",
+      "lines": [
+        26,
+        26
+      ],
+      "why": "LLM-proposed boundary bug survived: urgent surcharge skipped at boundary",
+      "source": "llm",
+      "tool": null,
+      "rule_id": null,
+      "snippet": "if order.urgent and order.total <= 100:",
+      "evidence": [
+        {
+          "kind": "mutant",
+          "mutant_id": "mut-llm77889",
+          "diff": "--- a/dispatch/pricing.py\n+++ b/dispatch/pricing.py\n@@ -26,1 +26,1 @@\n-    if order.urgent and order.total <= 100:\n+    if order.urgent and order.total < 100:",
+          "status": "survived",
+          "operator": "llm:Compare",
+          "origin": "llm",
+          "tests": [
+            "tests/test_dispatch.py::test_urgent_small_order"
+          ],
+          "maybe_equivalent": false
+        }
+      ],
+      "explanation": {
+        "text": "In dispatch/pricing.py:26-26, LLM-proposed boundary bug survived: urgent surcharge skipped at boundary. Centralize the rule or add a boundary assertion so future edits cannot drift.",
+        "model": "claude-sonnet-5-5 (stub)",
+        "prompt_hash": "9be5636e94ef"
+      }
+    },
+    {
+      "id": "emp-11223344",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "medium",
+      "file": "tests/test_invoice.py",
+      "lines": [
+        18,
+        22
+      ],
+      "why": "Test calls summarize_invoice() with no assert statement",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": "def test_invoice_smoke():\n    summarize_invoice(sample_order)",
+      "evidence": [],
+      "explanation": {
+        "text": "In tests/test_invoice.py:18-22, Test calls summarize_invoice() with no assert statement. Centralize the rule or add a boundary assertion so future edits cannot drift.",
+        "model": "claude-sonnet-5-5 (stub)",
+        "prompt_hash": "b126d39b6588"
+      }
+    },
+    {
+      "id": "cpx-55667788",
+      "patch": "B",
+      "check": "crap",
+      "severity": "medium",
+      "file": "dispatch/invoice.py",
+      "lines": [
+        38,
+        56
+      ],
+      "why": "CRAP 44 (CC 6, coverage 22%) — complex and poorly covered",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": "def compute_invoice_shipping(invoice):",
+      "evidence": [],
+      "explanation": {
+        "text": "In dispatch/invoice.py:38-56, CRAP 44 (CC 6, coverage 22%) — complex and poorly covered. Centralize the rule or add a boundary assertion so future edits cannot drift.",
+        "model": "claude-sonnet-5-5 (stub)",
+        "prompt_hash": "a0d3e6522cde"
+      }
+    },
+    {
+      "id": "ext-42d522d4",
+      "patch": "B",
+      "check": "external",
+      "severity": "medium",
+      "file": "dispatch/invoice.py",
+      "lines": [
+        14,
+        14
+      ],
+      "why": "Do not use mutable data structures for argument defaults",
+      "source": "external",
+      "tool": "Ruff",
+      "rule_id": "B006",
+      "snippet": null,
+      "evidence": [],
+      "explanation": {
+        "text": "In dispatch/invoice.py:14-14, Do not use mutable data structures for argument defaults. Centralize the rule or add a boundary assertion so future edits cannot drift.",
+        "model": "claude-sonnet-5-5 (stub)",
+        "prompt_hash": "569eb1e1d11a"
+      }
+    }
+  ],
+  "hash": "d92366200a72ac79",
+  "meta": {
+    "stub": false,
+    "seed": 1,
+    "sarif_skipped": 0
+  }
+}

@@ -1,0 +1,84 @@
+╭───────────────────────────────────────────────────── greenline ──────────────────────────────────────────────────────╮
+│ Patch B carries higher risk (87/100 vs A 0/100)                                                                      │
+│ base=main | A=patch-a | B=patch-b                                                                                    │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Summary: 3 HIGH · 4 MED · 0 LOW  |  Checks: Mutation, Duplication, Scattering, Change Sim, Empty Tests, CRAP Score
+
+┏━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Sev     ┃ Patch ┃ Location                       ┃ Check              ┃ Why                                          ┃
+┡━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ ✖ HIGH  │ B     │ dispatch/shipping.py:11-16     │ Duplication ⓘ      │ Same rule in 3 places — change it in one     │
+│         │       │                                │                    │ place, forget it in two                      │
+│ ✖ HIGH  │ B     │ dispatch/shipping.py:12        │ Mutation ⓘ         │ Mutant survived: boundary > 100 changed to   │
+│         │       │                                │                    │ >= 100 and all tests stayed green            │
+│ ✖ HIGH  │ B     │ dispatch/shipping.py:12-15     │ Change Sim ⓘ       │ Changing threshold 100 -> 200 in shipping.py │
+│         │       │                                │                    │ breaks agreement with pricing.py             │
+│ ▲ MED   │ B     │ dispatch/invoice.py:38-56      │ CRAP Score ⓘ       │ CRAP 44 (CC 6, coverage 22%) — complex and   │
+│         │       │                                │                    │ poorly covered                               │
+│ ▲ MED   │ B     │ dispatch/pricing.py:24         │ Scattering ⓘ       │ Places to edit to change this rule = 3       │
+│         │       │                                │                    │ (total > 100)                                │
+│ ▲ MED   │ B     │ dispatch/pricing.py:26         │ Mutation [AI] ⓘ    │ LLM-proposed boundary bug survived: urgent   │
+│         │       │                                │                    │ surcharge skipped at boundary                │
+│ ▲ MED   │ B     │ tests/test_invoice.py:18-22    │ Empty Tests ⓘ      │ Test calls summarize_invoice() with no       │
+│         │       │                                │                    │ assert statement                             │
+└─────────┴───────┴────────────────────────────────┴────────────────────┴──────────────────────────────────────────────┘
+ⓘ = AI explanation attached
+
+From Ruff (imported) · not scored
+┏━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Sev     ┃ Rule         ┃ Location                            ┃ Message                                               ┃
+┡━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ ▲ MED   │ B006         │ dispatch/invoice.py:14              │ Do not use mutable data structures for argument       │
+│         │              │                                     │ defaults                                              │
+└─────────┴──────────────┴─────────────────────────────────────┴───────────────────────────────────────────────────────┘
+
+╭───────────────────────── ✖ HIGH Duplication · dispatch/shipping.py:11-16 · [B] dup-90ab12cd ─────────────────────────╮
+│ Same rule in 3 places — change it in one place, forget it in two                                                     │
+│ if order.total > 100:                                                                                                │
+│     return 0                                                                                                         │
+│ Related: dispatch/pricing.py:24-29                                                                                   │
+│ if cart.total > 100:                                                                                                 │
+│     fee = 0                                                                                                          │
+│ Related: dispatch/invoice.py:41-46                                                                                   │
+│ if invoice.total > 100:                                                                                              │
+│     shipping_cost = 0                                                                                                │
+│ ╭──────────────────────────── AI explanation, not verified · claude-sonnet-5-5 (stub) ─────────────────────────────╮ │
+│ │ In dispatch/shipping.py:11-16, Same rule in 3 places — change it in one place, forget it in two. Centralize the  │ │
+│ │ rule or add a boundary assertion so future edits cannot drift.                                                   │ │
+│ ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯ │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭────────────────────────── ✖ HIGH Mutation · dispatch/shipping.py:12-12 · [B] mut-a1b2c3d4 ───────────────────────────╮
+│ Mutant survived: boundary > 100 changed to >= 100 and all tests stayed green                                         │
+│ if order.total > 100:                                                                                                │
+│     return 'free'                                                                                                    │
+│ Mutant SURVIVED  (ROR >->=, origin=rule)                                                                             │
+│ --- a/dispatch/shipping.py                                                                                           │
+│ +++ b/dispatch/shipping.py                                                                                           │
+│ @@ -12,1 +12,1 @@                                                                                                    │
+│ -    if order.total > 100:                                                                                           │
+│ +    if order.total >= 100:                                                                                          │
+│ Tests hitting this line: tests/test_dispatch.py::test_free_delivery_large_order                                      │
+│ ╭──────────────────────────── AI explanation, not verified · claude-sonnet-5-5 (stub) ─────────────────────────────╮ │
+│ │ In dispatch/shipping.py:12-12, Mutant survived: boundary > 100 changed to >= 100 and all tests stayed green.     │ │
+│ │ Centralize the rule or add a boundary assertion so future edits cannot drift.                                    │ │
+│ ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯ │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭───────────────────────── ✖ HIGH Change Sim · dispatch/shipping.py:12-15 · [B] sim-e5f60718 ──────────────────────────╮
+│ Changing threshold 100 -> 200 in shipping.py breaks agreement with pricing.py                                        │
+│ if order.total > 100:                                                                                                │
+│       Counterexample: 100 -> 200 in dispatch/shipping.py:12 only                                                     │
+│ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                               │
+│ ┃ Aspect                           ┃ Value                           ┃                                               │
+│ ┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩                                               │
+│ │ Input                            │ {"total": 150, "urgent": false} │                                               │
+│ │ dispatch/shipping.py:select_tier │ "standard"                      │                                               │
+│ │ dispatch/pricing.py:delivery_fee │ "free"                          │                                               │
+│ └──────────────────────────────────┴─────────────────────────────────┘                                               │
+│ ╭──────────────────────────── AI explanation, not verified · claude-sonnet-5-5 (stub) ─────────────────────────────╮ │
+│ │ In dispatch/shipping.py:12-15, Changing threshold 100 -> 200 in shipping.py breaks agreement with pricing.py.    │ │
+│ │ Centralize the rule or add a boundary assertion so future edits cannot drift.                                    │ │
+│ ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯ │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+hash=d92366200a72ac79 · seed=1 · score from 6 of 7 checks (mutation,duplication,scattering,change_sim,empty_tests,crap)
+Re-run with --verbose for full cards & score formula, or -i to browse interactively.

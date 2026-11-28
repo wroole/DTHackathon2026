@@ -1,0 +1,36 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Semgrep",
+          "version": "1.90.0"
+        }
+      },
+      "results": [
+        {
+          "ruleId": "python.lang.correctness.useless-comparison",
+          "level": "error",
+          "message": {
+            "text": "Suspicious constant comparison detected"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dispatch/pricing.py"
+                },
+                "region": {
+                  "startLine": 9,
+                  "endLine": 9
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
