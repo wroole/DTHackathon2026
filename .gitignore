@@ -9,3 +9,8 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .env
+
+# Reports saved with greenline --format ... > file
+greenline-report*.json
+greenline-report*.md
+greenline-report*.sarif
