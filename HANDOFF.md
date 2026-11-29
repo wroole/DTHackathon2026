@@ -332,3 +332,6 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
 
 ## 2026-11-29 19:00: aiml + frontend (Claude Code), AI mutant generation is a visible step
 - With "Mutations variants: LLM-generated", the screen looked frozen while the AI wrote mutants: generation reported progress as `candidates`, a stage hidden as bookkeeping since the old look was restored (18 s on a 3-function project, longer on real ones). It now reports `ai_mutants` ("Generating AI mutants"), counting AI requests answered out of sent, so the bar always fills (the old counter, accepted mutants out of the budget, often stopped at e.g. 8/60).
+
+## 2026-11-29 19:40: aiml (Claude Code), Perun answers are streamed by default
+- AI mutants failed with "network" on a real project (`~/Desktop/coding/demorepo`, 18 files): each mutant request asks for many proposals and takes 26-75 s, but without streaming the SDK's 30 s timeout covers the whole answer, so every attempt timed out (3 × 30 s, then "network"). Explanations are short, so they worked. `PERUN_STREAM` now defaults to on (only "0/false/no/off" turn it off); with it, the same run completed (4 requests, 39 mutants). `.env.example` updated. Anyone with `PERUN_STREAM=false` in their own `.env` must remove that line.
