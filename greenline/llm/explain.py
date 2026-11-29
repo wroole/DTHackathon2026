@@ -37,7 +37,7 @@ def _source_context(root: Path, file: str, first: int, last: int) -> str:
 
 
 def explain_records(findings: list[dict], worktrees: dict[str, Path], client: JsonClient,
-                    on_done=None) -> list[dict]:
+                    on_done=None, on_result=None, prefer=None) -> list[dict]:
     def explain_one(finding):
         file = finding["file"]
         first, last = finding["lines"]
@@ -60,14 +60,26 @@ def explain_records(findings: list[dict], worktrees: dict[str, Path], client: Js
             "prompt_hash": client.prompt_hash(prompt, ExplanationAnswer),
         }
         return dict(finding, explanation=explanation)
-    return parallel_map(findings, explain_one, on_done=on_done)
+    return parallel_map(findings, explain_one, on_done=on_done, on_result=on_result, prefer=prefer)
 
 
-def explain_findings(findings: list[Finding], ctx: Context, on_done=None) -> list[Finding]:
+def explain_findings(findings: list[Finding], ctx: Context, on_done=None, on_each=None,
+                     first=None) -> list[Finding]:
+    """`on_each(finding_id, explanation)` is called as soon as each answer arrives; `first()` returns
+    finding ids to explain before the others (asked again whenever a request slot frees up)."""
     worktrees = {patch.name: patch.worktree for patch in ctx.patches}
+    position = {f.id: i for i, f in enumerate(findings)}
+
+    def arrived(record):
+        if on_each is not None:
+            on_each(record["id"], Explanation(**record["explanation"]))
+
+    def prefer():
+        return [position[i] for i in first() if i in position] if first is not None else []
     try:
         client = JsonClient(ctx.cache_dir)
-        records = explain_records([f.model_dump(mode="json") for f in findings], worktrees, client, on_done)
+        records = explain_records([f.model_dump(mode="json") for f in findings], worktrees, client, on_done,
+                                  on_result=arrived, prefer=prefer)
     except LLMError as error:
         raise GreenlineError(error.code) from None
     result = []

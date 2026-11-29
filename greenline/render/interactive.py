@@ -11,6 +11,7 @@ from rich.text import Text
 from greenline import messages
 from greenline.models import Finding, Report, Severity
 from greenline.render.filters import RenderOptions, apply_filters
+from greenline.render.live import LiveExplanations
 from greenline.render.overview import has_measurements, incomplete, overview
 from greenline.render.screen import Screen, ScreenUnavailable, move, open_screen, single_line, tail
 from greenline.render.style import get_severity_style
@@ -28,8 +29,17 @@ def page(screen: Screen, title: str, subtitle: str, content: Callable[[int], Ren
     return _page_action(screen, title, subtitle, content) == "quit"
 
 
+def _next_key(screen: Screen, live: LiveExplanations | None) -> str:
+    """The next key press, or "refresh" as soon as a new AI explanation arrived (live view only)."""
+    seen = live.state() if live is not None and live.active else None
+    while (key := screen.poll_key(0.15)) is None:
+        if seen is not None and live.state() != seen:
+            return "refresh"
+    return key
+
+
 def _page_action(screen: Screen, title: str, subtitle: str, content: Callable[[int], RenderableType], *,
-                 open_findings: bool = False) -> str:
+                 open_findings: bool = False, live: LiveExplanations | None = None) -> str:
     offset, width = 0, 0
     lines: list[Text] = []
     while True:
@@ -42,7 +52,10 @@ def _page_action(screen: Screen, title: str, subtitle: str, content: Callable[[i
         offset = min(offset, last)
         hint = messages.OVERVIEW_HINT if open_findings else messages.INTERACTIVE_DETAIL_HINT
         screen.draw(title, subtitle, lines, hint, offset=offset)
-        key = screen.key()
+        key = _next_key(screen, live)
+        if key == "refresh":
+            width = 0  # render the content again, keeping the scroll position
+            continue
         if key.lower() == "q":
             return "quit"
         if key in ("left", "esc"):
@@ -80,9 +93,11 @@ def finding_table(findings: list[Finding], *, show_patch: bool) -> tuple[Text, l
     return header, rows
 
 
-def browse_report(screen: Screen, report: Report, opts: RenderOptions) -> bool:
-    """Opens straight on the findings list, as before full-project analysis; M shows the measurements."""
-    return _browse_findings(screen, report, opts)
+def browse_report(screen: Screen, report: Report, opts: RenderOptions,
+                  live: LiveExplanations | None = None) -> bool:
+    """Opens straight on the findings list, as before full-project analysis; M shows the measurements.
+    With `live`, AI explanations are still loading and appear as they arrive."""
+    return _browse_findings(screen, report, opts, live)
 
 
 def _show_measurements(screen: Screen, report: Report) -> bool:
@@ -95,7 +110,7 @@ def _show_measurements(screen: Screen, report: Report) -> bool:
     return page(screen, report_title(title, report), verdict, lambda width: body)
 
 
-def _browse_findings(screen: Screen, report: Report, opts: RenderOptions) -> bool:
+def _browse_findings(screen: Screen, report: Report, opts: RenderOptions, live: LiveExplanations | None = None) -> bool:
     index = 0
     verdict, _ = _compute_verdict(report)
     only: Severity | None = None  # the [f] filter is exact; opts.min_severity (start option) is a minimum
@@ -109,11 +124,15 @@ def _browse_findings(screen: Screen, report: Report, opts: RenderOptions) -> boo
         subtitle += f" · only {only}" if only else ""
         if notice := messages.report_notice(report.meta):
             subtitle = f"{notice}  {subtitle}"
+        if live is not None and (loading := live.progress()):
+            title += f" · {loading}"  # the title, not the subtitle: a long subtitle is cut at the end
         while True:
             hint = messages.INTERACTIVE_HINT_MEASUREMENTS if has_measurements(report) else messages.INTERACTIVE_HINT
             screen.draw(title, subtitle, rows, hint, focus=index if findings else None,
                         header=header if findings else None)
-            key = screen.key()
+            key = _next_key(screen, live)
+            if key == "refresh":
+                break  # redraw the subtitle with the new explanation count
             if key.lower() == "q":
                 return True
             if key.lower() == "m" and has_measurements(report):
@@ -132,9 +151,15 @@ def _browse_findings(screen: Screen, report: Report, opts: RenderOptions) -> boo
                 break
             if key in ("right", "enter", " ") and findings:
                 finding = findings[index]
-                if page(screen, report_title(f"{finding.file}:{finding.lines[0]}", report), finding.why,
-                        lambda width: render_finding_card(finding)):
+                if live is None:
+                    card = lambda width: render_finding_card(finding)
+                else:
+                    live.want(finding.id)  # opened: explain this one next
+                    card = lambda width: render_finding_card(live.fill(finding), live.note(finding))
+                if _page_action(screen, report_title(f"{finding.file}:{finding.lines[0]}", report), finding.why,
+                                card, live=live) == "quit":
                     return True
+                break  # back on the list: show the current explanation count
             else:
                 index = move(key, index, len(findings), screen.capacity)
 

@@ -143,3 +143,17 @@ def test_invalid_worker_setting_is_actionable(monkeypatch, value):
     (2, False, "error"), (3, False, "error"), (137, False, "error"), (-9, False, "error"), (1, True, "timeout")])
 def test_resource_or_collection_failures_are_not_proof_of_a_kill(code, timed_out, status):
     assert engine._status(runner.RunResult(code, "", "", timed_out, 0.0)) == status
+
+
+def test_preferred_items_start_before_the_rest():
+    from greenline.llm.scheduler import parallel_map
+    started, lock = [], Lock()
+
+    def work(item):
+        with lock:
+            started.append(item)
+        return item * 10
+    wanted = [7]
+    results = parallel_map(list(range(10)), work, prefer=lambda: wanted)
+    assert started[0] == 7 and sorted(started) == list(range(10))  # each item exactly once
+    assert results == [i * 10 for i in range(10)]  # still returned in input order

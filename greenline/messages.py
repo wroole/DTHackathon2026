@@ -153,6 +153,12 @@ SUMMARY_LINE = "Summary: {high} HIGH · {med} MED · {low} LOW  |  Checks: {chec
 EXTERNAL_GROUP_HEADER = "From {tool} (imported) · not scored"
 AI_FINDING_BADGE = "AI suggestion, not proven"
 AI_EXPLANATION_HEADER = "AI explanation, not verified · {model}"
+# Explanations that arrive while the full-screen list is already open
+LIVE_EXPLAIN_PROGRESS = "AI explanations {done}/{total}"
+LIVE_EXPLAIN_TITLE = "AI explanation"
+LIVE_EXPLAIN_LOADING = "Loading… this finding was moved to the front of the queue."
+LIVE_EXPLAIN_FAILED = "AI explanations stopped: {error}"
+LIVE_EXPLAIN_STOPPING = "Stopping AI explanations…"
 EXPLANATION_MARKER_HINT = "ⓘ = AI explanation attached"
 
 PARTIAL_CHECKS_NOTE = "score from {run} of {total} checks ({checks})"

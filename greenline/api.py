@@ -32,6 +32,7 @@ from greenline.models import (
     AnalysisRequest,
     CheckName,
     Context,
+    Explanation,
     Finding,
     MutantResult,
     MutantSpec,
@@ -87,7 +88,7 @@ def _placeholder_score(findings: list[Finding], results: list[MutantResult],
     return placeholder_score(findings, checks)
 
 
-def _missing_explain(findings: list[Finding], ctx: Context, on_done=None) -> list[Finding]:
+def _missing_explain(findings: list[Finding], ctx: Context, on_done=None, **_) -> list[Finding]:
     raise GreenlineError("explain_failed", {"reason": "explain is not available yet"})
 
 
@@ -377,11 +378,19 @@ def _scores(ctx: Context, findings: list[Finding], results: list[MutantResult],
     return out
 
 
-def _explain(findings: list[Finding], ctx: Context, progress: ProgressFn) -> list[Finding]:
+def _explain(findings: list[Finding], ctx: Context, progress: ProgressFn, order: list[str] | None = None,
+             on_each=None, first=None) -> list[Finding]:
+    """`order`: finding ids in display order, so the top of the list is explained first."""
     explain = load_optional("greenline.llm.explain", "explain_findings", _missing_explain)
+    rank = {fid: i for i, fid in enumerate(order or [])}
+    picks = sorted(range(len(findings)), key=lambda i: rank.get(findings[i].id, len(rank)))
     progress("explain", 0, len(findings))
-    explained = explain(findings, ctx, on_done=lambda done, total: progress("explain", done, total))
-    if len(explained) != len(findings) or any(f.explanation is None for f in explained):
+    answers = explain([findings[i] for i in picks], ctx, on_done=lambda done, total: progress("explain", done, total),
+                      on_each=on_each, first=first)
+    explained: list[Finding | None] = [None] * len(findings)
+    for i, finding in zip(picks, answers):
+        explained[i] = finding
+    if len(answers) != len(findings) or any(f is None or f.explanation is None for f in explained):
         raise GreenlineError("explain_failed", {"reason": "some findings have no explanation"})
     strip = [f.model_copy(update={"explanation": None}) for f in explained]
     if strip != [f.model_copy(update={"explanation": None}) for f in findings]:
@@ -390,8 +399,17 @@ def _explain(findings: list[Finding], ctx: Context, progress: ProgressFn) -> lis
 
 
 # ---------- entry points ----------
-def analyze(request: AnalysisRequest, on_progress: ProgressFn | None = None) -> Report:
-    """Analyze one working directory/commit or two complete commits. No Git merge base is required."""
+def analyze(request: AnalysisRequest, on_progress: ProgressFn | None = None, *,
+            on_report: Callable[[Report], None] | None = None,
+            on_explained: Callable[[str, Explanation], None] | None = None,
+            explain_first: Callable[[], list[str]] | None = None) -> Report:
+    """Analyze one working directory/commit or two complete commits. No Git merge base is required.
+
+    For a viewer that shows results before the AI explanations (only used with request.explain):
+    `on_report` gets the finished report without explanations as soon as the analysis is done;
+    `on_explained(finding_id, explanation)` is called as each explanation arrives; `explain_first()`
+    returns finding ids to explain next (e.g. the one the user opened). The returned report is the
+    same as without these hooks: explanations never change findings, scores or the hash."""
     start = time.monotonic()
     meta: dict[str, Any] = {"stubbed": []}
     with _progress_scope(on_progress) as progress, _prepare(request, progress) as (ctx, sides, warnings):
@@ -432,22 +450,41 @@ def analyze(request: AnalysisRequest, on_progress: ProgressFn | None = None) -> 
             meta["sarif"] = counters
         external = add_context(external, ctx)
         findings = [f for side in sides for f in side.findings] + external
+        refs = {"base": ctx.base_ref, **{p.name: p.ref for p in ctx.patches}}
+        ran = [c for c in ctx.checks if any(c in s.info["checks_run"] for s in sides)]
+
+        def report(found: list[Finding]) -> Report:
+            meta["duration_s"]["total"] = round(time.monotonic() - start, 2)
+            return build_report(ctx.model_copy(update={"checks": ran}), found,
+                                "check" if len(ctx.patches) == 1 else "compare",
+                                request=_echo(request, ctx.project_dir), refs=refs, scores=scores,
+                                external_tools=tools, meta=deepcopy(meta))
         if request.explain and findings:
+            order, twin = None, {}
+            if on_report is not None:
+                preview = report(findings)
+                order = [f.id for f in preview.findings]
+                on_report(preview)
             if meta["analysis"]["same_revision"]:
                 first, second = sides
-                explained = _explain(first.findings + external, ctx, progress)
+                twin = {a.id: b.id for a, b in zip(first.findings, second.findings, strict=True)}
+            back = {b: a for a, b in twin.items()}  # B's findings reuse A's explanations
+
+            def on_each(finding_id: str, explanation: Explanation) -> None:
+                if on_explained is not None:
+                    for fid in (finding_id, twin.get(finding_id)):
+                        if fid is not None:
+                            on_explained(fid, explanation)
+            wanted = (lambda: [back.get(i, i) for i in explain_first()]) if explain_first else None
+            if meta["analysis"]["same_revision"]:
+                explained = _explain(first.findings + external, ctx, progress, order, on_each, wanted)
                 n = len(first.findings)
                 reused = [b.model_copy(update={"explanation": a.explanation})
                           for a, b in zip(explained[:n], second.findings, strict=True)]
                 findings = explained[:n] + reused + explained[n:]
             else:
-                findings = _explain(findings, ctx, progress)
-        refs = {"base": ctx.base_ref, **{p.name: p.ref for p in ctx.patches}}
-        meta["duration_s"]["total"] = round(time.monotonic() - start, 2)
-        ran = [c for c in ctx.checks if any(c in s.info["checks_run"] for s in sides)]
-        return build_report(ctx.model_copy(update={"checks": ran}), findings, "check" if len(ctx.patches) == 1 else "compare",
-                            request=_echo(request, ctx.project_dir), refs=refs, scores=scores,
-                            external_tools=tools, meta=meta)
+                findings = _explain(findings, ctx, progress, order, on_each, wanted)
+        return report(findings)
 
 
 def llm_variance(request: AnalysisRequest, runs: int) -> VarianceReport:

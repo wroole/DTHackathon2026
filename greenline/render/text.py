@@ -184,8 +184,9 @@ def _render_external_groups(findings: list[Finding], console: Console) -> None:
         console.print(framed_table(table, title, border_style="blue"))
 
 
-def render_finding_card(finding: Finding) -> Panel:
-    """Render a detailed finding card safely (all repo/LLM text escaped)."""
+def render_finding_card(finding: Finding, explanation_note: str | None = None) -> Panel:
+    """Render a detailed finding card safely (all repo/LLM text escaped). `explanation_note` stands in
+    for an explanation that is still loading or failed (full-screen view with live explanations)."""
     st = get_severity_style(finding.severity)
     title = Text()
     title.append(f"{st.icon} {st.label} ", style=st.color)
@@ -225,6 +226,9 @@ def render_finding_card(finding: Finding) -> Panel:
                 expand=True,
             )
         )
+    elif explanation_note:
+        body.append(Panel(Text(explanation_note), title=Text(messages.LIVE_EXPLAIN_TITLE),
+                          border_style="magenta", expand=True))
 
     return Panel(Group(*body), title=title, border_style=st.color, expand=True)
 

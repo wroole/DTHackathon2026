@@ -33,9 +33,10 @@ user ──▶ Frontend CLI (typer)                         greenline/cli.py
 ```
 
 Rules of this architecture:
-1. **Frontend makes exactly one call:** `api.analyze(request, on_progress)`. It never calls detectors, the mutator, git or the LLM directly. The `llm-variance` and `bench` commands also go through `api.py` (`api.llm_variance(...)`, `api.bench(...)`).
+1. **Frontend makes exactly one call:** `api.analyze(request, on_progress)`, optionally with the live-explanation hooks `on_report`, `on_explained`, `explain_first` (below). It never calls detectors, the mutator, git or the LLM directly. The `llm-variance` and `bench` commands also go through `api.py` (`api.llm_variance(...)`, `api.bench(...)`).
 2. **Check flags select what runs, not what is shown.** A check that is not requested is never executed, so it costs no time. The report lists `checks_run`, and the score is computed only from them.
 3. **`--explain` is per finding.** When `request.explain` is true, AI/ML fills `Finding.explanation` on every finding before the report is returned. When it's false, the field is `None` and no LLM call happens.
+   **Live explanations (full-screen view):** with `on_report`, `analyze` hands over the finished report *without* explanations as soon as the analysis is done, then keeps explaining in the same call (the project copies the prompts read from still exist), in display order, calling `on_explained(finding_id, explanation)` per answer; `explain_first()` returns ids to explain next (the card the user opened). The returned report is identical to a run without the hooks. The frontend runs this call in its worker thread and shows the list meanwhile (`render/live.py`); file formats and CI still wait for the complete report.
 4. **Full data goes to the frontend.** `Report` contains every finding with all evidence and all fields. Backend never pre-formats, truncates or prints. The frontend decides what to show and how, interactively.
 5. The same `Report` serializes to JSON (`report.model_dump_json()`), so `greenline show report.json` can re-render a saved run with no re-analysis.
 

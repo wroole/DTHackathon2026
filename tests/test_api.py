@@ -18,7 +18,7 @@ def _fake_generate(ctx, seed):  # one equivalent mutant on calc.py:2 "total = a 
                        original="a + b", replacement="b + a", operator="swap", origin="rule")]
 
 
-def _fake_explain(findings, ctx, on_done=None):
+def _fake_explain(findings, ctx, on_done=None, **_):
     if on_done:
         for i in range(len(findings)):
             on_done(i + 1, len(findings))
@@ -177,7 +177,7 @@ def test_explain_progress_moves_after_every_finding(tiny_repo: Path, tmp_path: P
     monkeypatch.setattr("greenline.mutator.operators.generate", _fake_generate)
     calls = []
 
-    def explain_all(findings, ctx, on_done=None):
+    def explain_all(findings, ctx, on_done=None, **_):
         calls.append(len(findings))
         return _fake_explain(findings, ctx, on_done)
 
