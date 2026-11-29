@@ -28,6 +28,15 @@ inputs:
   python-version:
     description: Python used for greenline and for running your tests.
     default: "3.12"
+  explain:
+    description: Add an AI explanation to every finding ("true"/"false"). Needs perun-base-url and perun-api-key.
+    default: "false"
+  perun-base-url:
+    description: Perun API address, including the API version path. Pass it from a secret or variable.
+    default: ""
+  perun-api-key:
+    description: Perun API key. Pass it from a secret, e.g. secrets.PERUN_API_KEY; it is never printed.
+    default: ""
 
 outputs:
   score:
@@ -46,7 +55,14 @@ outputs:
 #           with: { fetch-depth: 0 }        # greenline needs the base branch's history
 #         - run: pip install -r requirements.txt   # whatever your tests need
 #         - uses: wroole/DTHackathon2026@main
-#           with: { fail-above: "60" }
+#           with:
+#             fail-above: "60"
+#             explain: "true"                                  # optional AI explanations
+#             perun-base-url: ${{ vars.PERUN_BASE_URL }}
+#             perun-api-key: ${{ secrets.PERUN_API_KEY }}
+#
+# AI answers are kept between runs (GitHub's cache), so a pull request only waits for, and pays for,
+# explanations of findings that are new or changed since the last run.
 #
 # Inputs reach the shell only through environment variables, never as ${{ }} inside a script,
 # so a crafted branch name or input cannot inject commands.
@@ -64,6 +80,16 @@ runs:
         ACTION_PATH: ${{ github.action_path }}
       run: python -m pip install --quiet "$ACTION_PATH"
 
+    # Saved AI answers from earlier runs: an unchanged finding gets its explanation without a new
+    # request. Each run saves under a new key; restore-keys picks the newest earlier one.
+    - name: Restore saved AI answers
+      if: inputs.explain == 'true'
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/greenline/cache/llm
+        key: greenline-ai-answers-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: greenline-ai-answers-
+
     - name: Analyze
       id: analyze
       shell: bash
@@ -72,6 +98,9 @@ runs:
         REF: ${{ inputs.ref }}
         CHECKS: ${{ inputs.checks }}
         PROJECT_DIR: ${{ inputs.project-dir }}
+        EXPLAIN: ${{ inputs.explain }}
+        PERUN_BASE_URL: ${{ inputs.perun-base-url }}
+        PERUN_API_KEY: ${{ inputs.perun-api-key }}
         OUT: ${{ runner.temp }}/greenline
       run: |
         mkdir -p "$OUT"
@@ -81,6 +110,14 @@ runs:
         args=(compare "$base" "$REF" --cache-dir "$OUT/cache" --format json)
         [ -n "$CHECKS" ] && args+=(--checks "$CHECKS")
         [ -n "$PROJECT_DIR" ] && args+=(--project-dir "$PROJECT_DIR")
+        if [ "$EXPLAIN" = "true" ]; then
+          # Pull requests from forks get no secrets: run without explanations instead of failing.
+          if [ -n "$PERUN_API_KEY" ] && [ -n "$PERUN_BASE_URL" ]; then
+            args+=(--explain)
+          else
+            echo "::warning::explain is on, but perun-base-url or perun-api-key is empty (for example in a pull request from a fork); running without AI explanations."
+          fi
+        fi
         if ! greenline "${args[@]}" > "$OUT/report.json"; then
           echo "::error::greenline could not analyze this change (see the log above)."
           exit 2

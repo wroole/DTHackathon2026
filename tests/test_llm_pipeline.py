@@ -138,3 +138,54 @@ def test_screen_gets_the_report_early_and_leaving_stops_the_remaining_requests(t
     assert live.state()[1] and len(calls) < 6   # stopped early: not every request was sent
     error = live._future.exception()
     assert isinstance(error, GreenlineError) and error.code == "cancelled"
+
+
+def _empty_tests(repo, count):
+    for i in range(count):
+        (repo / f"tests/test_empty_{i}.py").write_text(f"def test_empty_{i}():\n    pass\n")
+
+
+def test_terminal_text_waits_only_for_the_explanations_it_shows(tiny_repo, tmp_path, monkeypatch):
+    import time
+
+    from greenline.cli import _analyze_streaming
+
+    calls = []
+    answer = transport(calls)
+
+    def slow(self, model, prompt):
+        time.sleep(0.3)
+        return answer(self, model, prompt)
+    monkeypatch.setattr("greenline.llm.perun.PerunConfig.complete", slow)
+    _empty_tests(tiny_repo, 8)
+    request = AnalysisRequest(repo=tiny_repo, base="", refs=[], checks=["empty_tests"],
+                              explain=True, cache_dir=tmp_path / "cache")
+    printed = []
+
+    def print_early(preview, live):  # like the text output: shows the last two findings as cards
+        shown = preview.findings[-2:]
+        for f in reversed(shown):
+            live.want(f.id)
+        printed.extend(live.wait(f) for f in shown)
+    report = _analyze_streaming(request, None, print_early)
+    assert [f.explanation is not None for f in printed] == [True, True]  # the shown cards were explained
+    assert len(calls) < 8                                     # the unshown rest was not all requested
+    assert all(f.explanation is None for f in report.findings)  # the report printed, same scores
+    assert report.findings[-1].id == printed[-1].id
+
+
+def test_terminal_text_still_reports_a_missing_key(tiny_repo, tmp_path, monkeypatch):
+    from greenline.cli import _analyze_streaming
+    from greenline.errors import GreenlineError
+    from greenline.llm.perun import LLMError
+
+    def rejected(self, model, prompt):
+        raise LLMError("no_api_key")
+    monkeypatch.setattr("greenline.llm.perun.PerunConfig.complete", rejected)
+    _empty_tests(tiny_repo, 3)
+    request = AnalysisRequest(repo=tiny_repo, base="", refs=[], checks=["empty_tests"],
+                              explain=True, cache_dir=tmp_path / "cache")
+    printed = []
+    with pytest.raises(GreenlineError) as error:
+        _analyze_streaming(request, None, lambda preview, live: printed.extend(live.wait(f) for f in preview.findings))
+    assert error.value.code == "no_api_key" and len(printed) == 3  # the findings still printed first
