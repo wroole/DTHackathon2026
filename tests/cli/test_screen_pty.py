@@ -34,9 +34,9 @@ def test_fullscreen_lifecycle(tmp_path, ending):
     output = bytearray()
     pos = 0
 
-    def until(marker):
+    def until(marker, timeout=10):
         nonlocal pos
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + timeout
         while marker not in output[pos:]:
             assert time.monotonic() < deadline, bytes(output[-1000:])
             if select.select([master], [], [], 0.2)[0]:
@@ -44,14 +44,16 @@ def test_fullscreen_lifecycle(tmp_path, ending):
         pos = output.index(marker, pos) + len(marker)
 
     try:
-        until(b"\x1b[?1049h")
+        # Interpreter/package startup on a mounted filesystem can be much slower than a redraw.
+        until(b"\x1b[?1049h", timeout=45)
+        until(b"Working tree")
         until(b"R Run")  # no input sent yet
         assert not termios.tcgetattr(slave)[3] & (termios.ECHO | termios.ICANON)
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 12, 80, 0, 0))
         until(b"\x1b[12;1H")  # resize redraws the footer without another key
         until(b"R Run")
         os.write(master, b"\x1b[B\x1b[B\x1b[C")  # skip "Project folder", then next action
-        until(b"Second ref (B)")
+        until(b"Candidate (B)")
         os.write(master, b"\x1b[C")  # show the saved fixture without calling the real analyzer
         until(b"Saved report")
         os.write(master, b"r")

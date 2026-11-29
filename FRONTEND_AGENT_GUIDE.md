@@ -5,6 +5,8 @@ The product and the overall plan are in [PLAN.md](PLAN.md) and [PROJECT.md](PROJ
 
 > **Status (2026-11-29):** most of the work this guide plans is done. See "Where the project stands" in [AGENTS.md](AGENTS.md) before starting anything.
 
+**Current full-project flow on `wroole`:** the workspace defaults to **check → Working tree**; choosing **Git revision** reveals the ref editor. **compare** shows **Baseline (A)** and **Candidate (B)**. Both the launcher and direct CLI send `base=""`, `refs=[]` / `[ref]` / `[A,B]`, and `max_mutants=0` for Auto or the explicit manual limit. Display options stay local. Full-project interactive reports open on the measurement overview (→ Findings, Esc Back). Use `meta.analysis` for effective refs, warnings and unavailable results; an incomplete measurement exits 2, otherwise `--fail-above` gates head/B. Legacy saved reports retain their gate. Finding matching and quality-change conclusions await backend evidence.
+
 ## 0. Role and boundaries
 
 **The agent owns:** `greenline/cli.py` (the whole CLI: commands, flags, exit codes), `greenline/render/` (interactive view, text, md, sarif), `greenline/messages.py`, `demo-repo/`, `bench/tasks.md`, `README.md`, `slides/`, and the CLI/render tests.
@@ -14,7 +16,7 @@ The product and the overall plan are in [PLAN.md](PLAN.md) and [PROJECT.md](PROJ
 from greenline.api import analyze
 from greenline.models import AnalysisRequest, Report
 
-req = AnalysisRequest(repo=..., base=..., refs=[...], checks=[...] or None, explain=..., seed=...)
+req = AnalysisRequest(repo=..., base="", refs=refs, max_mutants=limit, checks=checks, explain=explain, seed=seed)
 report: Report = analyze(req, on_progress=progress_cb)   # the ONLY backend call for check/compare
 ```
 - **Check flags (`--checks`) go into the request.** They decide which checks **run**. Display filters (section 2) only decide what is **shown**.
@@ -64,10 +66,10 @@ Nothing here reads a `Report` field, so none of it gets thrown away when the con
 - Error messages never include stack traces, absolute internal paths or secret values.
 
 ### 1.4 The CLI itself (`cli.py`, typer): the frontend builds it
-- Commands: `check [--base main]`, `compare <ref_a> <ref_b> [--base main]`, `show <report.json>`, `llm-variance <ref> --runs N`, `bench <dir>`.
+- Commands: `check [ref]`, `compare <ref_a> <ref_b>`, `show <report.json>`, `llm-variance <ref> --runs N`, `bench <dir>`.
 - Request flags, which go into `AnalysisRequest`: `--checks mutation,duplication,...` (comma list, validated against `CheckName`, default all), `--explain`, `--seed N`, `--max-mutants N`, `--offline`, `--cache-dir PATH`, `--import-sarif PATH` (repeatable; check that the file exists before calling the backend), `--project-dir PATH` (repos with several projects; also the "Project folder" field in the start screen).
 - Output flags (frontend-only): `--format text|json|md|sarif`, `--interactive`/`-i`, `--quiet`/`--verbose`, the filters from section 2, `--fail-above N`.
-- **Exit codes:** `0` OK, `1` any patch score above `--fail-above`, `2` tool error (`GreenlineError`). `--debug` shows tracebacks, nothing else does.
+- **Exit codes:** `0` OK, `1` a completed head/B score above `--fail-above`, `2` incomplete analysis or tool error. `--debug` shows tracebacks, nothing else does.
 - A `--help` text for each command and flag, with an example, from `messages.py`.
 - Until the backend is real, `api.analyze` is a stub that returns `fixtures/mock_report.json`, so you can build the whole CLI from hour 1.
 

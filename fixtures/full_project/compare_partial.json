@@ -1,0 +1,115 @@
+{
+  "schema_version": "2",
+  "tool_version": "0.1.0",
+  "command": "compare",
+  "request": {
+    "repo": ".",
+    "base": "",
+    "refs": [
+      "old",
+      "new"
+    ],
+    "checks": [
+      "empty_tests"
+    ],
+    "explain": false,
+    "seed": 0,
+    "max_mutants": 0,
+    "offline": false,
+    "cache_dir": null,
+    "import_sarif": [],
+    "project_dir": "svc"
+  },
+  "checks_run": [
+    "empty_tests"
+  ],
+  "external_tools": [],
+  "refs": {
+    "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "A": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "B": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "scores": {
+    "B": {
+      "total": 5,
+      "parts": [
+        {
+          "check": "empty_tests",
+          "points": 5,
+          "count": 1,
+          "note": null
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "emp-76e18d82",
+      "patch": "B",
+      "check": "empty_tests",
+      "severity": "medium",
+      "file": "svc/test_total.py",
+      "lines": [
+        1,
+        2
+      ],
+      "why": "test_total() has no assertion: it passes whatever the code does",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": "def test_total():\n    pass",
+      "evidence": [],
+      "explanation": null
+    }
+  ],
+  "hash": "73386f85dbe31793ec73ab366e80323784024e261976b53e2ebc5184c10a7362",
+  "meta": {
+    "stub": true,
+    "stubbed": [],
+    "analysis": {
+      "warnings": [],
+      "same_revision": false,
+      "complete": false,
+      "patches": {
+        "A": {
+          "source": "revision",
+          "requested_ref": "old",
+          "effective_ref": "old",
+          "scope": "project_missing",
+          "python_files": 0,
+          "checks_run": [],
+          "skipped_checks": {
+            "empty_tests": "project_missing"
+          },
+          "complete": false,
+          "tests": {
+            "status": "not_requested",
+            "collected": null,
+            "executed": null
+          },
+          "coverage": null,
+          "mutation": null
+        },
+        "B": {
+          "source": "revision",
+          "requested_ref": "new",
+          "effective_ref": "new",
+          "scope": "ready",
+          "python_files": 1,
+          "checks_run": [
+            "empty_tests"
+          ],
+          "skipped_checks": {},
+          "complete": true,
+          "tests": {
+            "status": "not_requested",
+            "collected": null,
+            "executed": null
+          },
+          "coverage": null,
+          "mutation": null
+        }
+      }
+    }
+  }
+}

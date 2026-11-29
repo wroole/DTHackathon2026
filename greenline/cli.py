@@ -50,6 +50,8 @@ from greenline.render import (
 from greenline.render.filters import VALID_EVIDENCE_KINDS
 from greenline.render.interactive import browse_report, page, report_title
 from greenline.render.launcher import INTERACTIVE_VIEW, Setup, choose_run
+from greenline.render.overview import exit_code as _compute_exit_code
+from greenline.render.progress import WorkspaceCancelled, run_in_screen, stage_label
 from greenline.render.screen import Screen, ScreenUnavailable, open_screen
 from greenline.render.style import make_console
 
@@ -98,15 +100,19 @@ def _workspace(screen: Screen) -> int:
     setup = Setup()
     notice, code = "", 0
 
-    def progress(stage: str, done: int, total: int) -> None:
-        rows = [f"{done} of {total} done", "", messages.LAUNCH_BUSY_WAIT]
-        screen.draw(messages.LAUNCH_BUSY, messages.STAGE_LABELS.get(stage, stage), rows, "")
-
     while choose_run(screen, setup, notice):
         screen.draw(messages.LAUNCH_BUSY, messages.LAUNCH_LOADING, [], "")
         try:
-            report = (_read_report(setup.report_path) if setup.action == "show"
-                      else _analyze_request(setup.request(), progress))
+            if setup.action == "show":
+                report = _read_report(setup.report_path)
+            else:
+                request = setup.request()
+                report = run_in_screen(screen, lambda progress: _analyze_request(request, progress))
+        except WorkspaceCancelled as exc:
+            if exc.quit_ui:
+                return 2
+            notice, code = messages.format_error("cancelled"), 2
+            continue
         except (_CliValidationError, GreenlineError) as exc:
             notice, code = messages.format_error(exc.code, exc.detail), 2
             continue
@@ -217,14 +223,6 @@ def _build_render_options(
     )
 
 
-def _compute_exit_code(report: Report, fail_above: int | None) -> int:
-    if fail_above is None:
-        return 0
-    if any(score.total > fail_above for score in report.scores.values()):
-        return 1
-    return 0
-
-
 def _serialize_report(report: Report, fmt: str, opts: RenderOptions) -> str:
     if fmt == "json":
         return report.model_dump_json(indent=2)  # full saved report, including hidden findings
@@ -263,7 +261,7 @@ def _aux_format(raw: str) -> str:
 def _analyze_request(request: AnalysisRequest, on_progress: Callable[[str, int, int], None] | None) -> Report:
     if not request.repo.is_dir():
         raise _CliValidationError("not_git")
-    if not (1 <= request.max_mutants <= 1000):
+    if not (0 <= request.max_mutants <= 1000):
         raise _CliValidationError("bad_max_mutants")
     _validate_sarif_paths(request.import_sarif)
     return analyze(request, on_progress=on_progress)
@@ -282,7 +280,7 @@ def _run_with_progress(
     console = make_console(no_color=no_color, file=sys.stderr)
     progress = Progress(
         SpinnerColumn(),
-        TextColumn("[progress.description]{task.description}"),
+        TextColumn("{task.description}", style="progress.description", markup=False),
         BarColumn(),
         TextColumn("{task.completed}/{task.total}"),
         TimeElapsedColumn(),
@@ -292,8 +290,11 @@ def _run_with_progress(
     tasks: dict[str, TaskID] = {}
 
     def on_progress(stage: str, done: int, total: int) -> None:
-        label = messages.STAGE_LABELS.get(stage, stage.title())
-        safe_total = max(1, total)
+        label = stage_label(stage)
+        if stage.partition(":")[0] == "mutation_budget":
+            progress.console.print(Text(f"{label}: " + messages.PROGRESS_BUDGET.format(done=done, total=total)))
+            return
+        safe_total = max(0, total)
         if stage not in tasks:
             tasks[stage] = progress.add_task(label, total=safe_total)
         progress.update(tasks[stage], completed=min(done, safe_total), total=safe_total)
@@ -305,12 +306,12 @@ def _run_with_progress(
 def _execute_analysis(
     *,
     repo: Path,
-    base: str,
+    base: str | None,
     refs: list[str],
     checks: str | None,
     explain: bool,
     seed: int,
-    max_mutants: int,
+    max_mutants: int | None,
     offline: bool,
     cache_dir: Path | None,
     import_sarif: list[Path] | None,
@@ -330,6 +331,10 @@ def _execute_analysis(
     debug: bool,
 ) -> None:
     try:
+        if base is not None:
+            raise _CliValidationError("removed_base")
+        if max_mutants is not None and not 1 <= max_mutants <= 1000:
+            raise _CliValidationError("bad_max_mutants")
         fmt_clean = fmt.strip().lower()
         if fmt_clean not in _VALID_FORMATS:
             raise _CliValidationError("invalid_format", {"value": fmt})
@@ -350,12 +355,12 @@ def _execute_analysis(
 
         request = AnalysisRequest(
             repo=repo,
-            base=base,
+            base="",
             refs=refs,
             checks=parsed_checks,
             explain=explain,
             seed=seed,
-            max_mutants=max_mutants,
+            max_mutants=0 if max_mutants is None else max_mutants,
             offline=offline,
             cache_dir=cache_dir,
             import_sarif=list(import_sarif or []),
@@ -390,13 +395,13 @@ def _execute_analysis(
 
 @app.command(help=messages.CMD_CHECK_HELP)
 def check(
-    ref: str = typer.Argument("HEAD", help="Git ref or branch to check."),
+    ref: Optional[str] = typer.Argument(None, help=messages.HELP_REF),
     repo: Path = typer.Option(Path("."), "--repo", exists=True, file_okay=False, help=messages.HELP_REPO),
-    base: str = typer.Option("main", "--base", help=messages.HELP_BASE),
+    base: Optional[str] = typer.Option(None, "--base", hidden=True),
     checks: Optional[str] = typer.Option(None, "--checks", help=messages.HELP_CHECKS),
     explain: bool = typer.Option(False, "--explain", help=messages.HELP_EXPLAIN),
     seed: int = typer.Option(0, "--seed", help=messages.HELP_SEED),
-    max_mutants: int = typer.Option(60, "--max-mutants", help=messages.HELP_MAX_MUTANTS),
+    max_mutants: Optional[int] = typer.Option(None, "--max-mutants", help=messages.HELP_MAX_MUTANTS),
     offline: bool = typer.Option(False, "--offline", help=messages.HELP_OFFLINE),
     cache_dir: Optional[Path] = typer.Option(None, "--cache-dir", help=messages.HELP_CACHE_DIR),
     import_sarif: Optional[list[Path]] = typer.Option(None, "--import-sarif", help=messages.HELP_IMPORT_SARIF),
@@ -418,7 +423,7 @@ def check(
     _execute_analysis(
         repo=repo,
         base=base,
-        refs=[ref],
+        refs=[] if ref is None else [ref],
         checks=checks,
         explain=explain,
         seed=seed,
@@ -445,14 +450,14 @@ def check(
 
 @app.command(help=messages.CMD_COMPARE_HELP)
 def compare(
-    ref_a: str = typer.Argument(..., help="First ref/patch (A)."),
-    ref_b: str = typer.Argument(..., help="Second ref/patch (B)."),
+    ref_a: str = typer.Argument(..., help=messages.HELP_REF_A),
+    ref_b: str = typer.Argument(..., help=messages.HELP_REF_B),
     repo: Path = typer.Option(Path("."), "--repo", exists=True, file_okay=False, help=messages.HELP_REPO),
-    base: str = typer.Option("main", "--base", help=messages.HELP_BASE),
+    base: Optional[str] = typer.Option(None, "--base", hidden=True),
     checks: Optional[str] = typer.Option(None, "--checks", help=messages.HELP_CHECKS),
     explain: bool = typer.Option(False, "--explain", help=messages.HELP_EXPLAIN),
     seed: int = typer.Option(0, "--seed", help=messages.HELP_SEED),
-    max_mutants: int = typer.Option(60, "--max-mutants", help=messages.HELP_MAX_MUTANTS),
+    max_mutants: Optional[int] = typer.Option(None, "--max-mutants", help=messages.HELP_MAX_MUTANTS),
     offline: bool = typer.Option(False, "--offline", help=messages.HELP_OFFLINE),
     cache_dir: Optional[Path] = typer.Option(None, "--cache-dir", help=messages.HELP_CACHE_DIR),
     import_sarif: Optional[list[Path]] = typer.Option(None, "--import-sarif", help=messages.HELP_IMPORT_SARIF),

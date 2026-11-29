@@ -15,6 +15,7 @@ from greenline import messages
 from greenline._compat import ALL_CHECKS, Finding, Report
 from greenline.render.evidence import render_evidence_item
 from greenline.render.filters import RenderOptions, apply_filters
+from greenline.render.overview import exit_code, has_measurements, incomplete, overview
 from greenline.render.style import (
     SOURCE_BADGE_STYLES,
     framed_table,
@@ -24,9 +25,19 @@ from greenline.render.style import (
 )
 
 
-def _compute_verdict(report: Report) -> tuple[str, int]:
+def _compute_verdict(report: Report) -> tuple[str, int | None]:
     """Build the primary 1-line verdict and headline risk score from report fields."""
     scores = report.scores
+    if has_measurements(report):
+        target = "B" if report.command == "compare" else "head"
+        value = scores[target].total if target in scores else None
+        if incomplete(report):
+            return (messages.COMPARE_INCOMPLETE if report.command == "compare" else messages.CHECK_INCOMPLETE), value
+        if report.command == "compare":
+            # Display the two measurements. Equal scores alone cannot prove equal quality.
+            return messages.MEASURED_RISK.format(a=scores["A"].total, b=value), value
+        if not report.findings:
+            return messages.NO_SELECTED_FINDINGS, value
     if report.meta.get("stubbed") and not any(f.source != "external" for f in report.findings):
         return messages.INCOMPLETE_EMPTY, max((s.total for s in scores.values()), default=0)
     if report.command == "compare" and "A" in scores and "B" in scores:
@@ -85,12 +96,15 @@ def _render_summary_header(
     header = Text()
     if notice := messages.report_notice(full_report.meta):
         header.append(notice + "\n", style="bold")
-    header.append(verdict_text, style=score_color(headline_score))
+    header.append(verdict_text, style="yellow" if incomplete(full_report) else score_color(headline_score or 0))
 
-    ref_bits = [f"{k}={v}" for k, v in full_report.refs.items()]
-    sub = Text(" | ".join(ref_bits), style="dim")
-
-    console.print(Panel(Group(header, sub), title=Text("greenline"), expand=True))
+    if has_measurements(full_report):
+        title = messages.COMPARE_SUMMARY if full_report.command == "compare" else messages.CHECK_SUMMARY
+        console.print(Panel(Group(header, overview(full_report).render()), title=Text(title), expand=True))
+    else:
+        ref_bits = [f"{k}={v}" for k, v in full_report.refs.items()]
+        sub = Text(" | ".join(ref_bits), style="dim")
+        console.print(Panel(Group(header, sub), title=Text("greenline"), expand=True))
 
     counts = Counter(f.severity for f in full_report.findings if f.source != "external")
     checks_str = ", ".join(messages.CHECK_LABELS.get(c, c) for c in full_report.checks_run)
@@ -282,20 +296,23 @@ def render_text(
         verdict_text, headline_score = _compute_verdict(report)
         if notice := messages.report_notice(report.meta):
             verdict_text = f"{notice} {verdict_text}"
-        exit_code = 1 if (fail_above is not None and any(s.total > fail_above for s in report.scores.values())) else 0
+        if has_measurements(report):
+            verdict_text = " ".join([verdict_text, *overview(report).notes])
         console.print(
             Text(
                 messages.VERDICT_QUIET.format(
                     verdict=verdict_text,
-                    score=headline_score,
+                    score=f"{headline_score}/100" if headline_score is not None else messages.NOT_AVAILABLE,
                     findings=len(filtered.findings),
-                    exit_code=exit_code,
+                    exit_code=exit_code(report, fail_above),
                 )
             )
         )
         return
 
     _render_summary_header(report, console)
+    if opts.mode == "verbose" and not has_measurements(report):
+        console.print(Text(messages.LEGACY_MEASUREMENTS, style="dim"))
 
     if not filtered.findings:
         console.print()

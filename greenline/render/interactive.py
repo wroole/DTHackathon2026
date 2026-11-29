@@ -5,12 +5,13 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable
 
-from rich.console import Console, RenderableType
+from rich.console import Console, Group, RenderableType
 from rich.text import Text
 
 from greenline import messages
 from greenline.models import Finding, Report, Severity
 from greenline.render.filters import RenderOptions, apply_filters
+from greenline.render.overview import has_measurements, incomplete, overview
 from greenline.render.screen import Screen, ScreenUnavailable, move, open_screen, single_line, tail
 from greenline.render.style import get_severity_style
 from greenline.render.text import _compute_verdict, render_finding_card, render_text
@@ -19,11 +20,16 @@ from greenline.render.text import _compute_verdict, render_finding_card, render_
 def report_title(title: str, report: Report) -> str:
     if report.meta.get("stub"):
         return f"{messages.STUB_BADGE} · {title}"
-    return f"{messages.PARTIAL_BADGE} · {title}" if report.meta.get("stubbed") else title
+    return f"{messages.PARTIAL_BADGE} · {title}" if incomplete(report) or report.meta.get("stubbed") else title
 
 
 def page(screen: Screen, title: str, subtitle: str, content: Callable[[int], RenderableType]) -> bool:
     """Scroll *inside* the viewport. True = quit the application, False = go back."""
+    return _page_action(screen, title, subtitle, content) == "quit"
+
+
+def _page_action(screen: Screen, title: str, subtitle: str, content: Callable[[int], RenderableType], *,
+                 open_findings: bool = False) -> str:
     offset, width = 0, 0
     lines: list[Text] = []
     while True:
@@ -34,12 +40,15 @@ def page(screen: Screen, title: str, subtitle: str, content: Callable[[int], Ren
             lines = [Text.assemble(*[(single_line(seg.text), seg.style) for seg in row if not seg.control]) for row in segments]
         last = max(0, len(lines) - screen.capacity)
         offset = min(offset, last)
-        screen.draw(title, subtitle, lines, messages.INTERACTIVE_DETAIL_HINT, offset=offset)
+        hint = messages.OVERVIEW_HINT if open_findings else messages.INTERACTIVE_DETAIL_HINT
+        screen.draw(title, subtitle, lines, hint, offset=offset)
         key = screen.key()
         if key.lower() == "q":
-            return True
+            return "quit"
         if key in ("left", "esc"):
-            return False
+            return "back"
+        if open_findings and key in ("right", "enter", " "):
+            return "findings"
         offset = move(key, offset, last + 1, screen.capacity)
 
 
@@ -72,6 +81,22 @@ def finding_table(findings: list[Finding], *, show_patch: bool) -> tuple[Text, l
 
 
 def browse_report(screen: Screen, report: Report, opts: RenderOptions) -> bool:
+    if not has_measurements(report):
+        return _browse_findings(screen, report, opts)
+    title = messages.COMPARE_SUMMARY if report.command == "compare" else messages.CHECK_SUMMARY
+    summary = overview(report).render()
+    notice = messages.report_notice(report.meta)
+    body = Group(Text(notice), summary) if notice else summary
+    verdict, _ = _compute_verdict(report)
+    while True:
+        action = _page_action(screen, report_title(title, report), verdict, lambda width: body, open_findings=True)
+        if action != "findings":
+            return action == "quit"
+        if _browse_findings(screen, report, opts):
+            return True
+
+
+def _browse_findings(screen: Screen, report: Report, opts: RenderOptions) -> bool:
     index = 0
     verdict, _ = _compute_verdict(report)
     only: Severity | None = None  # the [f] filter is exact; opts.min_severity (start option) is a minimum

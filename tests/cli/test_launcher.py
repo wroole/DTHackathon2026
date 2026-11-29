@@ -61,9 +61,9 @@ def test_arrows_configure_repo_and_flags_without_enter(tmp_path, monkeypatch):
     repo.mkdir()
     keys = ["right", "end", " ",                  # select directory without typing a path
             "down", "down", "right",             # skip "Project folder", then compare
-            *["down"] * 4, " ", "a", " ", "esc",  # mutation only
-            "down", "right", "down", " ",         # explain and offline
-            "down", "right", "down", "left",      # seed 1, max mutants 59
+            *["down"] * 3, " ", "a", " ", "esc",  # mutation only
+            "down", "right",                     # explain
+            "down", "right", "down", "right", "down", "left",  # seed 1, Manual, limit 59
             "down", "right", "r",                # CI gate at 0 and run
             "right", "left", "esc", "q"]           # detail, list, settings, quit
     preview = Report.model_validate_json((FIXTURES / "mock_report.json").read_bytes())
@@ -71,8 +71,8 @@ def test_arrows_configure_repo_and_flags_without_enter(tmp_path, monkeypatch):
         code, frames = launch(keys)
     assert code == 1
     analyze.assert_called_once()
-    assert analyze.call_args.args == (AnalysisRequest(repo=repo, refs=["HEAD~1", "HEAD"], checks=["mutation"],
-                                                     explain=True, offline=True, seed=1, max_mutants=59),)
+    assert analyze.call_args.args == (AnalysisRequest(repo=repo, base="", refs=["HEAD~1", "HEAD"], checks=["mutation"],
+                                                     explain=True, seed=1, max_mutants=59),)
     assert callable(analyze.call_args.kwargs["on_progress"])
     assert "Workspace" in frames[0] and "Fixture preview" in frames[-2]
     assert repo.name in frames[-1] and "[x]" in frames[-1]
@@ -88,20 +88,20 @@ def test_launcher_can_read_saved_report_in_place_without_analysis(tmp_path, monk
     assert any("Fixture preview · json" in f and '"schema_version"' in f for f in frames)
 
 
-def test_error_is_correctable_in_same_screen_and_defaults_run_with_one_key(tmp_path, monkeypatch):
+def test_revision_error_is_correctable_in_same_screen(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     report = Report.model_validate_json((FIXTURES / "mock_report.json").read_bytes())
     with patch("greenline.cli.analyze", side_effect=[GreenlineError("bad_ref", {"ref": "HEAD"}), report]) as analyze:
-        code, frames = launch(["r", *["down"] * 4, " ", "clear", *"topic", "tab", "r", "q"])
+        code, frames = launch([*["down"] * 3, "right", "down", "r", " ", "clear", *"topic~37", "tab", "r", "q"])
     assert code == 0 and analyze.call_count == 2
-    assert analyze.call_args_list[0].args == (AnalysisRequest(repo=tmp_path, refs=["HEAD"]),)
-    assert analyze.call_args_list[1].args[0].refs == ["topic"]
+    assert analyze.call_args_list[0].args == (AnalysisRequest(repo=tmp_path, base="", refs=["HEAD"], max_mutants=0),)
+    assert analyze.call_args_list[1].args[0].refs == ["topic~37"]
     assert any("could not be resolved" in frame for frame in frames)
 
 
 def test_nothing_selected_does_not_fall_back_to_running_all_checks():
     with patch("greenline.cli.analyze") as analyze:
-        code, frames = launch([*["down"] * 5, "right", "a", "esc", "r", "q"])
+        code, frames = launch([*["down"] * 4, "right", "a", "esc", "r", "q"])
     assert code == 0 and messages.LAUNCH_SELECT_CHECK in frames[-1]
     analyze.assert_not_called()
 
@@ -112,7 +112,7 @@ def test_display_filters_do_not_change_the_gate_or_the_request():
         code, frames = launch(["end", "up", "right",           # display options
                                "down", "left",                 # high severity
                                "down", "right", "a", "esc", "esc",  # hide all checks in the view only
-                               *["up"] * 4, "right", "r", "q"])  # gate at zero
+                               *["up"] * 3, "right", "r", "q"])  # gate at zero
     assert code == 1 and analyze.call_count == 1
     assert analyze.call_args.args[0].checks is None
     assert "No findings match" in frames[-1] and "Fixture preview" in frames[-1]
@@ -145,12 +145,68 @@ def test_fixed_size_opening_frame_and_keyboard_focus(width):
     assert not choose_run(screen, Setup(repo=Path("project")))
     first, second = (frame.splitlines() for frame in frames)
     assert len(first) == len(second) == 12
-    assert "greenline · Workspace" in first[0] and "1–7 of 16" in first[0]  # title in the top border
+    assert "greenline · Workspace" in first[0] and "1–7 of 13" in first[0]  # title in the top border
     assert inside(first[1]) == messages.LAUNCH_READY
     assert inside(first[3]) == "› Repository          project"
     assert inside(first[4]) == "Project folder      whole repo"
     assert inside(second[4]) == "› Project folder      whole repo"  # the down arrow moved the focus
     assert messages.LAUNCH_HINT in first[-1] and messages.LAUNCH_HINT in second[-1]  # hint in the bottom border
+
+
+def test_source_picker_and_compare_fields_follow_the_selected_action():
+    setup = Setup()
+    default = setup.request()
+    assert (default.refs, default.base, default.max_mutants) == ([], "", 0)
+    screen, frames = keyboard([*["down"] * 3, " ", "down", " ", "up", "right", "q"])
+    assert not choose_run(screen, setup)
+    assert "Working tree" in frames[0] and "Mutation budget" in frames[0] and "Auto" in frames[0]
+    assert all("Offline" not in frame and "Cache directory" not in frame for frame in frames)
+    assert "Base ref" not in frames[0] and "Revision " not in frames[0]
+    assert any("Git revision" in f and "Revision            HEAD" in f for f in frames)
+    assert "Baseline (A)" in frames[-1] and "Candidate (B)" in frames[-1] and "A → B" in frames[-1]
+    assert "Source " not in frames[-1] and setup.request().refs == ["HEAD~1", "HEAD"]
+
+
+def test_custom_compare_refs_and_manual_budget_survive_switches():
+    setup = Setup(action="compare", focus="ref_a")
+    keys = [" ", "clear", *"release~125", "tab", "down", " ", "clear", *"ab1cd23", "tab", "r"]
+    assert choose_run(keyboard(keys)[0], setup)
+    setup.focus = "budget"
+    assert choose_run(keyboard([" ", "down", " ", "r"])[0], setup)
+    req = setup.request()
+    assert (req.refs, req.base, req.max_mutants) == (["release~125", "ab1cd23"], "", 60)
+    assert "max_mutants" in setup.fields()
+    assert choose_run(keyboard(["delete", "r"])[0], setup)
+    assert setup.request().max_mutants == 0 and "max_mutants" not in setup.fields()
+
+
+def test_full_comparison_summary_opens_findings_and_returns_to_the_same_summary():
+    report = Report.model_validate_json((FIXTURES / "full_project/compare_partial.json").read_bytes())
+    with patch("greenline.cli.analyze", return_value=report) as analyze:
+        code, frames = launch(["down", "down", "right", "r", "right", "right", "left", "esc", "q"])
+    assert code == 2 and analyze.call_count == 1
+    assert "Project comparison" in frames[-1] and "Comparison incomplete" in frames[-1]
+    assert "Baseline (A)" in frames[-1] and "Candidate (B)" in frames[-1]
+    assert any("Findings" in f and "Location" in f for f in frames)
+    assert any("svc/test_total.py:1" in f and "PgUp/PgDn" in f for f in frames)
+
+
+@pytest.mark.parametrize(("keys", "back"), [(["esc", "q"], True), (["q"], False)])
+def test_slow_run_can_be_cancelled_and_joined_from_the_workspace(keys, back):
+    joined = []
+
+    def slow(request, on_progress):
+        on_progress("mutation_budget:B:abcdef123456789", 4, 20)
+        on_progress("mutation:B:abcdef123456789", 0, 4)
+        assert on_progress.cancel_event.wait(5)
+        joined.append(True)
+        raise GreenlineError("cancelled")
+
+    with patch("greenline.cli.analyze", side_effect=slow):
+        code, frames = launch(["r", *keys])
+    assert code == 2 and joined == [True]
+    assert any("Running mutations · B (abcdef123456)" in f and "Selected 4 mutants · budget 20" in f for f in frames)
+    assert ("Workspace" in frames[-1]) == back
 
 
 def test_missing_repo_is_rejected_directly(tmp_path):

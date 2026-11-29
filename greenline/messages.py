@@ -14,13 +14,14 @@ APP_HELP = (
 )
 
 CMD_CHECK_HELP = (
-    "Analyze a single ref/branch against base.\n\n"
-    "Example: greenline check --repo ./my-project --base main --checks mutation,duplication"
+    "Check the full Python project. With no REF, use the working tree, including uncommitted files. "
+    "Pass a Git revision to check its committed contents instead.\n\n"
+    "Examples: greenline check --checks empty_tests; greenline check HEAD~1"
 )
 
 CMD_COMPARE_HELP = (
-    "Compare two patches (ref_a vs ref_b) against base.\n\n"
-    "Example: greenline compare patch-a patch-b --base main --explain"
+    "Compare two complete Git revisions: baseline A → candidate B. Each version runs its own selected checks.\n\n"
+    "Example: greenline compare main~5 main --checks mutation,duplication"
 )
 
 CMD_SHOW_HELP = (
@@ -43,17 +44,20 @@ CMD_BENCH_HELP = (
 # ---------------------------------------------------------------------------
 HELP_REPO = "Path to the git repository to analyze."
 HELP_BASE = "Base branch or commit to diff against (default: main)."
+HELP_REF = "Optional branch, tag, commit SHA or revision expression. Omit for the working tree."
+HELP_REF_A = "Baseline revision (A): branch, tag, SHA or expression such as main~5."
+HELP_REF_B = "Candidate revision (B) to compare with A."
 HELP_CHECKS = (
     "Comma-separated checks to RUN: mutation,duplication,scattering,"
     "change_sim,empty_tests,crap,no_coverage."
 )
 HELP_EXPLAIN = "Explain every finding with Perun / deepseek-v4.1-flash (PERUN_API_KEY in .env or warm cache)."
 HELP_SEED = "Deterministic seed for mutation selection and hypothesis."
-HELP_MAX_MUTANTS = "Maximum number of mutants to execute (default: 60)."
+HELP_MAX_MUTANTS = "Manual mutation limit per version (1–1000). Default: Auto, calculated after coverage."
 HELP_OFFLINE = "Use cached LLM responses only; never call the network."
 HELP_CACHE_DIR = "Override LLM/analysis cache directory."
 HELP_IMPORT_SARIF = "Import external SARIF 2.1.0 file (Ruff, Semgrep, Sonar). Repeatable."
-HELP_PROJECT_DIR = "Repo-relative folder of the Python project to analyze (monorepos): pytest runs there, only its changes are checked."
+HELP_PROJECT_DIR = "Check this entire repo-relative project folder and run its tests there (default: whole repository)."
 LAUNCH_VIEW_HELP = ("interactive (-i): a full-screen list of findings you move through with the arrow keys, "
                     "the same as `greenline check ... -i`. text, json, md, sarif: the report as a scrollable page.")
 HELP_FORMAT = "Output format: text, json, md, or sarif. JSON saves the complete report, including hidden findings."
@@ -66,7 +70,7 @@ HELP_SEVERITY = "Display filter: minimum severity to show (low, medium, high)."
 HELP_FILE = "Display filter: glob pattern on repo-relative file path (e.g. 'dispatch/*.py')."
 HELP_TOP = "Display filter: show only the first N findings after sorting."
 HELP_FINDING = "Display filter: inspect one specific finding id in full detail."
-HELP_FAIL_ABOVE = "Exit with code 1 if any analyzed patch risk score exceeds N."
+HELP_FAIL_ABOVE = "Exit 1 if the completed check or candidate B exceeds N. An incomplete analysis exits 2."
 HELP_NO_COLOR = "Disable colored output (also respects NO_COLOR env var)."
 HELP_DEBUG = "Show tracebacks on unexpected errors."
 HELP_RUNS = "Number of uncached LLM review runs to compare."
@@ -86,10 +90,12 @@ CHECK_LABELS: dict[str, str] = {
 }
 
 STAGE_LABELS: dict[str, str] = {
-    "worktree": "Preparing git worktrees",
-    "coverage": "Building line coverage map",
-    "mutation": "Running mutation tests",
-    "checks": "Running maintainability checks",
+    "worktree": "Preparing snapshot",
+    "coverage": "Running tests and collecting coverage",
+    "candidates": "Finding covered mutation candidates",
+    "mutation_budget": "Mutation budget",
+    "mutation": "Running mutations",
+    "checks": "Running checks",
     "explain": "Generating AI explanations",
 }
 
@@ -101,7 +107,39 @@ VERDICT_COMPARE_RISK = "Patch {worst} carries higher risk ({worst_score}/100 vs 
 VERDICT_EQUAL = "Patches A and B have the same risk score ({score}/100)"
 VERDICT_CLEAN = "Clean: no maintainability lies detected · Risk {score}/100"
 VERDICT_ISSUES = "Maintainability risks found ({count} findings) · Risk {score}/100"
-VERDICT_QUIET = "{verdict} | score={score}/100 | findings={findings} | exit={exit_code}"
+VERDICT_QUIET = "{verdict} | score={score} | findings={findings} | exit={exit_code}"
+NOT_AVAILABLE = "Not available"
+CHECK_SUMMARY = "Full-project check"
+COMPARE_SUMMARY = "Project comparison · A → B"
+CHECK_INCOMPLETE = "Analysis incomplete"
+COMPARE_INCOMPLETE = "Comparison incomplete"
+SAME_REVISION = "Both references resolve to the same revision."
+MEASURED_RISK = "Measured risk: A {a}/100 → B {b}/100"
+NO_SELECTED_FINDINGS = "No findings from the selected checks."
+NO_MEASURED_FINDINGS = "No findings from the checks that completed."
+LEGACY_MEASUREMENTS = "Full-project measurements: Not available in this saved report."
+REF_CLAMPED = ("Warning ({side}): requested {requested}, but only {steps} first-parent steps are available "
+               "locally. Using {effective} ({sha}).")
+SMALL_SAMPLE = "{side}: small mutation sample (fewer than three killed or survived)."
+MUTATION_PARTIAL = "{side}: mutation outcomes unavailable ({timeout} timed out, {error} errors)."
+SKIPPED_REASON = "{side} · {checks} skipped: {reason}."
+TEST_STATES = {"passed": "Tests passed", "failed": "Tests failed", "no_tests_collected": "No tests collected",
+               "no_tests_executed": "No tests executed", "environment_error": "Test environment error",
+               "timed_out": "Analysis timed out", "not_requested": "Tests not requested", "not_run": "Tests not run"}
+SKIP_REASONS = {**TEST_STATES, "no_python_files": "No Python files found", "project_missing": "Project folder missing",
+                "no_coverage_data": "No coverage data", "no_covered_candidates": "No covered mutation candidates",
+                "unavailable": "Check unavailable"}
+OVERVIEW_HINT = "↑↓ Scroll   → or Space Findings   Esc Back   Q Quit"
+PROGRESS_COUNT = "{done} of {total} done"
+PROGRESS_BUDGET = "Selected {done} mutants · budget {total}"
+METRIC_COLUMNS = ("Measurement", "Result", "Δ B−A")
+METRIC_LABELS = {"files": "Python files", "risk": "Measured risk", "tests": "Tests", "collected": "Tests collected",
+                 "executed_tests": "Tests executed", "coverage": "Function statements covered", "checks": "Checks run"}
+MUTATION_METRICS = {"eligible_candidates": "Eligible candidates", "covering_tests": "Covering tests",
+                    "executed": "Mutations run", "killed": "Killed", "survived": "Survived",
+                    "timeout": "Timed out", "error": "Errors"}
+BUSY_HINT = "Esc Cancel   Q Quit"
+BUSY_CANCELLING = "Cancelling analysis and cleaning up…"
 
 SUMMARY_LINE = "Summary: {high} HIGH · {med} MED · {low} LOW  |  Checks: {checks}"
 EXTERNAL_GROUP_HEADER = "From {tool} (imported) · not scored"
@@ -137,10 +175,13 @@ LAUNCH_HEADER = "Workspace"
 LAUNCH_HINT = "↑↓ Move   ←→ Change   Space Open   R Run   Q Quit"
 LAUNCH_ACTION = "Action"
 LAUNCH_REPO = "Repository"
-LAUNCH_BASE = "Base ref"
-LAUNCH_REF = "Ref to check"
-LAUNCH_REF_A = "First ref (A)"
-LAUNCH_REF_B = "Second ref (B)"
+LAUNCH_SOURCE = "Source"
+WORKING_TREE = "Working tree"
+GIT_REVISION = "Git revision"
+LAUNCH_REF = "Revision"
+LAUNCH_REF_A = "Baseline (A)"
+LAUNCH_REF_B = "Candidate (B)"
+ACTION_LABELS = {"check": "check · Full project", "compare": "compare · A → B", "show": "show · Saved report"}
 LAUNCH_REPORT = "Saved report"
 LAUNCH_CHECKS = "Checks to run"
 LAUNCH_EXPLAIN = "AI explanations"
@@ -155,12 +196,15 @@ LAUNCH_FINDING = "Finding ID"
 LAUNCH_NO_COLOR = "No color"
 LAUNCH_DISPLAY_HINT = "↑↓ Move   ←→ Change   Space Edit   Delete Reset   Esc Back"
 LAUNCH_DISPLAY_HELP = "Display filters change the view only. JSON keeps the complete report."
-LAUNCH_REF_HINT = "←→ Common refs   Space Edit a custom ref"
-LAUNCH_OFFLINE = "Offline"
+LAUNCH_REF_HINT = "←→ Common refs   Space Edit a branch, tag, SHA or main~N"
+LAUNCH_SOURCE_HELP = "Working tree includes uncommitted files. Git revision checks a saved commit."
 LAUNCH_SEED = "Seed"
-LAUNCH_MAX_MUTANTS = "Max mutants"
+LAUNCH_BUDGET = "Mutation budget"
+BUDGET_AUTO = "Auto"
+BUDGET_MANUAL = "Manual"
+LAUNCH_MAX_MUTANTS = "Mutants per version"
+LAUNCH_BUDGET_HELP = "Auto after coverage: max(20, ceil(10 × √covering tests)), capped by candidates."
 LAUNCH_GATE = "Fail above"
-LAUNCH_CACHE = "Cache directory"
 LAUNCH_SARIF = "Import SARIF"
 LAUNCH_PROJECT_DIR = "Project folder"
 LAUNCH_WHOLE_REPO = "whole repo"
@@ -168,7 +212,7 @@ LAUNCH_PROJECT_DIR_HELP = ("Only for repos that hold several projects: the folde
                            "e.g. fastapi_app. Space to type it, Delete to go back to the whole repo.")
 LAUNCH_RUN = "Run"
 LAUNCH_READY = "Space to browse folders. Press R to run with the settings below."
-LAUNCH_ACTION_HELP = "Check one ref, compare two refs, or open a saved report."
+LAUNCH_ACTION_HELP = "Check a full project, compare baseline A → candidate B, or open a saved report."
 LAUNCH_DEFAULT = "default"
 LAUNCH_OFF = "off"
 LAUNCH_NONE = "none"
@@ -196,7 +240,6 @@ INTERACTIVE_HEADER = "Findings"
 INTERACTIVE_HINT = "↑↓ Move   → or Space Inspect   F Severity   Esc Back   Q Quit"
 INTERACTIVE_DETAIL_HINT = "↑↓ Scroll   PgUp/PgDn Page   ← or Esc Back   Q Quit"
 INTERACTIVE_SEVERITY = "Minimum severity"
-LAUNCH_BUSY_WAIT = "Your project's tests are running. This can take a minute; the screen updates after each step."
 INTERACTIVE_ONLY_SEVERITY = "Show only severity"  # the in-view [f] filter: exact match
 INTERACTIVE_SELECT_HINT = "↑↓ Move   Space Select   Esc Back"
 
@@ -204,6 +247,8 @@ INTERACTIVE_SELECT_HINT = "↑↓ Move   Space Select   Esc Back"
 # Error Messages (what happened + what to do; never paths/secrets/tracebacks)
 # ---------------------------------------------------------------------------
 ERROR_TEMPLATES: dict[str, str] = {
+    "removed_base": "--base is no longer used. Use 'greenline check [REF]' for one full project or 'greenline compare A B' for two revisions.",
+    "cancelled": "Analysis cancelled.",
     "not_git": "Target repository is not a valid git repository. Pass --repo PATH pointing to a git repo.",
     "bad_ref": "Git reference '{ref}' could not be resolved. Check branch/commit name with 'git branch -a'.",
     "bad_request": "Invalid {field} '{value}': {reason}.",
@@ -221,7 +266,7 @@ ERROR_TEMPLATES: dict[str, str] = {
     "sarif_not_found": "SARIF file '{value}' does not exist. Verify the --import-sarif path.",
     "invalid_sarif": "Could not read valid SARIF 2.1.0 JSON from '{value}'. Export SARIF 2.1.0 from Ruff/Semgrep/Sonar.",
     "report_not_found": "Report file '{value}' was not found. Generate one first with '--format json > report.json'.",
-    "invalid_report": "File '{value}' is not a valid greenline JSON report (schema v1 expected).",
+    "invalid_report": "File '{value}' is not a valid greenline JSON report.",
     "invalid_severity": "Invalid --severity '{value}'. Choose one of: low, medium, high.",
     "invalid_only": "Invalid --only evidence kind '{value}'. Choose from: mutant, related, counterexample, explanation.",
     "invalid_format": "Invalid --format '{value}'. Choose one of: text, json, md, sarif.",
@@ -246,6 +291,8 @@ def report_notice(meta: dict[str, Any]) -> str:
 
 
 def empty_message(meta: dict[str, Any]) -> str:
+    if isinstance(analysis := meta.get("analysis"), dict):
+        return NO_SELECTED_FINDINGS if analysis.get("complete") is True else NO_MEASURED_FINDINGS
     return INCOMPLETE_EMPTY if meta.get("stubbed") else EMPTY_REPORT_MESSAGE
 
 

@@ -2,7 +2,7 @@
 from typing import Any, Literal
 
 ErrorCode = Literal["perun_config", "offline_cache_miss", "cache_error", "not_git", "bad_ref", "bad_request", "tests_fail_on_base", "no_coverage_data",
-                    "no_api_key", "network", "empty_diff", "timeout", "bad_sarif"]
+                    "no_api_key", "network", "empty_diff", "timeout", "bad_sarif", "cancelled", "bad_max_mutants"]
 
 
 class GreenlineError(Exception):

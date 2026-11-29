@@ -1,4 +1,7 @@
 import os
+import socket
+import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -8,7 +11,7 @@ from greenline import runner
 
 
 def test_argv_is_not_a_shell(tmp_path: Path):
-    res = runner.run(["echo", "a; touch pwned"], tmp_path, 5)
+    res = runner.run([sys.executable, "-c", "import sys; print(sys.argv[1])", "a; touch pwned"], tmp_path, 5)
     assert res.returncode == 0 and "a; touch pwned" in res.stdout_tail
     assert not (tmp_path / "pwned").exists()
 
@@ -19,6 +22,19 @@ def test_secrets_do_not_reach_child(tmp_path: Path, monkeypatch):
     res = runner.run_python(tmp_path, "import os; print(sorted(os.environ))", 10)
     assert "PERUN_API_KEY" not in res.stdout_tail
     assert "AWS_SECRET_ACCESS_KEY" not in res.stdout_tail
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows Job Object startup gate")
+def test_target_cannot_start_when_job_assignment_fails(tmp_path, monkeypatch):
+    from greenline.platforms import windows
+
+    def unavailable(*args):
+        raise OSError("job assignment unavailable")
+
+    monkeypatch.setattr(windows, "_assign", unavailable)
+    with pytest.raises(OSError, match="job assignment unavailable"):
+        runner.run_python(tmp_path, "from pathlib import Path; Path('started').touch()", 5)
+    assert not (tmp_path / "started").exists()
 
 
 @pytest.mark.skipif(not os.path.exists("/proc/self/environ"), reason="Linux /proc only")
@@ -33,6 +49,7 @@ def test_child_cannot_read_parent_environ_or_mem(tmp_path: Path):
     assert "READ" not in res.stdout_tail and res.stdout_tail.count("denied") == 2
 
 
+@pytest.mark.skipif(os.name != "posix", reason="per-file size limits are POSIX-only")
 def test_file_size_is_capped(tmp_path: Path):
     code = ("import signal; signal.signal(signal.SIGXFSZ, signal.SIG_IGN)\n"
             f"open('big', 'wb').write(b'0' * ({runner.FILE_SIZE_LIMIT_BYTES} + 1))\n")
@@ -40,19 +57,50 @@ def test_file_size_is_capped(tmp_path: Path):
     assert (tmp_path / "big").stat().st_size <= runner.FILE_SIZE_LIMIT_BYTES
 
 
-def test_timeout_kills_whole_process_group(tmp_path: Path):
-    pidfile = tmp_path / "child.pid"
-    code = ("import subprocess, sys, time\n"
-            "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
-            f"open({str(pidfile)!r}, 'w').write(str(p.pid))\n"
-            "time.sleep(60)\n")
-    start = time.monotonic()
-    res = runner.run_python(tmp_path, code, timeout_s=2)
-    assert res.timed_out and time.monotonic() - start < 10
-    grandchild = int(pidfile.read_text())
-    time.sleep(0.2)
-    with pytest.raises(ProcessLookupError):
-        os.kill(grandchild, 0)
+@pytest.mark.parametrize("end", ["success", "failure", "timeout", "interrupt"])
+def test_termination_releases_grandchild_resources(tmp_path: Path, monkeypatch, end):
+    # Binding the same port again checks resource release on Windows and POSIX, including when
+    # an orphaned process has exited but its PID has not yet been reaped by init.
+    child = ("import socket,time; from pathlib import Path; s=socket.socket(); "
+             "s.bind(('127.0.0.1',0)); s.listen(); "
+             "Path('port').write_text(str(s.getsockname()[1])); time.sleep(60)")
+    code = ("import subprocess,sys,time\nfrom pathlib import Path\n"
+            f"subprocess.Popen([sys.executable, '-c', {child!r}])\n"
+            "while not Path('port').exists(): time.sleep(0.01)\n")
+    if end in ("timeout", "interrupt"):
+        code += "time.sleep(60)"
+    elif end == "failure":
+        code += "sys.exit(3)"
+    if end == "interrupt":
+        wait = subprocess.Popen.wait
+
+        def interrupt(proc, timeout=None):
+            if timeout is not None:
+                deadline = time.monotonic() + 5
+                while not (tmp_path / "port").exists() and time.monotonic() < deadline:
+                    time.sleep(0.02)
+                raise KeyboardInterrupt
+            return wait(proc)
+
+        monkeypatch.setattr(subprocess.Popen, "wait", interrupt)
+        with pytest.raises(KeyboardInterrupt):
+            runner.run_python(tmp_path, code, 10)
+    else:
+        res = runner.run_python(tmp_path, code, 2 if end == "timeout" else 10)
+        assert res.timed_out == (end == "timeout")
+        if not res.timed_out:
+            assert res.returncode == (3 if end == "failure" else 0)
+    port = int((tmp_path / "port").read_text())
+    deadline = time.monotonic() + 2
+    with socket.socket() as probe:
+        while True:
+            try:
+                probe.bind(("127.0.0.1", port))
+                break
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.02)
 
 
 def test_output_is_truncated_to_tail(tmp_path: Path):

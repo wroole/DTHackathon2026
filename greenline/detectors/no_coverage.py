@@ -1,4 +1,4 @@
-"""no_coverage: changed lines that no test executes, one finding per function.
+"""no_coverage: in-scope statements that no test executes, one finding per function.
 
 A function's untested lines are reported together (with the exact line numbers), so one function
 never turns into a long list of tiny findings. Severity: medium when 3+ of its changed statements
@@ -6,7 +6,8 @@ are untested, low otherwise. Test files are skipped.
 Only statements inside functions count: module-level lines run at import, outside any test context.
 """
 import ast
-from pathlib import Path, PurePosixPath
+import tokenize
+from pathlib import Path
 
 from greenline.models import Context, Finding
 from greenline.mutator.arid import is_test_file  # noqa: F401  (also used by crap, empty_tests)
@@ -20,7 +21,8 @@ _MEDIUM_MIN_STATEMENTS = 3
 
 def parse(worktree: Path, file: str) -> tuple[str, ast.Module] | None:
     try:
-        text = (worktree / file).read_text(encoding="utf-8")
+        with tokenize.open(worktree / file) as stream:
+            text = stream.read()
         return text, ast.parse(text)
     except (OSError, SyntaxError, UnicodeDecodeError, ValueError):
         return None  # unreadable or not valid Python: nothing we can say about its lines
@@ -81,8 +83,9 @@ def detect(ctx: Context) -> list[Finding]:
             text, tree = parsed
             covered = set(cov.get(file, {}))
             src = text.splitlines()
+            scope = set(changed)
             for func, stmts in function_statements(tree):
-                groups = _ranges(set(changed), covered, sorted(stmts))
+                groups = _ranges(scope, covered, sorted(stmts))
                 if not groups:
                     continue
                 count = sum(len(g) for g in groups)
@@ -94,6 +97,6 @@ def detect(ctx: Context) -> list[Finding]:
                     id=finding_id("no_coverage", patch.name, file, (start, end), snippet),
                     patch=patch.name, check="no_coverage", file=file, lines=(start, end),
                     severity="medium" if count >= _MEDIUM_MIN_STATEMENTS else "low",
-                    why=f"{count} changed statement(s) in {func.name}() run in no test (lines {spans})",
+                    why=f"{count} statement(s) in {func.name}() run in no test (lines {spans})",
                     snippet=snippet))
     return findings

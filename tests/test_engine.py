@@ -1,4 +1,5 @@
 from pathlib import Path
+from threading import Event
 
 import pytest
 
@@ -36,20 +37,18 @@ def test_apply_spec_char_and_byte_columns():
     assert engine.apply_spec(text, spec("s", 1, 0, 1, "+", "-")) is None  # stale span
 
 
-def test_execute_statuses_and_isolation(ctx: Context, monkeypatch):
-    monkeypatch.setattr(engine, "MUTANT_TIMEOUT_S", 3.0)
+def test_execute_statuses_and_isolation(ctx: Context):
     specs = [
         spec("m-kill", 2, 14, 15, "+", "-"),                      # add(1, 2) == 3 catches it
         spec("m-surv", 2, 12, 17, "a + b", "b + a", origin="llm"),  # equivalent: survives
         spec("m-stale", 2, 12, 13, "z", "y"),                     # span doesn't hold "z"
-        spec("m-hang", 2, 12, 17, "a + b", "__import__('time').sleep(60)"),
         spec("m-uncov", 7, 13, 15, ">=", ">"),                    # no covering test: not executed
     ]
     progress = []
     results = engine.execute(specs, ctx, on_progress=lambda *a: progress.append(a), max_workers=2)
     assert [(r.spec.id, r.status) for r in results] == [
-        ("m-hang", "timeout"), ("m-kill", "killed"), ("m-stale", "error"), ("m-surv", "survived")]
-    assert progress[-1] == ("mutation", 4, 4)
+        ("m-kill", "killed"), ("m-stale", "error"), ("m-surv", "survived")]
+    assert progress[-1] == ("mutation", 3, 3)
     assert "a + b" in (ctx.patches[0].worktree / "calc.py").read_text()  # shared worktree untouched
 
     findings = engine.results_to_findings(results, ctx)
@@ -58,3 +57,56 @@ def test_execute_statuses_and_isolation(ctx: Context, monkeypatch):
     assert (f.check, f.lines, f.source, f.severity) == ("mutation", (2, 2), "mechanical", "medium")
     assert f.evidence[0].tests == ["tests/test_calc.py::test_add"]
     assert "-    total = a + b" in f.evidence[0].diff and "+    total = b + a" in f.evidence[0].diff
+
+
+def test_hanging_mutant_times_out(ctx: Context, monkeypatch):
+    # Restrict the short deadline to this case: normal pytest startup can itself take several seconds.
+    monkeypatch.setattr(engine, "MUTANT_TIMEOUT_S", 3.0)
+    hang = spec("m-hang", 2, 12, 17, "a + b", "__import__('time').sleep(60)")
+    result, = engine.execute([hang], ctx)
+    assert result.spec == hang and result.status == "timeout"
+    assert engine.results_to_findings([result], ctx) == []
+
+
+def test_auto_budget_and_sampling_cover_files_and_functions(tmp_path):
+    assert [engine.auto_budget(t) for t in (0, 4, 5, 25, 36, 100, 400)] == [0, 20, 23, 50, 60, 100, 200]
+    specs = []
+    for file in ("a.py", "b.py", "c.py"):
+        (tmp_path / file).write_text("def a():\n    return 1\n\ndef b():\n    return 2\n")
+        for line in (2, 5):
+            for n in range(30):
+                s = spec(f"{file}-{line}-{n}", line, 11, 12, "1", str(n + 3))
+                specs.append(s.model_copy(update={"file": file}))
+    picked = engine.select(specs, 6, 17, tmp_path)
+    assert len({(s.file, s.line) for s in picked}) == 6
+    assert picked == engine.select(list(reversed(specs)), 6, 17, tmp_path)
+    other = [s.model_copy(update={"patch": "A", "id": "A-" + s.id}) for s in specs]
+    assert [(s.file, s.line, s.replacement) for s in picked] == [
+        (s.file, s.line, s.replacement) for s in engine.select(other, 6, 17, tmp_path)]
+
+
+def test_interrupted_batch_does_not_process_the_queue(tmp_path, monkeypatch):
+    from greenline.models import MutantResult
+    ctx = Context(repo_root=tmp_path, base_ref="b", cache_dir=tmp_path, checks=["mutation"], seed=0,
+                  coverage={"B": {"calc.py": {2: ["test_id"]}}},
+                  patches=[PatchCtx(name="B", ref="b", worktree=tmp_path, changed={"calc.py": [2]})])
+    second_started = Event()
+    started = []
+
+    def work(s, wt, tests, proj, cancel):
+        started.append(s.id)
+        if s.id == "0":
+            assert second_started.wait(5)
+        else:
+            second_started.set()
+            assert cancel.wait(5)  # already-running jobs receive cancellation before executor shutdown
+        return MutantResult(spec=s, status="killed", tests=tests)
+
+    def interrupt(stage, done, total):
+        if done:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(engine, "_run_one", work)
+    with pytest.raises(KeyboardInterrupt):
+        engine.execute([spec(str(i), 2, 0, 1, "a", "b") for i in range(100)], ctx, interrupt, max_workers=2)
+    assert sorted(started) == ["0", "1"]

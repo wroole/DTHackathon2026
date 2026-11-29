@@ -14,6 +14,8 @@ from greenline.models import (
     MutantEv,
     RelatedEv,
     Report,
+    Score,
+    ScorePart,
 )
 from greenline.report import TOOL_VERSION, finalize, finding_id, placeholder_score
 
@@ -122,6 +124,37 @@ def edge_reports() -> dict[str, Report]:
     }
 
 
+def full_project_reports() -> dict[str, Report]:
+    """Examples of the rollout metadata for UI development; keep the legacy mock fixtures intact."""
+    def side(source, ref, ran, *, status="not_requested", scope="ready", skipped=None):
+        return {"source": source, "requested_ref": ref, "effective_ref": ref, "scope": scope,
+                "python_files": 1 if scope == "ready" else 0, "checks_run": ran,
+                "skipped_checks": skipped or {}, "complete": not skipped,
+                "tests": {"status": status, "collected": None, "executed": None},
+                "coverage": None, "mutation": None}
+
+    empty = _f("head", "empty_tests", "medium", "test_total.py", (1, 2),
+               "test_total() has no assertion: it passes whatever the code does", "def test_total():\n    pass")
+    score = Score(total=5, parts=[ScorePart(check="empty_tests", points=5, count=1)])
+    digest = "worktree:" + "d" * 64
+    check = Report(tool_version=TOOL_VERSION, command="check", refs={"base": digest, "head": digest},
+                   request=AnalysisRequest(repo=Path("."), base="", refs=[], checks=["empty_tests"], max_mutants=0),
+                   checks_run=["empty_tests"], scores={"head": score}, findings=[empty], meta={"stub": True,
+                       "stubbed": [], "analysis": {"warnings": [], "same_revision": False, "complete": True,
+                                             "patches": {"head": side("working_tree", None, ["empty_tests"])}}})
+    a = side("revision", "old", [], scope="project_missing", skipped={"empty_tests": "project_missing"})
+    b = side("revision", "new", ["empty_tests"])
+    new = empty.model_copy(update={"patch": "B", "file": "svc/test_total.py", "id": finding_id(
+        "empty_tests", "B", "svc/test_total.py", empty.lines, empty.snippet)})
+    compare = Report(tool_version=TOOL_VERSION, command="compare", refs={"base": "a" * 40, "A": "a" * 40, "B": "b" * 40},
+                     request=AnalysisRequest(repo=Path("."), base="", refs=["old", "new"], checks=["empty_tests"],
+                                             project_dir=Path("svc"), max_mutants=0),
+                     checks_run=["empty_tests"], scores={"B": score}, findings=[new], meta={"stub": True,
+                         "stubbed": [], "analysis": {"warnings": [], "same_revision": False, "complete": False,
+                                                    "patches": {"A": a, "B": b}}})
+    return {"check": finalize(check), "compare_partial": finalize(compare)}
+
+
 def build() -> dict[Path, str]:
     """Every fixture path -> its JSON text."""
     checks = [c for c in ALL_CHECKS if c != "scattering"]  # partial checks_run on purpose
@@ -134,6 +167,7 @@ def build() -> dict[Path, str]:
     for preview in out.values():  # also label the samples opened directly with `greenline show`
         preview.meta["stub"] = True
     out.update({HERE / "edge" / f"{k}.json": v for k, v in edge_reports().items()})
+    out.update({HERE / "full_project" / f"{k}.json": v for k, v in full_project_reports().items()})
     return {p: r.model_dump_json(indent=2) + "\n" for p, r in out.items()}
 
 

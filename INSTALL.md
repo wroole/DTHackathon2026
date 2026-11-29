@@ -34,26 +34,29 @@ greenline
 ```
 
 The bare command immediately opens a full-screen workspace, with the current
-directory and **check HEAD against main** selected. No startup confirmation is
+directory and **check → Working tree** selected. No startup confirmation is
 needed. Use **↑/↓** to move between settings, **←/→** to change values, and
 **Space** to open a picker or toggle a checkbox. In **Repository**, browse with
 the arrows and press **Space** on a folder to select it. **Action** also offers
 **compare** and **show** (a saved JSON report). **Project folder** is only for repos that hold several
 projects: type the folder of the Python project to check (e.g. `fastapi_app`); empty means the whole
-repo. For refs, cycle common values
-with **←/→**, or use **Space** to edit a custom branch name and **Tab** to save. **Display options**
+repo. For **check**, choose **Source → Git revision** to reveal the **Revision** field. For **compare**,
+edit **Baseline (A)** and **Candidate (B)**. Cycle common refs with **←/→**, or use **Space** to enter a
+branch, tag, SHA or `main~N` and **Tab** to save. **Mutation budget** defaults to **Auto**; **Manual**
+reveals **Mutants per version**. **Display options**
 sets verbosity, severity, visible checks, evidence, and other display filters. **Show results as**
-chooses how the result opens: **interactive (-i)** (the default) is the full-screen list of findings,
+chooses how the result opens: **interactive (-i)** (the default) opens the full-project overview and findings,
 the same as `greenline check ... -i`; text, json, md and sarif show the report as a scrollable page.
 
-Press **R** from the workspace to run. In the report, use **↑/↓** to select a
+Press **R** from the workspace to run, or **Esc** during analysis to cancel and return to settings.
+Press **→** in the overview to browse findings. In the list, use **↑/↓** to select a
 finding, **→** to inspect it, **F** to show only one severity, and **Esc** to go back. **Q** quits from the
 workspace or report and restores your original terminal screen. The menu, progress,
 results and errors stay within the terminal window. For scripts or pipes, use a subcommand:
 
 ```sh
 greenline check --repo "/path/to/my project" --checks empty_tests --offline
-greenline compare patch-a patch-b --repo "/path/to/my project" --base main --format json > report.json
+greenline compare patch-a patch-b --repo "/path/to/my project" --format json > report.json
 greenline show report.json --interactive
 ```
 
@@ -61,10 +64,10 @@ Replace the example paths and refs with your own. For instance, use
 `--repo "C:\work\my project"` in PowerShell or `--repo "/mnt/c/work/my project"`
 for the same directory in WSL. Save JSON as UTF-8 (for
 example, using Bash or PowerShell 7.4+ redirection). `--repo` defaults to the
-current directory; `check` defaults to `HEAD` against `main`. `greenline --help`
+current directory; `check` uses the current files and `check HEAD` uses the last commit. `greenline --help`
 lists all commands, including `llm-variance` and `bench`. `greenline check --help`
 lists the analysis, display and CI flags. Exit codes are `0` for success, `1`
-when a score exceeds `--fail-above`, and `2` for a usage or analysis error.
+when the check or candidate B exceeds `--fail-above`, and `2` for a usage error or incomplete analysis.
 
 ## What runs in this build?
 
@@ -82,14 +85,13 @@ analysis; the supplied sample reports are explicitly labeled **Fixture preview**
 a directory. It does not install that project's requirements or select its
 `.venv`. The existing test runner uses greenline's own Python interpreter. To
 run checks that execute target tests, use a dedicated environment containing
-both greenline and the target's test dependencies. For those checks use Linux
-or WSL: process-group cleanup in the runner uses POSIX APIs. On native Windows
-the workspace, saved reports and the static `--checks empty_tests` check work.
+both greenline and the target's test dependencies. The runner has been tested on native Windows
+and on Linux (Ubuntu/WSL); macOS is configured in the CI matrix.
 
 Tests run with a clean environment (no API keys or other secrets), so start any service they need
 (database, Redis, …) yourself first. In a repo with several projects, pass `--project-dir` (or set
 **Project folder**) so the tests run from that project's folder with its own pytest settings. If the
-tests fail before analysis starts, the error lists the failing tests, the reason and a hint.
+tests fail, the overview shows the test status, skipped checks and any available environment hint.
 
 To reproduce the clean-install check from a development checkout, run
 `python -m pytest tests/packaging/install.py`. It uses temporary uv tool and

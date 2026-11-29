@@ -85,7 +85,7 @@ def test_no_coverage_reports_one_finding_per_function(tmp_path: Path):
     ctx = make_ctx(tmp_path, {7: ["t"], 8: ["t"], 12: ["t"], 13: ["t"], 17: ["t"]})
     finding, = no_coverage.detect(ctx)
     assert finding.lines == (14, 23) and finding.severity == "medium"
-    assert finding.why == "9 changed statement(s) in surcharge() run in no test (lines 14-16, 18-23)"
+    assert finding.why == "9 statement(s) in surcharge() run in no test (lines 14-16, 18-23)"
     assert "    ..." in finding.snippet  # the tested line 17 is left out of the snippet
 
 

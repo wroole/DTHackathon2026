@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from typer.testing import CliRunner
 
 from greenline.api import GreenlineError
@@ -33,8 +34,6 @@ def test_check_builds_expected_analysis_request(tmp_path: Path) -> None:
                 "feature-x",
                 "--repo",
                 str(tmp_path),
-                "--base",
-                "develop",
                 "--checks",
                 "mutation,duplication",
                 "--explain",
@@ -54,7 +53,7 @@ def test_check_builds_expected_analysis_request(tmp_path: Path) -> None:
     assert len(captured) == 1
     req = captured[0]
     assert req.repo == tmp_path
-    assert req.base == "develop"
+    assert req.base == ""
     assert req.refs == ["feature-x"]
     assert req.checks == ["mutation", "duplication"]
     assert req.explain is True
@@ -63,6 +62,30 @@ def test_check_builds_expected_analysis_request(tmp_path: Path) -> None:
     assert req.offline is True
     assert req.cache_dir == tmp_path / "cache"
     assert req.import_sarif == [sarif_file]
+
+
+@pytest.mark.parametrize(("args", "refs", "budget"), [
+    (["check"], [], 0), (["check", "HEAD"], ["HEAD"], 0),
+    (["compare", "topic~123", "main", "--max-mutants", "60"], ["topic~123", "main"], 60),
+])
+def test_sources_and_auto_vs_manual(args, refs, budget):
+    report = Report.model_validate_json((FIXTURES / "mock_report.json").read_bytes())
+    with patch("greenline.cli.analyze", return_value=report) as analyze:
+        result = runner.invoke(app, [*args, "--quiet"])
+    assert result.exit_code == 0, result.output
+    analyze.assert_called_once()
+    req = analyze.call_args.args[0]
+    assert (req.refs, req.base, req.max_mutants) == (refs, "", budget)
+
+
+@pytest.mark.parametrize("args", [["check"], ["compare", "a", "b"]])
+def test_removed_base_and_invalid_manual_limit_fail_before_analysis(args):
+    with patch("greenline.cli.analyze") as analyze:
+        for flag, value, message in [("--base", "main", "greenline compare A B"),
+                                     ("--max-mutants", "0", "between 1 and 1000")]:
+            result = runner.invoke(app, [*args, flag, value])
+            assert result.exit_code == 2 and message in result.stderr
+        analyze.assert_not_called()
 
 
 def test_unknown_check_exits_2() -> None:

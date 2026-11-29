@@ -2,28 +2,79 @@
 
 - Applied by position: the span text must equal spec.original, else status "error" (stale spec).
   Columns are character offsets (tokenize); ast's UTF-8 byte offsets are accepted as a fallback.
-- Isolation: each worker process copies a patch worktree once, then restores the one file after each mutant.
+- Isolation: each test subprocess runs on a fresh copy; even side effects in other files are discarded.
 - Only the tests covering spec.line run. Uncovered mutants are not executed (no_coverage reports them).
 - Results are sorted by spec.id, so parallel order never reaches the report.
 """
+import ast
 import difflib
+import hashlib
+import math
 import os
 import shutil
 import tempfile
+import tokenize
+from collections import defaultdict, deque
 from collections.abc import Callable
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, CancelledError, ThreadPoolExecutor, wait
+from itertools import islice
 from pathlib import Path
+from threading import Event
 
 from greenline import runner
 from greenline.models import Context, Finding, MutantEv, MutantResult, MutantSpec
 from greenline.report import finding_id
+from greenline.mutator.arid import is_test_file
 
 # shortcut: fixed per-mutant timeout; derive it from the measured suite duration if mutants time out wrongly
 MUTANT_TIMEOUT_S = 30.0
 _PYTEST_ERROR_CODES = {4, 5}  # usage error / no tests collected: our test ids are wrong, not a kill
 
-_worker_root: Path | None = None
-_worker_copies: dict[str, Path] = {}
+MAX_WORKERS = 4
+
+
+def auto_budget(test_count: int) -> int:
+    return max(20, math.isqrt(100 * test_count - 1) + 1) if test_count else 0
+
+
+def select(specs: list[MutantSpec], budget: int, seed: int, root: Path) -> list[MutantSpec]:
+    """Round-robin across files and functions, with seed-ranked ties independent of the A/B label."""
+    if len(specs) <= budget:
+        return specs
+
+    def rank(key):
+        return hashlib.sha256(repr((seed, key)).encode()).digest(), key
+
+    def interleave(groups):
+        queues = deque(iter(groups[k]) for k in sorted(groups, key=rank))
+        while queues:
+            queue = queues.popleft()
+            if (entry := next(queue, None)) is not None:
+                yield entry
+                queues.append(queue)
+
+    by_file = defaultdict(list)
+    for spec in specs:
+        by_file[spec.file].append(spec)
+    files = {}
+    for file, candidates in by_file.items():
+        with tokenize.open(root / file) as stream:
+            tree = ast.parse(stream.read())
+        # Only index the lines of candidates. Inner functions override their enclosing function.
+        groups = defaultdict(list)
+        funcs = sorted((n.lineno, n.end_lineno, n.name) for n in ast.walk(tree)
+                       if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)))
+        active, cursor = [], 0
+        for spec in sorted(candidates, key=lambda s: s.line):
+            while cursor < len(funcs) and funcs[cursor][0] <= spec.line:
+                active.append(funcs[cursor])
+                cursor += 1
+            active = [f for f in active if f[1] >= spec.line]
+            groups[active[-1][:1] if active else ()].append(spec)
+        for group in groups.values():
+            group.sort(key=lambda s: rank((file, s.line, s.col, s.operator, s.replacement)))
+        files[file] = interleave(groups)
+    return list(islice(interleave(files), budget))
 
 
 def _span_offsets(text: str, spec: MutantSpec) -> tuple[int, int] | None:
@@ -56,20 +107,6 @@ def apply_spec(text: str, spec: MutantSpec) -> str | None:
     return text[:span[0]] + spec.replacement + text[span[1]:]
 
 
-def _init_worker(root: str) -> None:
-    global _worker_root
-    _worker_root = Path(root)
-
-
-def _copy_for(worktree: Path) -> Path:
-    key = str(worktree)
-    if key not in _worker_copies:
-        dest = Path(tempfile.mkdtemp(dir=_worker_root)) / "wt"
-        shutil.copytree(worktree, dest, symlinks=True, ignore=shutil.ignore_patterns(".git"))
-        _worker_copies[key] = dest
-    return _worker_copies[key]
-
-
 def _status(res: runner.RunResult) -> str:
     if res.timed_out:
         return "timeout"
@@ -80,21 +117,26 @@ def _status(res: runner.RunResult) -> str:
     return "killed"  # failing tests, collection errors, crashes caused by the mutant
 
 
-def _run_one(spec: MutantSpec, worktree: Path, tests: list[str], timeout_s: float,
-             project_dir: Path | None = None) -> MutantResult:
-    copy = _copy_for(worktree)
-    target = copy / spec.file
-    original = target.read_text(encoding="utf-8")
-    mutated = apply_spec(original, spec)
-    if mutated is None:
-        return MutantResult(spec=spec, status="error", tests=tests)
-    try:
-        target.write_text(mutated, encoding="utf-8")
-        # Test names were recorded from inside the project folder, so run them from there too.
-        cwd = copy / project_dir if project_dir else copy
-        status = _status(runner.run_tests(cwd, tests, timeout_s))
-    finally:
-        target.write_text(original, encoding="utf-8")
+def _run_one(spec, worktree, tests, project_dir, cancel) -> MutantResult:
+    status = "error"
+    if cancel.is_set():
+        raise CancelledError
+    with tempfile.TemporaryDirectory(prefix="greenline-mut-") as tmp:
+        copy = Path(tmp) / "code"
+        shutil.copytree(worktree, copy, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+        target = copy / spec.file
+        if not target.resolve().is_relative_to(copy) or is_test_file(spec.file):
+            return MutantResult(spec=spec, status=status, tests=tests)
+        with target.open("rb") as stream:
+            encoding, _ = tokenize.detect_encoding(stream.readline)
+        original = target.read_bytes().decode(encoding)
+        mutated = apply_spec(original, spec)
+        if cancel.is_set():
+            raise CancelledError
+        if mutated is not None:
+            target.write_bytes(mutated.encode(encoding))
+            cwd = copy / project_dir if project_dir else copy
+            status = _status(runner.run_tests(cwd, tests, MUTANT_TIMEOUT_S, cancel=cancel))
     return MutantResult(spec=spec, status=status, tests=tests)
 
 
@@ -112,16 +154,27 @@ def execute(specs: list[MutantSpec], ctx: Context,
         return results
     if on_progress:
         on_progress("mutation", 0, len(jobs))  # show the stage (and its timer) before the first mutant ends
-    workers = min(max_workers or os.cpu_count() or 1, len(jobs))
-    with tempfile.TemporaryDirectory(prefix="greenline-mut-") as root, \
-            ProcessPoolExecutor(max_workers=workers, initializer=_init_worker,
-                                initargs=(root,)) as pool:
-        futures = [pool.submit(_run_one, spec, wt, tests, MUTANT_TIMEOUT_S, ctx.project_dir)
-                   for spec, wt, tests in jobs]
-        for done, fut in enumerate(as_completed(futures), start=1):
-            results.append(fut.result())
-            if on_progress:
-                on_progress("mutation", done, len(futures))
+    workers = min(MAX_WORKERS, max_workers or os.cpu_count() or 1, len(jobs))
+    parent_cancel = runner.analysis_cancel.get()
+    cancel = Event()
+    queued = iter(jobs)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        active = set()
+        try:
+            while True:
+                if parent_cancel is not None and parent_cancel.is_set():
+                    raise CancelledError
+                for spec, wt, tests in islice(queued, workers - len(active)):
+                    active.add(pool.submit(_run_one, spec, wt, tests, ctx.project_dir, cancel))
+                if not active:
+                    break
+                done, active = wait(active, timeout=0.1, return_when=FIRST_COMPLETED)
+                for fut in done:
+                    results.append(fut.result())
+                    if on_progress:
+                        on_progress("mutation", len(results), len(jobs))
+        finally:
+            cancel.set()  # active runner waits observe this and clean up before the executor joins
     return sorted(results, key=lambda r: r.spec.id)
 
 
@@ -141,7 +194,8 @@ def results_to_findings(results: list[MutantResult], ctx: Context) -> list[Findi
         if r.status != "survived":
             continue
         s = r.spec
-        text = (worktrees[s.patch] / s.file).read_text(encoding="utf-8")
+        with tokenize.open(worktrees[s.patch] / s.file) as stream:
+            text = stream.read()
         diff, line_text = _line_diff(text, s)
         key = f"{line_text}|{s.operator}|{s.replacement}"  # two mutants on one line get two ids
         findings.append(Finding(

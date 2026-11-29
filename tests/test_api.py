@@ -43,7 +43,7 @@ def test_check_runs_everything_and_cleans_up(tiny_repo: Path, tmp_path: Path):
 def test_only_requested_checks_run(tiny_repo: Path, tmp_path: Path, monkeypatch):
     def no_coverage(*a, **k):
         raise AssertionError("coverage must not run for duplication only")
-    monkeypatch.setattr(api, "build_coverage_map", no_coverage)
+    monkeypatch.setattr(api, "measure", no_coverage)
     rep = api.analyze(req(tiny_repo, tmp_path, checks=["duplication"]))
     assert rep.checks_run == ["duplication"]
     assert all(p.check == "duplication" for s in rep.scores.values() for p in s.parts)
@@ -83,9 +83,9 @@ def test_explain_may_not_change_findings(tiny_repo: Path, tmp_path: Path, monkey
 
 @pytest.mark.parametrize(("kw", "code"), [
     ({"refs": ["nope"]}, "bad_ref"),
-    ({"base": "nope"}, "bad_ref"),
-    ({"refs": []}, "bad_request"),
-    ({"max_mutants": 0}, "bad_max_mutants"),
+    ({"base": "obsolete"}, "bad_request"),
+    ({"refs": ["main", "patch", "HEAD"]}, "bad_request"),
+    ({"max_mutants": -1}, "bad_max_mutants"),
     ({"explain": True}, "no_api_key"),
 ])
 def test_request_errors(tiny_repo: Path, tmp_path: Path, monkeypatch, kw, code):

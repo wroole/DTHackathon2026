@@ -82,6 +82,7 @@ def _render_to_str(report: Report, *, width: int, no_color: bool = True, mode: s
         record=True,
         file=StringIO(),
         width=width,
+        legacy_windows=False,  # Match the goldens' modern terminal, including its rounded borders.
         color_system=None if no_color else "truecolor",
         no_color=no_color,
     )

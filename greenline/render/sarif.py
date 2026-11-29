@@ -7,6 +7,7 @@ from urllib.parse import quote
 
 from greenline import messages
 from greenline._compat import Finding, Report
+from greenline.render.overview import has_measurements, incomplete, overview
 
 SARIF_SCHEMA_URL = "https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/schemas/sarif-schema-2.1.0.json"
 
@@ -115,4 +116,10 @@ def to_sarif(report: Report) -> dict[str, Any]:
         document["runs"][0]["properties"] = {"greenlinePreview": True}
     elif notice := messages.report_notice(report.meta):
         document["runs"][0]["properties"] = {"greenlineAnalysisNotice": notice}
+    if has_measurements(report):
+        summary = overview(report)
+        properties = document["runs"][0].setdefault("properties", {})
+        properties["greenlineComplete"] = not incomplete(report)
+        properties["greenlineMeasurements"] = {"columns": summary.columns, "rows": summary.rows, "notes": summary.notes}
+        properties["greenlineRevisions"] = {k: v for k, v in report.refs.items() if k != "base"}
     return document

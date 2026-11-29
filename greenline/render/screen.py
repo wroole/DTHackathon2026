@@ -182,30 +182,34 @@ class Screen:
         return row
 
     def key(self) -> str:
-        while True:
-            if self.console.size != self._size:
-                return "resize"
-            ch, self._pending = self._pending, None
-            ch = ch or self._read(0.15)
-            if ch is None:
-                continue
-            if ch in ("\x03", "\x04", "\x1a"):
-                raise EOFError
-            if ch != "\x1b":
-                return _SINGLE.get(ch, ch)
-            prefix = self._read(0.06)
-            if prefix not in ("[", "O"):
-                self._pending = prefix
-                return "esc"
-            seq = ""
-            while len(seq) < 16:
-                c = self._read(0.06)
-                if not c:
-                    break
-                seq += c
-                if "@" <= c <= "~":
-                    break
-            return _ANSI.get(seq, "unknown")
+        while (key := self.poll_key(0.15)) is None:
+            pass
+        return key
+
+    def poll_key(self, timeout: float = 0) -> str | None:
+        if self.console.size != self._size:
+            return "resize"
+        ch, self._pending = self._pending, None
+        ch = ch or self._read(timeout)
+        if ch is None:
+            return None
+        if ch in ("\x03", "\x04", "\x1a"):
+            raise EOFError
+        if ch != "\x1b":
+            return _SINGLE.get(ch, ch)
+        prefix = self._read(0.06)
+        if prefix not in ("[", "O"):
+            self._pending = prefix
+            return "esc"
+        seq = ""
+        while len(seq) < 16:
+            c = self._read(0.06)
+            if not c:
+                break
+            seq += c
+            if "@" <= c <= "~":
+                break
+        return _ANSI.get(seq, "unknown")
 
     def select(self, title: str, subtitle: str, rows: Sequence[str], index: int = 0) -> int | None:
         while True:

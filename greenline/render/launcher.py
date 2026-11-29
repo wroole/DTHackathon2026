@@ -27,17 +27,16 @@ class Setup:
     project_dir: str = ""  # folder inside the repo that holds the Python project; empty = whole repo
     action: str = "check"
     report_path: Path = field(default_factory=lambda: Path("report.json"))
-    base: str = "main"
+    source: str = m.WORKING_TREE
     ref: str = "HEAD"
     ref_a: str = "HEAD~1"
     ref_b: str = "HEAD"
     checks: set[CheckName] = field(default_factory=lambda: set(ALL_CHECKS))
     explain: bool = False
-    offline: bool = False
     seed: int = 0
+    budget: str = m.BUDGET_AUTO
     max_mutants: int = 60
     fail_above: int | None = None
-    cache_dir: Path | None = None
     sarif: list[Path] = field(default_factory=list)
     view: str = INTERACTIVE_VIEW
     mode: Literal["normal", "quiet", "verbose"] = "normal"
@@ -52,11 +51,13 @@ class Setup:
 
     def request(self) -> AnalysisRequest:
         checks = [c for c in ALL_CHECKS if c in self.checks]
-        return AnalysisRequest(repo=self.repo, base=self.base,
-                               refs=[self.ref] if self.action == "check" else [self.ref_a, self.ref_b],
+        refs = [self.ref_a, self.ref_b] if self.action == "compare" else (
+            [self.ref] if self.source == m.GIT_REVISION else [])
+        return AnalysisRequest(repo=self.repo, base="", refs=refs,
                                checks=None if len(checks) == len(ALL_CHECKS) else checks,
-                               explain=self.explain, offline=self.offline, seed=self.seed,
-                               max_mutants=self.max_mutants, cache_dir=self.cache_dir, import_sarif=self.sarif,
+                               explain=self.explain, seed=self.seed,
+                               max_mutants=self.max_mutants if self.budget == m.BUDGET_MANUAL else 0,
+                               import_sarif=self.sarif,
                                project_dir=Path(self.project_dir) if self.project_dir else None)
 
     def options(self) -> RenderOptions:
@@ -69,11 +70,15 @@ class Setup:
     def fields(self) -> list[str]:
         if self.action == "show":
             return ["action", "report_path", "fail_above", "view", "display_opts", "run"]
-        refs = ["ref"] if self.action == "check" else ["ref_a", "ref_b"]
-        return ["repo", "project_dir", "action", "base", *refs, "checks", "explain", "offline", "seed", "max_mutants",
-                "fail_above", "cache_dir", "sarif", "view", "display_opts", "run"]
+        refs = ["ref_a", "ref_b"] if self.action == "compare" else (
+            ["source", "ref"] if self.source == m.GIT_REVISION else ["source"])
+        budget = ["budget", "max_mutants"] if self.budget == m.BUDGET_MANUAL else ["budget"]
+        return ["repo", "project_dir", "action", *refs, "checks", "explain", "seed", *budget,
+                "fail_above", "sarif", "view", "display_opts", "run"]
 
     def display(self, name: str) -> str:
+        if name == "action":
+            return m.ACTION_LABELS[self.action]
         if name == "run":
             return "[R]"
         if name in _MULTI:
@@ -92,26 +97,28 @@ class Setup:
         return str(value) or m.LAUNCH_NONE
 
 
-_LABELS = {"repo": m.LAUNCH_REPO, "action": m.LAUNCH_ACTION, "base": m.LAUNCH_BASE, "ref": m.LAUNCH_REF,
+_LABELS = {"repo": m.LAUNCH_REPO, "action": m.LAUNCH_ACTION, "source": m.LAUNCH_SOURCE, "ref": m.LAUNCH_REF,
            "ref_a": m.LAUNCH_REF_A, "ref_b": m.LAUNCH_REF_B, "checks": m.LAUNCH_CHECKS,
-           "explain": m.LAUNCH_EXPLAIN, "offline": m.LAUNCH_OFFLINE, "seed": m.LAUNCH_SEED,
-           "max_mutants": m.LAUNCH_MAX_MUTANTS, "fail_above": m.LAUNCH_GATE, "cache_dir": m.LAUNCH_CACHE,
+           "explain": m.LAUNCH_EXPLAIN, "seed": m.LAUNCH_SEED,
+           "budget": m.LAUNCH_BUDGET, "max_mutants": m.LAUNCH_MAX_MUTANTS, "fail_above": m.LAUNCH_GATE,
            "sarif": m.LAUNCH_SARIF, "project_dir": m.LAUNCH_PROJECT_DIR, "view": m.LAUNCH_OUTPUT, "report_path": m.LAUNCH_REPORT, "run": m.LAUNCH_RUN,
            "display_opts": m.LAUNCH_DISPLAY, "mode": m.LAUNCH_MODE, "severity": m.INTERACTIVE_SEVERITY,
            "visible": m.LAUNCH_VISIBLE, "evidence": m.LAUNCH_EVIDENCE, "top": m.LAUNCH_TOP,
            "file_glob": m.LAUNCH_FILE, "finding_id": m.LAUNCH_FINDING, "no_color": m.LAUNCH_NO_COLOR}
 _CHOICES = {"action": ("check", "compare", "show"), "view": (INTERACTIVE_VIEW, "text", "json", "md", "sarif"),
+            "source": (m.WORKING_TREE, m.GIT_REVISION), "budget": (m.BUDGET_AUTO, m.BUDGET_MANUAL),
             "mode": ("normal", "quiet", "verbose"), "severity": ("all", "low", "medium", "high")}
 _MULTI = {"checks": ALL_CHECKS, "visible": _VISIBLE, "evidence": _EVIDENCE}
 _BOUNDS = {"seed": (None, None), "max_mutants": (1, 1000), "fail_above": (0, 100), "top": (0, None)}
-_PATHS = {"repo": (), "cache_dir": (), "report_path": (".json",), "sarif": (".sarif", ".json")}
-_REFS = ("ref", "ref_a", "ref_b", "base")
+_PATHS = {"repo": (), "report_path": (".json",), "sarif": (".sarif", ".json")}
+_REFS = ("ref", "ref_a", "ref_b")
 _HELP = {"repo": m.LAUNCH_READY, "action": m.LAUNCH_ACTION_HELP, "checks": m.LAUNCH_CHECK_HELP,
-         "explain": m.HELP_EXPLAIN, "offline": m.HELP_OFFLINE, "view": m.LAUNCH_VIEW_HELP,
+         "explain": m.HELP_EXPLAIN, "view": m.LAUNCH_VIEW_HELP,
          "project_dir": m.LAUNCH_PROJECT_DIR_HELP,
+         "source": m.LAUNCH_SOURCE_HELP, "budget": m.LAUNCH_BUDGET_HELP,
          "display_opts": m.LAUNCH_DISPLAY_HELP, "report_path": m.LAUNCH_PICK_HINT,
-         **dict.fromkeys(_REFS, m.LAUNCH_REF_HINT), **dict.fromkeys(_BOUNDS, m.LAUNCH_OPTION_HINT),
-         **dict.fromkeys(("cache_dir", "sarif"), m.LAUNCH_PICK_OPTION)}
+         "sarif": m.LAUNCH_PICK_OPTION,
+         **dict.fromkeys(_REFS, m.LAUNCH_REF_HINT), **dict.fromkeys(_BOUNDS, m.LAUNCH_OPTION_HINT)}
 
 
 def _toggle_many(screen: Screen, name: str, selected: set[str]) -> None:
@@ -164,7 +171,7 @@ def _change(screen: Screen, setup: Setup, name: str, key: str) -> str:
     if key == "delete":
         setattr(setup, name, getattr(Setup(), name))
     elif name in _REFS and key in ("left", "right"):
-        refs = list(dict.fromkeys(("HEAD", "HEAD~1", setup.base, "main", "master", "develop", value)))
+        refs = list(dict.fromkeys(("HEAD", "HEAD~1", "main", "main~1", value)))
         setattr(setup, name, refs[(refs.index(value) + (1 if key == "right" else -1)) % len(refs)])
     elif name in _CHOICES:
         choices = _CHOICES[name]
@@ -172,7 +179,8 @@ def _change(screen: Screen, setup: Setup, name: str, key: str) -> str:
         if key in ("left", "right"):
             index = (index + (1 if key == "right" else -1)) % len(choices)
         else:
-            index = screen.select(label, "", choices, index)
+            labels = [m.ACTION_LABELS[c] for c in choices] if name == "action" else choices
+            index = screen.select(label, _HELP.get(name, ""), labels, index)
         if index is not None:
             setattr(setup, name, choices[index])
     elif isinstance(value, bool):
@@ -197,7 +205,7 @@ def _change(screen: Screen, setup: Setup, name: str, key: str) -> str:
         elif name in _MULTI:
             _toggle_many(screen, name, value)
         else:
-            text = screen.edit(label, value)
+            text = screen.edit(label, value, m.LAUNCH_REF_HINT if name in _REFS else "")
             if text is not None and (text.strip() or name not in _REFS):
                 setattr(setup, name, text.strip())
     return ""

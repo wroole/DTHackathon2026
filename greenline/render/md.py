@@ -11,6 +11,7 @@ from typing import Any
 from greenline import messages
 from greenline._compat import ALL_CHECKS, Finding, Report
 from greenline.render.filters import RenderOptions, apply_filters
+from greenline.render.overview import has_measurements, overview
 from greenline.render.text import _compute_verdict
 
 # GitHub PR comments have a ~65,536 char ceiling; keep a safe margin.
@@ -110,7 +111,15 @@ def render_md(report: Report, opts: RenderOptions) -> str:
     if notice := messages.report_notice(report.meta):
         header_lines.extend((_md_escape_cell(notice), ""))
 
-    if report.scores:
+    if has_measurements(report):
+        summary = overview(report)
+        for note in summary.notes:
+            header_lines.append(_md_escape_cell(note))
+        header_lines.extend(("", "| " + " | ".join(summary.columns) + " |", "|" + "---|" * len(summary.columns)))
+        for row in summary.rows:
+            header_lines.append("| " + " | ".join(_md_escape_cell(cell) for cell in row) + " |")
+        header_lines.append("")
+    elif report.scores:
         score_bits = [f"{_code_span(k)}: **{v.total}/100**" for k, v in report.scores.items()]
         header_lines.append("Scores: " + " · ".join(score_bits))
         if len(report.checks_run) < len(ALL_CHECKS):

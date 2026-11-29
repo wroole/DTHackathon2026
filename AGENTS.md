@@ -4,6 +4,8 @@ greenline is a Python CLI that shows where a green CI lies about AI-generated co
 
 > **This file wins.** If a role guide or PLAN.md disagrees with this file, follow this file and write the conflict to `HANDOFF.md`. Known outdated parts are listed at the bottom.
 
+> **Approved next stage (2026-11-29, in progress):** the user approved the updated [PLAN.md](PLAN.md): full-project `check`, two-version `compare A B` with quality-change conclusions, automatic mutation budgets, matching CLI/full-screen UI updates, and native Windows/Linux/macOS support. These user-approved target semantics supersede older diff-only planning instructions. In `wroole`, both the CLI and full-screen workspace use the backend snapshot/measurement path. See [HANDOFF.md](HANDOFF.md) for request conventions, platform checks and pending cross-version finding matching and conclusions. Preserve the current models/JSON schema v2. All product messages must be English. Work in `wroole`; do not treat the plan as completed functionality.
+
 ## Before you start (every session)
 1. `git pull`
 2. Read the end of `HANDOFF.md` and `CONTRACT_REQUESTS.md`.
@@ -47,12 +49,12 @@ CheckName = Literal["mutation", "duplication", "scattering", "change_sim",
 
 class AnalysisRequest(BaseModel):          # built by Frontend, consumed by Backend
     repo: Path
-    base: str = "main"
-    refs: list[str]                        # 1 ref = check, 2 refs = compare (A, B)
+    base: str = "main"                    # full-project frontends send ""; variance still uses its base
+    refs: list[str]                        # [] = working tree, [ref] = commit, [A, B] = compare
     checks: list[CheckName] | None = None  # None = all checks
     explain: bool = False                  # adds Finding.explanation everywhere
     seed: int = 0
-    max_mutants: int = 60
+    max_mutants: int = 60                  # new CLI/UI send 0 for Auto; explicit 60 is manual
     offline: bool = False                  # LLM from cache only
     cache_dir: Path | None = None          # None = app dir (get_app_dir("greenline"))
     import_sarif: list[Path] = []          # external SARIF reports (Ruff, Semgrep, Sonar…) to merge in
@@ -112,21 +114,21 @@ Do not edit files outside your role. If you need a change there, write it in `HA
    - every `--import-sarif` file → Backend importer → findings with `source="external"` (shown, **not scored**).
 3. **AI/ML:** `score` per patch. If `explain`, then `explain_findings` adds `Finding.explanation` to each finding (cached, one call per finding or batched).
 4. **Backend:** sorts, hashes and returns the complete `Report`.
-5. **Frontend:** renders it interactively or exports it, and sets the exit code from `--fail-above` and the report scores.
+5. **Frontend:** renders or exports the report. Incomplete full-project runs exit 2; completed runs gate head/B on `--fail-above` (exit 1 if exceeded). Saved legacy reports keep their original any-score gate.
 
 ### Progress
 `on_progress(stage: str, done: int, total: int)` is passed in by the frontend. Backend calls it for stages like `worktree`, `coverage`, `mutation`, `checks` and `explain`. Backend never imports `rich`.
 
 ## Flags (frontend implements, backend honors through `AnalysisRequest`)
 ```text
-greenline check  [--base main]           [--checks mutation,duplication] [--explain] [--seed N]
-greenline compare <ref_a> <ref_b> [--base main] ... same flags
+greenline check [ref]                    [--checks mutation,duplication] [--explain] [--seed N]
+greenline compare <ref_a> <ref_b> ... same flags
 greenline show <report.json>             # re-render a saved Report, no analysis
 greenline llm-variance <ref> --runs N
 greenline bench <dir>
 Common: --format text|json|md|sarif, --fail-above N, --offline, --cache-dir PATH, --max-mutants N,
         --import-sarif PATH (repeatable: merge findings from Ruff/Semgrep/Sonar/…),
-        --project-dir PATH (repos with several projects: tests run from that folder, only its changes are checked)
+        --project-dir PATH (repos with several projects: check the entire folder and run its tests there)
 ```
 - Default `--checks` is all checks. `--explain` is off by default, because it needs `PERUN_API_KEY` or a warm cache with `--offline`.
 - Display options (filters, collapse/expand, verbosity) are frontend-only. They never change the request, the hash or the exit code.
@@ -140,6 +142,7 @@ Common: --format text|json|md|sarif, --fail-above N, --offline, --cache-dir PATH
 - **`CONTRACT_REQUESTS.md`**: requests for `models.py` changes.
 
 ## Git process
+- **Local workflow for this checkout (user instruction):** use the existing `wroole` branch for code and documentation changes. Do not create temporary branches or additional worktrees unless the user explicitly requests them. This overrides the general branch-naming recommendation below for this checkout.
 - Short branches named `ui/...`, `backend/...` or `aiml/...`, with small PRs merged into `main` several times per hour.
 - `main` stays green: run `pytest` before every commit and every merge. Never force-push `main`.
 

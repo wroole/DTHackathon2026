@@ -3,17 +3,21 @@
 One `coverage run -m pytest` per patch worktree. Our own rcfile is used, so the repo's .coveragerc
 can't interfere, and the data file lives in a temp dir, never in the worktree.
 """
+import json
 import os
 import re
 import sys
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from coverage import CoverageData
+from coverage.exceptions import CoverageException
 
 from greenline import runner
 from greenline.errors import GreenlineError
+from greenline.detectors.no_coverage import function_statements, is_test_file, parse
 
 _PYTEST_NO_TESTS = 5
 _DETAIL_TAIL_CHARS = 4000
@@ -45,7 +49,7 @@ _HINTS = [
 
 def _scrub(text: str, worktree: Path) -> str:
     """Last part of the test output, without the absolute temp paths."""
-    return text.replace(str(worktree), ".")[-_DETAIL_TAIL_CHARS:]
+    return text.replace("\r\n", "\n").replace(str(worktree), ".")[-_DETAIL_TAIL_CHARS:]
 
 
 def _reason(returncode: int, output: str) -> str:
@@ -69,31 +73,84 @@ def failure_detail(res: runner.RunResult, worktree: Path, label: str) -> dict[st
     }
 
 
-def build_coverage_map(worktree: Path, files: list[str], timeout_s: float,
-                       label: str = "head",
-                       project_dir: Path | None = None) -> dict[str, dict[int, list[str]]]:
-    """file (repo-relative, only from `files`) -> line -> sorted test node ids that executed it.
+LineMap = dict[str, dict[int, list[str]]]
 
-    Raises GreenlineError('tests_fail_on_base') if the unmutated suite fails, 'timeout' if it hangs.
-    A repo with no tests gives an empty map (no_coverage will then flag every changed line).
-    """
+
+@dataclass
+class CoverageRun:
+    lines: LineMap
+    tests: dict
+    error: GreenlineError | None = None  # diagnostics for strict callers, never serialized as test output
+
+
+def measure(worktree: Path, files: list[str], timeout_s: float, label: str = "head",
+            project_dir: Path | None = None) -> CoverageRun:
+    """One pytest invocation; no-tests, measurement failure and genuinely uncovered lines are distinct."""
     with tempfile.TemporaryDirectory(prefix="greenline-cov-") as tmp:
         rc, data_file = Path(tmp) / "coveragerc", Path(tmp) / "coverage.data"
+        summary = Path(tmp) / "tests.json"
         rc.write_text("[run]\nbranch = True\n")
         argv = [sys.executable, "-m", "coverage", "run", f"--rcfile={rc}", f"--data-file={data_file}",
                 "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "greenline._pytest_ctx"]
         # Tests run inside the chosen project folder, so its own pytest settings and imports work.
         # File paths in the result still start at the repo root.
-        res = runner.run(argv, worktree / project_dir if project_dir else worktree, timeout_s)
+        cwd = worktree / project_dir if project_dir else worktree
+        counts = {"collected": None, "executed": None}
+        try:
+            res = runner.run(argv, cwd, timeout_s, {**runner.project_env(cwd), "GREENLINE_PYTEST_SUMMARY": str(summary)})
+        except OSError:
+            reason = "The test process could not be started or supervised"
+            return CoverageRun({}, {"status": "environment_error", "reason": reason, **counts},
+                               GreenlineError("tests_fail_on_base", {"patch": label, "reason": reason}))
+        if summary.is_file() and summary.stat().st_size < 1024:
+            try:
+                values = json.loads(summary.read_bytes())
+                if isinstance(values, dict) and all(type(values.get(k)) is int and values[k] >= 0 for k in counts):
+                    counts = {k: values[k] for k in counts}
+            except (ValueError, OSError):
+                pass
         if res.timed_out:
-            raise GreenlineError("timeout", {"stage": "coverage", "timeout_s": timeout_s})
+            return CoverageRun({}, {"status": "timed_out", **counts}, GreenlineError("timeout", {"stage": "coverage", "timeout_s": timeout_s}))
         if res.returncode == _PYTEST_NO_TESTS:
-            return {}
+            return CoverageRun({}, {"status": "no_tests_collected", **counts})
         if res.returncode != 0:
-            raise GreenlineError("tests_fail_on_base", failure_detail(res, worktree, label))
+            detail = failure_detail(res, worktree, label)
+            status = "failed" if res.returncode == 1 and counts["executed"] and not detail["hint"] else "environment_error"
+            return CoverageRun({}, {"status": status, **counts, "returncode": res.returncode,
+                                    "hint": detail["hint"] or None},
+                               GreenlineError("tests_fail_on_base", detail))
+        if counts["executed"] == 0:
+            return CoverageRun({}, {"status": "no_tests_executed", **counts})
+        if counts["executed"] is None:
+            return CoverageRun({}, {"status": "environment_error", **counts}, GreenlineError("no_coverage_data", {}))
+        tests = {"status": "passed", **counts}
         if not data_file.exists():
-            raise GreenlineError("no_coverage_data", {})
-        return _read(data_file, worktree, set(files))
+            return CoverageRun({}, tests, GreenlineError("no_coverage_data", {}))
+        try:
+            return CoverageRun(_read(data_file, worktree, set(files)), tests)
+        except (CoverageException, OSError):
+            return CoverageRun({}, tests, GreenlineError("no_coverage_data", {}))
+
+
+def build_coverage_map(worktree: Path, files: list[str], timeout_s: float,
+                       label: str = "head", project_dir: Path | None = None) -> LineMap:
+    """Strict adapter for individual checks and the diff-based variance command."""
+    measured = measure(worktree, files, timeout_s, label, project_dir)
+    if measured.error:
+        raise measured.error
+    return measured.lines
+
+
+def coverage_totals(worktree: Path, files, lines: LineMap) -> dict[str, int]:
+    """Same denominator as CRAP: statements inside production functions, covered in test contexts."""
+    covered = total = 0
+    for name in files:
+        parsed = None if is_test_file(name) else parse(worktree, name)
+        if parsed:
+            statements = {line for _, body in function_statements(parsed[1]) for line in body}
+            total += len(statements)
+            covered += len(statements.intersection(lines.get(name, {})))
+    return {"covered_statements": covered, "total_statements": total}
 
 
 def _read(data_file: Path, worktree: Path, wanted: set[str]) -> dict[str, dict[int, list[str]]]:
@@ -102,7 +159,10 @@ def _read(data_file: Path, worktree: Path, wanted: set[str]) -> dict[str, dict[i
     root = os.path.realpath(worktree)
     out: dict[str, dict[int, list[str]]] = {}
     for measured in data.measured_files():
-        rel = Path(os.path.relpath(os.path.realpath(measured), root)).as_posix()
+        try:
+            rel = Path(os.path.realpath(measured)).relative_to(root).as_posix()
+        except ValueError:  # include neither site-packages nor files on another Windows drive
+            continue
         if rel not in wanted:
             continue
         lines = {line: sorted(c for c in ctxs if c)

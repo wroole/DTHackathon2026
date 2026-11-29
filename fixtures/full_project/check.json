@@ -1,0 +1,92 @@
+{
+  "schema_version": "2",
+  "tool_version": "0.1.0",
+  "command": "check",
+  "request": {
+    "repo": ".",
+    "base": "",
+    "refs": [],
+    "checks": [
+      "empty_tests"
+    ],
+    "explain": false,
+    "seed": 0,
+    "max_mutants": 0,
+    "offline": false,
+    "cache_dir": null,
+    "import_sarif": [],
+    "project_dir": null
+  },
+  "checks_run": [
+    "empty_tests"
+  ],
+  "external_tools": [],
+  "refs": {
+    "base": "worktree:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "head": "worktree:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  "scores": {
+    "head": {
+      "total": 5,
+      "parts": [
+        {
+          "check": "empty_tests",
+          "points": 5,
+          "count": 1,
+          "note": null
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "emp-7ae165ec",
+      "patch": "head",
+      "check": "empty_tests",
+      "severity": "medium",
+      "file": "test_total.py",
+      "lines": [
+        1,
+        2
+      ],
+      "why": "test_total() has no assertion: it passes whatever the code does",
+      "source": "mechanical",
+      "tool": null,
+      "rule_id": null,
+      "snippet": "def test_total():\n    pass",
+      "evidence": [],
+      "explanation": null
+    }
+  ],
+  "hash": "398c212b47094e4e5284b7785cb67f96a7769488175fa0e6c340cbf02c4e447b",
+  "meta": {
+    "stub": true,
+    "stubbed": [],
+    "analysis": {
+      "warnings": [],
+      "same_revision": false,
+      "complete": true,
+      "patches": {
+        "head": {
+          "source": "working_tree",
+          "requested_ref": null,
+          "effective_ref": null,
+          "scope": "ready",
+          "python_files": 1,
+          "checks_run": [
+            "empty_tests"
+          ],
+          "skipped_checks": {},
+          "complete": true,
+          "tests": {
+            "status": "not_requested",
+            "collected": null,
+            "executed": null
+          },
+          "coverage": null,
+          "mutation": null
+        }
+      }
+    }
+  }
+}

@@ -14,7 +14,9 @@ uv tool install --python 3.12 .
 greenline
 ```
 
-Use the arrows and Space to choose a repository, action and flags, **R** to run,
+In **Action → check**, choose **Source → Working tree** (the default, including uncommitted files) or
+**Git revision** to enter a branch, tag, SHA or `main~N`. **Action → compare** shows **Baseline (A)** and
+**Candidate (B)**. Use **←/→** to change a selection, **Space** to open a picker or edit a ref, **R** to run,
 and **Q** to return to the shell. See [INSTALL.md](INSTALL.md) for PATH setup,
 platform support, target test dependencies, and which checks are implemented.
 Direct commands are also available:
@@ -22,11 +24,11 @@ Direct commands are also available:
 ```bash
 greenline check --repo "/path/to/project" --checks empty_tests
 
-# Compare two AI patches against main
-greenline compare patch-a patch-b --base main
+# Compare a baseline with a candidate, in that order
+greenline compare main~5 main
 
-# Check a single branch/PR
-greenline check HEAD --base main
+# Check the committed project instead of the working tree
+greenline check HEAD
 
 # Gate CI on maintainability risk score
 greenline check HEAD --fail-above 60
@@ -39,8 +41,8 @@ greenline show report.json --interactive
 
 ## Commands
 
-- `greenline check [REF]` — analyze one ref against `--base` (default `main`).
-- `greenline compare <REF_A> <REF_B>` — compare two candidate patches side by side.
+- `greenline check [REF]` — check the whole Python project in the working tree, or the whole committed project at `REF`.
+- `greenline compare <REF_A> <REF_B>` — measure two full revisions, each with its own tests. The overview shows actual refs, risk, test counts, coverage and mutation outcomes. **→** opens the findings. When `ref~N` exceeds local first-parent history, the report shows the requested and effective revisions.
 - `greenline show <REPORT_JSON>` — re-render a saved `Report` with display filters or another output format.
 - `greenline llm-variance <REF> --runs N` — ask the Perun reviewer N times whether the change may be merged and count its answers; greenline's own analysis is rerun 3 times to show that its report hash never changes.
 - `greenline bench <DATASET_DIR>` — benchmark entry point; this build returns no measurements.
@@ -50,9 +52,9 @@ greenline show report.json --interactive
 ### Analysis flags (select what runs)
 - `--checks mutation,duplication,scattering,change_sim,empty_tests,crap,no_coverage` — run only listed checks (default: all).
 - `--explain` — add an AI explanation (Perun) to every finding. Needs `PERUN_API_KEY` (see INSTALL.md) or, with `--offline`, a cache from an earlier online run.
-- `--project-dir PATH` — for repos that hold several projects: the folder (inside the repo) of the Python project to check, e.g. `fastapi_app`. Its tests run from there and only its changes are checked.
+- `--project-dir PATH` — select the entire project in this repo-relative folder, e.g. `fastapi_app`; its tests run from there.
 - `--seed N` — deterministic seed for mutant sampling and Hypothesis input generation.
-- `--max-mutants N` — cap executed mutants (default `60`).
+- `--max-mutants N` — set a manual limit per version (`1..1000`). The default **Auto** computes a common cap after coverage from the number of tests covering eligible candidates. In the workspace, select **Mutation budget → Manual** to enter `N`.
 - `--import-sarif PATH` — repeatable; the CLI validates input files, but the backend importer is not implemented yet.
 
 ### Display & CI flags (never alter the score or report hash)
@@ -61,7 +63,7 @@ greenline show report.json --interactive
 - `--quiet` / `-q`, `--verbose` / `-v`
 - `--only mutant,related,counterexample,explanation`
 - `--show-checks ...`, `--severity high|medium|low`, `--file "dispatch/*.py"`, `--top N`, `--finding ID`
-- `--fail-above N` — exit `1` when any patch score exceeds `N` (exit `2` on tool/validation error).
+- `--fail-above N` — exit `1` when the completed check or candidate B exceeds `N`. An incomplete analysis exits `2` and can still be saved as JSON. `show` uses the same gate; reports predating full-project metadata keep their original any-patch gate.
 
 ## Scoring formula (`0–100`)
 
@@ -71,7 +73,7 @@ greenline show report.json --interactive
 - **Duplication / Scattering:** `min(25, 8 × (places_to_edit - 1))` per group, capped at `30`
 - **Change Simulation:** `+20` per rule with a counterexample disagreement, capped at `30`
 - **Empty Tests:** `+5` per empty/trivial test, capped at `15`
-- **No Coverage:** `+3` per function with untested changed lines, capped at `15`
+- **No Coverage:** `+3` per function with reported untested statements, capped at `15`
 - **CRAP Score:** `+4` per function with `CRAP > 30` (`+8` if `> 60`), capped at `15`
 
 ## Running it on your own project
@@ -85,16 +87,17 @@ greenline runs your project's test suite itself, so it needs what your tests nee
 - **A passing test suite** on the code as it is. No minimum coverage is required; untested lines are simply
   reported instead of mutated.
 
-If the tests fail before any check starts, greenline says why: the failing tests, the reason, a hint
-(missing package, service not running, environment variable) and the end of the test output.
+If the tests cannot run, the overview marks the affected version incomplete and lists skipped checks.
+Independent static checks can still return findings. A static-only selection does not start pytest.
 
 ## Honest limitations
 
 - Analyzes Python code only (`ast`, `coverage`, `radon`, `hypothesis`).
 - Mutants come from fixed rules over the code's structure (`ast` + `tokenize`): comparisons, arithmetic,
   logic and constants. LLM-suggested mutants are planned but not built.
-- Mutation testing runs only on changed, covered lines and never inside test files (`~1s` per mutant).
-- Running your tests needs Linux or WSL (the runner uses POSIX process groups).
+- Mutation testing samples covered production code across the selected project; test files are never mutated.
+- Native Windows and Ubuntu/WSL have been exercised locally. macOS is included in the CI matrix; see [HANDOFF.md](HANDOFF.md) for actual platform results.
+- The comparison displays measurements and evidence for each version. Cross-version matching of moved or renamed findings is pending.
 - `--import-sarif` is accepted, but merging other tools' findings into the report is not implemented yet.
 - The scoring weights are heuristics; no benchmark correlation is available yet.
 - AI explanations are labeled "AI, not verified" and never change findings, scores or exit codes.

@@ -6,6 +6,7 @@ Flags, with severity:
 - medium: only trivial assertions: `assert True`, a constant, `assert x is not None`, `assert a == a`
 """
 import ast
+from bisect import bisect_left
 
 from greenline.detectors.no_coverage import is_test_file, parse
 from greenline.models import Context, Finding
@@ -59,12 +60,14 @@ def detect(ctx: Context) -> list[Finding]:
                 continue
             text, tree = parsed
             src = text.splitlines()
+            scope = sorted(changed)
             for node in ast.walk(tree):
                 if not (isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
                         and node.name.startswith("test")):
                     continue
                 span = (node.lineno, node.end_lineno or node.lineno)
-                if not set(changed) & set(range(span[0], span[1] + 1)):
+                i = bisect_left(scope, span[0])
+                if i == len(scope) or scope[i] > span[1]:
                     continue
                 problem = _problem(node)
                 if problem is None:

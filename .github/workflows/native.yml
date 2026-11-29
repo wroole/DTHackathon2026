@@ -1,0 +1,45 @@
+name: Native test and package
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build wheel bundle for this OS and architecture
+        shell: pwsh
+        run: python -m pip wheel --wheel-dir "$env:RUNNER_TEMP/wheelhouse" .
+      - name: Install the built package and test dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --no-index --find-links "$env:RUNNER_TEMP/wheelhouse" greenline
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip install --find-links "$env:RUNNER_TEMP/wheelhouse" 'greenline[dev]'
+      - name: Exercise the installed package outside the checkout
+        working-directory: ${{ runner.temp }}
+        shell: pwsh
+        run: |
+          python -c "import greenline, os; from pathlib import Path; assert not Path(greenline.__file__).resolve().is_relative_to(Path(os.environ['GITHUB_WORKSPACE']).resolve())"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          greenline --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pytest -q "$env:GITHUB_WORKSPACE/tests/test_full_project.py::test_compare_uses_each_src_tree_and_both_sides_get_the_same_auto_budget"
+      - name: Test the checkout
+        run: python -m pytest -q
+      - uses: actions/upload-artifact@v4
+        with:
+          name: greenline-py312-${{ runner.os }}-${{ runner.arch }}
+          path: ${{ runner.temp }}/wheelhouse/*.whl
+          if-no-files-found: error
