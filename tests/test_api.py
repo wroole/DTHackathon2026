@@ -185,3 +185,23 @@ def test_explain_progress_moves_after_every_finding(tiny_repo: Path, tmp_path: P
     n = len(rep.findings)
     assert n >= 2 and calls == [1] * n  # handed over one finding at a time
     assert events == [(i, n) for i in range(n + 1)]  # 0/n, 1/n, ... n/n
+
+
+def test_a_full_path_to_the_project_folder_works_like_the_short_name(monorepo: Path, tmp_path: Path):
+    # Shells often produce full paths (Tab completion, ~). Inside the repo they must work, and the
+    # report must store the short form, so it never contains a home folder and the hash is the same.
+    short = api.analyze(req(monorepo, tmp_path, checks=["empty_tests"], project_dir=Path("svc")))
+    full = api.analyze(req(monorepo, tmp_path, checks=["empty_tests"], project_dir=monorepo / "svc"))
+    assert full.request.project_dir == short.request.project_dir == Path("svc")
+    assert full.hash == short.hash
+    with pytest.raises(GreenlineError) as e:  # a full path outside the repo is still refused
+        api.analyze(req(monorepo, tmp_path, project_dir=tmp_path))
+    assert e.value.code == "bad_request" and e.value.detail["field"] == "project_dir"
+
+
+def test_the_command_line_reads_a_relative_project_folder_from_the_current_folder(monorepo, monkeypatch):
+    from greenline.cli import _project_dir_arg
+    monkeypatch.chdir(monorepo / "other")  # a neighbouring folder, as when typing ../svc in a shell
+    assert _project_dir_arg(Path("../svc")) == (monorepo / "svc").resolve()
+    assert _project_dir_arg(Path("svc")) == Path("svc")  # not here: taken as relative to the repo
+    assert _project_dir_arg(None) is None

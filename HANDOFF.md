@@ -258,3 +258,7 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
   - Results: the full-screen view opens on the findings list; M opens the measurement table. Text output has the old "greenline" header (verdict, measurement warnings, revisions); the measurement table is shown with --verbose, or always when the run is incomplete. The table uses the thin SIMPLE_HEAD style; its columns keep "Baseline (A)" / "Candidate (B)" (`messages.COLUMN_A/B`).
   - Frontend tests that walked the new menu were updated to the restored field order; the same behaviour is checked.
 - Needs: frontend: review when back.
+
+## 2026-11-29 08:30: backend (Claude Code)
+- Fixed: `greenline check --project-dir <full path>` was refused ("must be a folder inside the repo") although the folder was inside the repo; shells produce full paths with Tab completion or ~. `api._project_dir` now accepts a full path inside the repo and turns it into the repo-relative form (outside the repo is still refused). The CLI reads a relative `--project-dir` from the current folder when it exists there (e.g. `../fastapi_app`), else as repo-relative (`cli._project_dir_arg`).
+- The report now stores the normalized repo-relative `project_dir` (`api._echo`), so it never contains a home folder and the hash is identical for `fastapi_app`, `./fastapi_app/` and a full path.

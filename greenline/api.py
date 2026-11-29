@@ -108,9 +108,18 @@ def _validate(request: AnalysisRequest) -> Path:
     return git.repo_root(request.repo)
 
 
-def _project_dir(request: AnalysisRequest) -> Path | None:
-    """The repo-relative folder pytest runs from, or None for the repo root."""
+def _project_dir(request: AnalysisRequest, root: Path) -> Path | None:
+    """The repo-relative folder pytest runs from, or None for the repo root.
+
+    A full path (as a shell's Tab completion or ~ produces) is accepted when it lies inside the repo
+    and is turned into the repo-relative form; anything outside the repo is refused."""
     raw = request.project_dir
+    if raw is not None and raw.expanduser().is_absolute():
+        try:
+            raw = raw.expanduser().resolve().relative_to(root.resolve())
+        except ValueError:
+            raise GreenlineError("bad_request", {"field": "project_dir", "value": raw.as_posix(),
+                                                 "reason": "must be a folder inside the repo"}) from None
     if raw is None or raw.as_posix() in ("", "."):
         return None
     if raw.anchor or PureWindowsPath(raw.as_posix()).anchor or ".." in PureWindowsPath(raw.as_posix()).parts:
@@ -159,7 +168,7 @@ def _prepare(request: AnalysisRequest, progress: ProgressFn):
     names = ["A", "B"] if len(request.refs) == 2 else ["head"]
     revisions = [git.resolve_revision(root, ref) for ref in request.refs] or [None]
     cache_dir = _cache_dir(request, root)
-    project = _project_dir(request)
+    project = _project_dir(request, root)
     sides: list[Side] = []
     warnings = []
     coverage = {}
@@ -233,10 +242,12 @@ def build_context(request: AnalysisRequest, on_progress: ProgressFn | None = Non
         yield ctx
 
 
-def _echo(request: AnalysisRequest) -> AnalysisRequest:
-    """The request as asked, minus absolute paths (they would leak home dirs into shared reports)."""
+def _echo(request: AnalysisRequest, project_dir: Path | None) -> AnalysisRequest:
+    """The request as asked, minus absolute paths (they would leak home dirs into shared reports).
+    The project folder is stored in its repo-relative form however it was typed, so the report and
+    its hash are the same for `fastapi_app`, `./fastapi_app/` and a full path to it."""
     return request.model_copy(update={
-        "repo": Path("."), "cache_dir": None,
+        "repo": Path("."), "cache_dir": None, "project_dir": project_dir,
         "import_sarif": [Path(p.name) for p in request.import_sarif]})
 
 
@@ -414,7 +425,7 @@ def analyze(request: AnalysisRequest, on_progress: ProgressFn | None = None) -> 
         meta["duration_s"]["total"] = round(time.monotonic() - start, 2)
         ran = [c for c in ctx.checks if any(c in s.info["checks_run"] for s in sides)]
         return build_report(ctx.model_copy(update={"checks": ran}), findings, "check" if len(ctx.patches) == 1 else "compare",
-                            request=_echo(request), refs=refs, scores=scores,
+                            request=_echo(request, ctx.project_dir), refs=refs, scores=scores,
                             external_tools=tools, meta=meta)
 
 

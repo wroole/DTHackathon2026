@@ -97,6 +97,16 @@ def launch(ctx: typer.Context) -> None:
     raise typer.Exit(code=code)
 
 
+def _project_dir_arg(project_dir: Path | None) -> Path | None:
+    """--project-dir is read like any shell path: relative to the current folder when it exists there
+    (e.g. ../fastapi_app from a neighbouring folder); otherwise it is taken as relative to the repo."""
+    if project_dir is not None and not project_dir.expanduser().is_absolute():
+        here = Path.cwd() / project_dir
+        if here.is_dir():
+            return here.resolve()
+    return project_dir
+
+
 def _workspace(screen: Screen) -> int:
     setup = Setup()
     notice, code = "", 0
@@ -369,7 +379,7 @@ def _execute_analysis(
             offline=offline,
             cache_dir=cache_dir,
             import_sarif=list(import_sarif or []),
-            project_dir=project_dir,
+            project_dir=_project_dir_arg(project_dir),
         )
 
         console = make_console(no_color=no_color)
@@ -590,7 +600,7 @@ def llm_variance(
             raise _CliValidationError("bad_runs")
         fmt = _aux_format(fmt)
         req = AnalysisRequest(repo=repo, base=base, refs=[ref], seed=seed, cache_dir=cache_dir,
-                              project_dir=project_dir)
+                              project_dir=_project_dir_arg(project_dir))
         result: VarianceReport = api_llm_variance(req, runs=runs)
 
         if fmt == "json":
