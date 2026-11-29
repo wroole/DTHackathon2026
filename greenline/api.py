@@ -227,7 +227,7 @@ def _prepare(request: AnalysisRequest, progress: ProgressFn):
                                       "reason": "No tests collected" if reason == "no_tests_collected" else "No tests executed"})
                 progress("coverage" + suffix, 1, 1)
         ctx = Context(repo_root=root, base_ref=sides[0].patch.ref, patches=[s.patch for s in sides],
-                      coverage=coverage, checks=checks, seed=request.seed, offline=request.offline,
+                      coverage=coverage, checks=checks, seed=request.seed,
                       cache_dir=cache_dir, project_dir=project)
         yield ctx, sides, warnings
 

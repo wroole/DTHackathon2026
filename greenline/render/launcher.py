@@ -32,7 +32,6 @@ class Setup:
     ref_b: str = "HEAD"
     checks: set[CheckName] = field(default_factory=lambda: set(ALL_CHECKS))
     explain: bool = False
-    offline: bool = False
     seed: int = 0
     budget: str = m.BUDGET_AUTO
     max_mutants: int = 60
@@ -56,7 +55,7 @@ class Setup:
             [] if self.ref == m.LAUNCH_WORKING_TREE else [self.ref])
         return AnalysisRequest(repo=self.repo, base="", refs=refs,
                                checks=None if len(checks) == len(ALL_CHECKS) else checks,
-                               explain=self.explain, offline=self.offline, seed=self.seed,
+                               explain=self.explain, seed=self.seed,
                                max_mutants=self.max_mutants if self.budget == m.BUDGET_MANUAL else 0,
                                cache_dir=self.cache_dir, import_sarif=self.sarif,
                                project_dir=Path(self.project_dir) if self.project_dir else None)
@@ -72,7 +71,7 @@ class Setup:
         if self.action == "show":
             return ["action", "report_path", "fail_above", "view", "display_opts", "run"]
         refs = ["ref_a", "ref_b"] if self.action == "compare" else ["ref"]
-        return ["repo", "project_dir", "action", *refs, "checks", "explain", "offline", "seed", "max_mutants",
+        return ["repo", "project_dir", "action", *refs, "checks", "explain", "seed", "max_mutants",
                 "fail_above", "cache_dir", "sarif", "view", "display_opts", "run"]
 
     def display(self, name: str) -> str:
@@ -98,7 +97,7 @@ class Setup:
 
 _LABELS = {"repo": m.LAUNCH_REPO, "action": m.LAUNCH_ACTION, "ref": m.LAUNCH_REF,
            "ref_a": m.LAUNCH_REF_A, "ref_b": m.LAUNCH_REF_B, "checks": m.LAUNCH_CHECKS,
-           "explain": m.LAUNCH_EXPLAIN, "offline": m.LAUNCH_OFFLINE, "seed": m.LAUNCH_SEED,
+           "explain": m.LAUNCH_EXPLAIN, "seed": m.LAUNCH_SEED,
            "max_mutants": m.LAUNCH_MAX_MUTANTS, "fail_above": m.LAUNCH_GATE, "cache_dir": m.LAUNCH_CACHE,
            "sarif": m.LAUNCH_SARIF, "project_dir": m.LAUNCH_PROJECT_DIR, "view": m.LAUNCH_OUTPUT, "report_path": m.LAUNCH_REPORT, "run": m.LAUNCH_RUN,
            "display_opts": m.LAUNCH_DISPLAY, "mode": m.LAUNCH_MODE, "severity": m.INTERACTIVE_SEVERITY,
@@ -111,7 +110,7 @@ _BOUNDS = {"seed": (None, None), "max_mutants": (1, 1000), "fail_above": (0, 100
 _PATHS = {"repo": (), "cache_dir": (), "report_path": (".json",), "sarif": (".sarif", ".json")}
 _REFS = ("ref", "ref_a", "ref_b")
 _HELP = {"repo": m.LAUNCH_READY, "action": m.LAUNCH_ACTION_HELP, "checks": m.LAUNCH_CHECK_HELP,
-         "explain": m.HELP_EXPLAIN, "offline": m.HELP_OFFLINE, "view": m.LAUNCH_VIEW_HELP,
+         "explain": m.HELP_EXPLAIN, "view": m.LAUNCH_VIEW_HELP,
          "project_dir": m.LAUNCH_PROJECT_DIR_HELP,
          "max_mutants": m.LAUNCH_MAX_MUTANTS_HELP,
          "display_opts": m.LAUNCH_DISPLAY_HELP, "report_path": m.LAUNCH_PICK_HINT,

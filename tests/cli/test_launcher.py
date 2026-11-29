@@ -63,7 +63,7 @@ def test_arrows_configure_repo_and_flags_without_enter(tmp_path, monkeypatch):
             "down", "down", "right",             # skip "Project folder", then compare
             *["down"] * 3, " ", "a", " ", "esc",  # mutation only
             "down", "right",                     # explain
-            "down", "down", "right",             # skip Offline, seed 1
+            "down", "right",                     # seed 1
             "down", "right", "left",             # Max mutants: auto -> 60, then 59
             "down", "right", "r",                # CI gate at 0 and run
             "right", "left", "esc", "q"]           # detail, list, settings, quit
@@ -147,7 +147,7 @@ def test_fixed_size_opening_frame_and_keyboard_focus(width):
     assert not choose_run(screen, Setup(repo=Path("project")))
     first, second = (frame.splitlines() for frame in frames)
     assert len(first) == len(second) == 12
-    assert "greenline · Workspace" in first[0] and "1–7 of 15" in first[0]  # title in the top border
+    assert "greenline · Workspace" in first[0] and "1–7 of 14" in first[0]  # title in the top border
     assert inside(first[1]) == messages.LAUNCH_READY
     assert inside(first[3]) == "› Repository          project"
     assert inside(first[4]) == "Project folder      whole repo"
@@ -162,7 +162,7 @@ def test_the_menu_keeps_its_old_fields_on_top_of_full_project_analysis():
     screen, frames = keyboard([*["down"] * 3, "right", "up", "right", "q"])  # Ref to check -> HEAD, then compare
     assert not choose_run(screen, setup)
     assert "Ref to check        working tree" in frames[0] and "Max mutants         auto" in frames[0]
-    assert "Offline" in frames[0] and "Cache directory" in frames[0]
+    assert "Cache directory" in frames[0] and "Offline" not in frames[0]  # Offline mode was removed
     assert "Base ref" not in frames[0] and "Source " not in frames[0] and "Mutation budget" not in frames[0]
     assert any("Ref to check        HEAD" in f for f in frames)
     assert "First ref (A)" in frames[-1] and "Second ref (B)" in frames[-1]

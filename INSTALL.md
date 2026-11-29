@@ -55,7 +55,7 @@ workspace or report and restores your original terminal screen. The menu, progre
 results and errors stay within the terminal window. For scripts or pipes, use a subcommand:
 
 ```sh
-greenline check --repo "/path/to/my project" --checks empty_tests --offline
+greenline check --repo "/path/to/my project" --checks empty_tests
 greenline compare patch-a patch-b --repo "/path/to/my project" --format json > report.json
 greenline show report.json --interactive
 ```
@@ -103,4 +103,4 @@ command from an unrelated directory.
 
 Model: `deepseek-v4.1-flash` via Perun. Copy `.env.example` to `.env` in the greenline checkout and fill `PERUN_API_KEY` and `PERUN_BASE_URL` (including the API version path). Never commit `.env`. For an installed copy, set `GREENLINE_ENV_FILE` to the absolute config file path; otherwise the application directory is used. Environment values take precedence.
 
-`--explain` fills every finding with a validated explanation. Warm repeats use the cache; `--offline --explain` requires a populated cache. Provider/config/cache errors never fall back to sample explanations. Scores and severity are unaffected.
+`--explain` fills every finding with a validated explanation. Repeating a run reuses the saved answers, so it makes no new AI calls. Provider/config/cache errors never fall back to sample explanations. Scores and severity are unaffected.

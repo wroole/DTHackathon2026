@@ -19,7 +19,7 @@ def finding(file, line, source):
     }
 
 
-def test_explains_every_finding_and_warm_offline_run_makes_zero_calls(tmp_path):
+def test_explains_every_finding_and_a_warm_run_makes_zero_calls(tmp_path):
     data = [finding("a.py", 2, "mechanical"), finding("b.py", 3, "external")]
     original = deepcopy(data)
     prompts = []
@@ -38,11 +38,13 @@ def test_explains_every_finding_and_warm_offline_run_makes_zero_calls(tmp_path):
     for item, before in zip(explained, original):
         assert dict(item, explanation=None) == before
         assert len(item["explanation"]["prompt_hash"]) == 64
-    offline = JsonClient(tmp_path, offline=True, transport=lambda *args: pytest.fail("network"))
-    assert explain_records(data, {}, offline) == explained
+    warm = JsonClient(tmp_path, transport=lambda *args: pytest.fail("network"))
+    assert explain_records(data, {}, warm) == explained  # every answer comes from the cache
     data[0]["evidence"].append({"kind": "related", "file": "z.py", "lines": [8, 9]})
-    with pytest.raises(LLMError, match="offline_cache_miss"):
-        explain_records(data, {}, offline)
+    fresh = []
+    counting = JsonClient(tmp_path, transport=lambda model, prompt: fresh.append(prompt) or transport(model, prompt))
+    explain_records(data, {}, counting)
+    assert len(fresh) == 1  # only the changed finding needs a new answer
 
 
 def test_uncited_answer_fails_entire_run_without_poisoning_cache(tmp_path):
@@ -89,8 +91,6 @@ def test_transient_failure_retries_once_and_cold_cache_reports_missing_key(tmp_p
     client = JsonClient(tmp_path, model="test-model", transport=transport)
     assert client.complete_json("facts", ExplanationAnswer) == {"text": "ok"}
     assert calls == ["test-model", "test-model"]
-    with pytest.raises(LLMError, match="offline_cache_miss"):
-        JsonClient(tmp_path, model="other", offline=True).complete_json("facts", ExplanationAnswer)
 
 
 def test_concurrent_cold_requests_use_one_published_answer(tmp_path):
@@ -124,5 +124,3 @@ def test_variance_uncached_and_reports_observed_hashes_even_when_they_differ(tmp
     assert data["verdicts"] == {"approve": 1, "reject": 2}
     assert len(prompts) == 3 and "private" not in prompts[0] and "policy()" in prompts[0]
     assert not (tmp_path / "llm").exists()
-    with pytest.raises(LLMError, match="offline_cache_miss"):
-        variance_data(diff, 1, JsonClient(tmp_path, offline=True), lambda: pytest.fail("pipeline"))

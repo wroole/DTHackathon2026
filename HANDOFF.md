@@ -262,3 +262,9 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
 ## 2026-11-29 08:30: backend (Claude Code)
 - Fixed: `greenline check --project-dir <full path>` was refused ("must be a folder inside the repo") although the folder was inside the repo; shells produce full paths with Tab completion or ~. `api._project_dir` now accepts a full path inside the repo and turns it into the repo-relative form (outside the repo is still refused). The CLI reads a relative `--project-dir` from the current folder when it exists there (e.g. `../fastapi_app`), else as repo-relative (`cli._project_dir_arg`).
 - The report now stores the normalized repo-relative `project_dir` (`api._echo`), so it never contains a home folder and the hash is identical for `fastapi_app`, `./fastapi_app/` and a full path.
+
+## 2026-11-29 09:00: backend (Claude Code), across all roles on the human's request
+- Removed the **Offline mode** entirely (human request): the start-screen checkbox, the `--offline` flag of check/compare/llm-variance, the `offline_cache_miss` error, and `JsonClient(offline=)` in the AI/ML client. AI answers are still cached and reused automatically, so a repeated run makes no new AI calls.
+- **Contract v4**, `SCHEMA_VERSION = "4"`: `AnalysisRequest.offline` and `Context.offline` removed. Saved v1–v3 reports still load (pydantic ignores the old field). Fixtures regenerated.
+- Tests that used `offline=True` only as "never reach the AI service" now use a stand-in connection that fails the test if it is called; tests of the Offline feature itself were removed. README, INSTALL and AGENTS updated.
+- Needs: frontend, aiml: nothing to do; review when back.

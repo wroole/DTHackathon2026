@@ -73,13 +73,12 @@ def test_every_cached_v1_explanation_preserves_the_hash_and_scores(tmp_path, mon
         checks=plain.checks_run,
         seed=0,
         cache_dir=tmp_path / "cache",
-        offline=True,
     )
     monkeypatch.setenv("GREENLINE_ENV_FILE", str(tmp_path / "missing.env"))
     monkeypatch.delenv("PERUN_API_KEY", raising=False)
     with pytest.raises(GreenlineError) as cold:
         explain_findings(plain.findings, ctx)
-    assert cold.value.code == "offline_cache_miss" and cold.value.detail == {}
+    assert cold.value.code == "no_api_key" and cold.value.detail == {}  # nothing cached and no key
 
     def answer(model, prompt):
         facts = json.loads(prompt.splitlines()[-2])
@@ -97,8 +96,8 @@ def test_every_cached_v1_explanation_preserves_the_hash_and_scores(tmp_path, mon
     assert explained.hash == plain.hash and explained.scores == plain.scores
 
 
-@pytest.mark.parametrize(("runs", "offline", "field"), [(0, False, "runs"), (1, True, "offline")])
-def test_invalid_variance_request_fails_before_any_verdict_or_report(tmp_path, runs, offline, field):
+@pytest.mark.parametrize(("runs", "field"), [(0, "runs")])
+def test_invalid_variance_request_fails_before_any_verdict_or_report(tmp_path, runs, field):
     ctx = Context(
         repo_root=tmp_path,
         base_ref="main",
@@ -107,7 +106,6 @@ def test_invalid_variance_request_fails_before_any_verdict_or_report(tmp_path, r
         coverage={},
         seed=0,
         cache_dir=tmp_path,
-        offline=offline,
     )
     with pytest.raises(GreenlineError) as error:
         llm_variance(ctx, runs, diff="", report_hash=lambda: pytest.fail("unexpected report run"))

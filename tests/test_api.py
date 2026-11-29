@@ -66,7 +66,7 @@ def test_explain_fills_every_finding_without_changing_hash(tiny_repo: Path, tmp_
     monkeypatch.setattr("greenline.mutator.operators.generate", _fake_generate)
     monkeypatch.setattr("greenline.llm.explain.explain_findings", _fake_explain)
     plain = api.analyze(req(tiny_repo, tmp_path, checks=["mutation"]))
-    explained = api.analyze(req(tiny_repo, tmp_path, checks=["mutation"], explain=True, offline=True))
+    explained = api.analyze(req(tiny_repo, tmp_path, checks=["mutation"], explain=True))
     assert explained.findings and all(f.explanation for f in explained.findings)
     assert explained.hash == plain.hash and explained.scores == plain.scores
 
@@ -77,7 +77,7 @@ def test_explain_may_not_change_findings(tiny_repo: Path, tmp_path: Path, monkey
         f.model_copy(update={"severity": "low", "explanation": Explanation(
             text="t", model="m", prompt_hash="p")}) for f in fs])
     with pytest.raises(GreenlineError) as e:
-        api.analyze(req(tiny_repo, tmp_path, checks=["mutation"], explain=True, offline=True))
+        api.analyze(req(tiny_repo, tmp_path, checks=["mutation"], explain=True))
     assert e.value.code == "explain_failed"
 
 
@@ -180,7 +180,7 @@ def test_explain_progress_moves_after_every_finding(tiny_repo: Path, tmp_path: P
 
     monkeypatch.setattr("greenline.llm.explain.explain_findings", explain_one_by_one)
     events = []
-    rep = api.analyze(req(tiny_repo, tmp_path, explain=True, offline=True),
+    rep = api.analyze(req(tiny_repo, tmp_path, explain=True),
                       on_progress=lambda s, d, t: events.append((d, t)) if s == "explain" else None)
     n = len(rep.findings)
     assert n >= 2 and calls == [1] * n  # handed over one finding at a time

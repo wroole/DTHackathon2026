@@ -34,7 +34,7 @@ def test_json_export_is_a_reusable_full_report_even_with_display_filters(tmp_pat
 
 
 def test_public_check_uses_one_patch_and_gates_on_only_selected_parts(tiny_repo, tmp_path):
-    request = AnalysisRequest(repo=tiny_repo, base="", refs=["patch"], max_mutants=0, checks=["empty_tests"], offline=True, cache_dir=tmp_path / "cache")
+    request = AnalysisRequest(repo=tiny_repo, base="", refs=["patch"], max_mutants=0, checks=["empty_tests"], cache_dir=tmp_path / "cache")
     report = api.analyze(request)
     assert report.command == "check" and set(report.scores) == {"head"}
     assert set(report.refs) == {"base", "head"}
@@ -43,7 +43,7 @@ def test_public_check_uses_one_patch_and_gates_on_only_selected_parts(tiny_repo,
     check_score = report.scores["head"]
     assert [part.check for part in check_score.parts] == ["empty_tests"]
     assert check_score.total == min(100, sum(part.points for part in check_score.parts))
-    args = ["check", "patch", "--repo", str(tiny_repo), "--checks", "empty_tests", "--offline", "--format", "json",
+    args = ["check", "patch", "--repo", str(tiny_repo), "--checks", "empty_tests", "--format", "json",
             "--cache-dir", str(request.cache_dir)]
     result = runner.invoke(app, [*args, "--fail-above", str(check_score.total)])
     assert result.exit_code == 0
@@ -56,7 +56,6 @@ def test_compare_totals_match_only_the_selected_parts(tiny_repo, tmp_path, selec
         repo=tiny_repo, cache_dir=tmp_path / "cache",
         refs=["main", "patch"],
         checks=selection,
-        offline=True,
     ))
     assert set(report.checks_run) == set(selection)
     assert set(report.scores) == {"A", "B"}
@@ -85,7 +84,7 @@ def test_unavailable_checks_are_not_reported_as_a_clean_or_synthetic_run(tiny_re
 def test_dirty_check_and_candidate_only_compare_gate(tiny_repo, tmp_path):
     weak = tiny_repo / "tests/test_working.py"
     weak.write_text("def test_working():\n    assert True\n", encoding="utf-8")
-    options = ["--repo", str(tiny_repo), "--checks", "empty_tests", "--offline", "--cache-dir", str(tmp_path / "cache"),
+    options = ["--repo", str(tiny_repo), "--checks", "empty_tests", "--cache-dir", str(tmp_path / "cache"),
                "--fail-above", "0", "--format", "json", "--top", "0"]
     dirty = runner.invoke(app, ["check", *options])
     head = runner.invoke(app, ["check", "HEAD", *options])

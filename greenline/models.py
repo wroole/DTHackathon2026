@@ -7,7 +7,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
-SCHEMA_VERSION = "3"
+SCHEMA_VERSION = "4"  # v4 removed the offline flag from AnalysisRequest and Context
 Severity = Literal["low", "medium", "high"]
 Lines = tuple[int, int]                     # 1-based, inclusive, repo-relative file paths
 CheckName = Literal["mutation", "duplication", "scattering", "change_sim",
@@ -25,7 +25,6 @@ class AnalysisRequest(BaseModel):
     explain: bool = False                        # fill Finding.explanation everywhere
     seed: int = 0
     max_mutants: int = 60
-    offline: bool = False                        # LLM from cache only
     cache_dir: Path | None = None                # None = get_app_dir("greenline")/<repo-id>/
     import_sarif: list[Path] = []                # external SARIF files to merge (source="external")
     project_dir: Path | None = None              # added in v2: folder inside the repo to run the tests from,
@@ -132,7 +131,6 @@ class Context(BaseModel):
     coverage: dict[str, dict[str, dict[int, list[str]]]]   # patch -> file -> line -> test ids
     checks: list[CheckName]                      # resolved from request (never None here)
     seed: int
-    offline: bool = False
     cache_dir: Path
     project_dir: Path | None = None              # added in v2: same folder, so mutants are tested where the tests run
 

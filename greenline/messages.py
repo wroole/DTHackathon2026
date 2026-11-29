@@ -58,7 +58,6 @@ HELP_CHECKS = (
 HELP_EXPLAIN = "Explain every finding with Perun / deepseek-v4.1-flash (PERUN_API_KEY in .env or warm cache)."
 HELP_SEED = "Deterministic seed for mutation selection and hypothesis."
 HELP_MAX_MUTANTS = "Manual mutation limit per version (1–1000). Default: Auto, calculated after coverage."
-HELP_OFFLINE = "Use cached LLM responses only; never call the network."
 HELP_CACHE_DIR = "Override LLM/analysis cache directory."
 HELP_IMPORT_SARIF = "Import external SARIF 2.1.0 file (Ruff, Semgrep, Sonar). Repeatable."
 HELP_PROJECT_DIR = "Check this entire repo-relative project folder and run its tests there (default: whole repository)."
@@ -188,7 +187,6 @@ LAUNCH_REF_A = "First ref (A)"  # the start menu uses the names from before full
 LAUNCH_REF_B = "Second ref (B)"
 COLUMN_A = "Baseline (A)"  # the measurement table compares a baseline with a candidate
 COLUMN_B = "Candidate (B)"
-LAUNCH_OFFLINE = "Offline"
 LAUNCH_CACHE = "Cache directory"
 LAUNCH_WORKING_TREE = "working tree"  # "Ref to check" value: your files as they are now
 LAUNCH_MUTANTS_AUTO = "auto"  # "Max mutants" value: greenline picks the number
@@ -277,11 +275,10 @@ ERROR_TEMPLATES: dict[str, str] = {
     "tests_fail_on_base": "Tests fail on the unmutated code of patch {patch}: {reason}. greenline needs a passing test suite before it can check anything (no minimum coverage is required).",
     "no_coverage_data": "No Python line coverage data was collected. Ensure pytest runs and covers Python files.",
     "timeout": "Analysis timed out while executing repository tests. Reduce scope with --max-mutants or --checks.",
-    "no_api_key": "Perun API key is missing or rejected. Set PERUN_API_KEY in greenline's .env. Run without --explain, use --offline with a warm cache, or export PERUN_API_KEY.",
+    "no_api_key": "Perun API key is missing or rejected. Set PERUN_API_KEY in greenline's .env. Run without --explain, or export PERUN_API_KEY.",
     "perun_config": "Set PERUN_BASE_URL in greenline's .env. GREENLINE_ENV_FILE must be an absolute path.",
-    "offline_cache_miss": "No cached Perun explanation. Run --explain online first with PERUN_API_KEY and PERUN_BASE_URL in .env.",
     "cache_error": "Cannot read or write the Perun cache. Choose a writable --cache-dir outside the repository.",
-    "network": "Network error calling Perun API. Retry, use --offline with cached responses, or drop --explain.",
+    "network": "Network error calling Perun API. Retry, or drop --explain.",
     "explain_failed": "Failed to generate AI explanations for all findings. Retry or run without --explain.",
     "empty_diff": "No Python changes found between base and target ref. Nothing to analyze.",
     "unknown_check": "Unknown check '{value}'. Valid checks: mutation, duplication, scattering, change_sim, empty_tests, crap, no_coverage.",

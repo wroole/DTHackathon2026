@@ -1,5 +1,5 @@
 {
-  "schema_version": "3",
+  "schema_version": "4",
   "tool_version": "0.1.0",
   "command": "compare",
   "request": {
@@ -20,7 +20,6 @@
     "explain": true,
     "seed": 0,
     "max_mutants": 60,
-    "offline": false,
     "cache_dir": null,
     "import_sarif": [],
     "project_dir": null
@@ -439,7 +438,7 @@
       }
     }
   ],
-  "hash": "d4b5f69dd64b43f4bd2760779056032ed3521b1e8e4aefb4a4bc908c03948e0e",
+  "hash": "b4b85a3e6bafddd80caf4d63f1f4afd21445c69468489c205d26ebd85671791f",
   "meta": {
     "duration_s": {
       "worktree": 0.4,

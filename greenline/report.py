@@ -58,10 +58,10 @@ def sort_findings(findings: Iterable[Finding]) -> list[Finding]:
 def hashed_part(report: Report) -> dict[str, Any]:
     """Everything that defines the result, minus AI text and environment-specific values."""
     data = report.model_dump(mode="json", exclude={"hash", "meta"})
-    # Absolute paths and the explain/offline flags are not part of the result (offline only says the
+    # Absolute paths and the explain flag are not part of the result (explain only adds AI text; the
     # LLM answers come from cache). import_sarif paths are environment-specific too; the imported
     # findings themselves are hashed.
-    for key in ("repo", "cache_dir", "explain", "offline", "import_sarif"):
+    for key in ("repo", "cache_dir", "explain", "import_sarif"):
         data["request"].pop(key, None)
     for f in data["findings"]:
         f.pop("explanation", None)

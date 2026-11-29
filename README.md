@@ -33,7 +33,7 @@ greenline check HEAD
 # Gate CI on maintainability risk score
 greenline check HEAD --fail-above 60
 
-# Re-render a saved report offline (no git, pytest, or LLM calls)
+# Re-render a saved report without re-running anything (no git, pytest, or LLM calls)
 greenline compare patch-a patch-b --format json > report.json
 greenline show report.json --format md > comment.md
 greenline show report.json --interactive
@@ -51,7 +51,7 @@ greenline show report.json --interactive
 
 ### Analysis flags (select what runs)
 - `--checks mutation,duplication,scattering,change_sim,empty_tests,crap,no_coverage` — run only listed checks (default: all).
-- `--explain` — add an AI explanation (Perun) to every finding. Needs `PERUN_API_KEY` (see INSTALL.md) or, with `--offline`, a cache from an earlier online run.
+- `--explain` — add an AI explanation (Perun) to every finding. Needs `PERUN_API_KEY` (see INSTALL.md); answers are saved, so repeating a run makes no new AI calls.
 - `--project-dir PATH` — select the entire project in this repo-relative folder, e.g. `fastapi_app`; its tests run from there.
 - `--seed N` — deterministic seed for mutant sampling and Hypothesis input generation.
 - `--max-mutants N` — set a manual limit per version (`1..1000`). The default **Auto** computes a common cap after coverage from the number of tests covering eligible candidates. In the workspace, select **Mutation budget → Manual** to enter `N`.
