@@ -63,9 +63,12 @@ def explanation_prompt(finding: dict, context: str) -> str:
     fields = ("id", "check", "file", "lines", "why", "snippet", "evidence", "source")
     facts = {key: finding[key] for key in fields if key in finding}
     facts["context"] = context
+    # The exact citation is given (inside the data, as file names are untrusted): with several places
+    # in the evidence, the model otherwise sometimes cites another one, and the answer is rejected.
+    facts["cite"] = f"{finding['file']}:{finding['lines'][0]}"
     return data_prompt(
         "Write in English. Explain only these facts: why this was flagged, what could break and a possible fix. "
-        "Cite the exact file:first-line. Do not add findings or change severity. "
+        "Include the value of cite exactly as given. Do not add findings or change severity. "
         "Be brief: at most 3 short sentences, under 40 words in total.",  # answer length sets the wait
         facts,
     )

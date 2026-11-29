@@ -137,3 +137,18 @@ def test_variance_uncached_and_reports_observed_hashes_even_when_they_differ(tmp
     assert data["verdicts"] == {"approve": 1, "reject": 2}
     assert len(prompts) == 3 and "private" not in prompts[0] and "policy()" in prompts[0]
     assert not (tmp_path / "llm").exists()
+
+
+def test_the_exact_citation_is_given_and_a_wrong_one_is_asked_again(tmp_path):
+    answers = iter(["See other.py:7, the related place.", "See a.py:2: the boundary is untested."])
+    prompts = []
+
+    def transport(model, prompt):
+        prompts.append(prompt)
+        return json.dumps({"text": next(answers)})
+    explained, = explain_records([finding("a.py", 2, "mechanical")], {}, JsonClient(tmp_path, transport=transport))
+    assert '"cite": "a.py:2"' in prompts[0]  # inside the data block, not the instruction
+    assert len(prompts) == 2 and explained["explanation"]["text"].startswith("See a.py:2")
+    answers = iter(["Wrong: other.py:7.", "Still wrong: other.py:7."])
+    with pytest.raises(LLMError, match="explain_failed"):  # two wrong answers are a real failure
+        explain_records([finding("b.py", 3, "mechanical")], {}, JsonClient(tmp_path, transport=transport))

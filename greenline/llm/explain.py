@@ -44,13 +44,18 @@ def explain_records(findings: list[dict], worktrees: dict[str, Path], client: Js
         root = worktrees.get(finding["patch"])
         context = _source_context(root, file, first, last) if root is not None else ""
         prompt = explanation_prompt(finding, context)
+        citation = re.compile(re.escape(f"{file}:{first}") + r"(?!\d)")
+
+        def ask(text):
+            return client.complete_json(text, ExplanationAnswer,
+                                        accept=lambda data: citation.search(data["text"]) is not None)
         try:
-            citation = re.compile(re.escape(f"{file}:{first}") + r"(?!\d)")
-            answer = client.complete_json(
-                prompt,
-                ExplanationAnswer,
-                accept=lambda data: citation.search(data["text"]) is not None,
-            )
+            try:
+                answer = ask(prompt)
+            except LLMError as error:
+                if error.code != "invalid_response":
+                    raise
+                answer = ask(prompt)  # a rejected answer isn't saved, so this is a fresh second try
         except LLMError as error:
             if error.code in {"no_api_key", "perun_config", "network", "cache_error"}:
                 raise
