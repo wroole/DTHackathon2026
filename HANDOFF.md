@@ -242,3 +242,11 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
 - Action integration: updated the composite action from removed `check --base` syntax to direct `compare A B`; the score output/gate uses candidate B, preserving the base/ref inputs.
 - Final native Windows validation: **264 passed, 18 skipped, 0 failed**. git diff --check and tracked-file credential scan passed. Windows-only startup/cleanup and full-project checks ran; POSIX-only and legacy POSIX-guarded tests remain skipped.
 - User explicitly prioritized wroole files during conflict resolution. runner.py, git.py, render/launcher.py and PLAN.md are unchanged from local 2ec98b8; integrated compatible upstream additions around that implementation.
+
+## 2026-11-29 07:00: backend (Claude Code)
+- Done (branch `backend/faster-mutation`): mutation runs faster again, with the same "every mutant starts clean" guarantee.
+  - A worker reuses its project copy, restoring the mutated file with `copy2`, and checks a fingerprint (type, size, mtime of every file and folder) after each mutant. Any leftover, deleted or changed file makes it discard that copy and start from a fresh one. Before, every mutant copied the whole project.
+  - Workers: one per CPU core, at most one per GB of memory (`engine.default_workers`); 4 when memory can't be read (e.g. Windows). Before, a fixed 4.
+  - Also fixed: the path check now resolves the copy folder too, so mutants are no longer all rejected on macOS (temp folders sit behind /var -> /private/var).
+- Measured, same 40 mutants: code_battles/fastapi_app mutation 66 s -> 32 s (about 95 s -> 63 s total); demo 0.11 -> 0.08 s per mutant with an identical report hash.
+- Known, not new: projects whose tests are not safe to run in parallel (shared database or Redis, real timers) give different survivor counts from run to run, in every version (seen with 4 workers too). A per-run option for fewer workers would help them.

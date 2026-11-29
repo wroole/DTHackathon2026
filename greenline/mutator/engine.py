@@ -2,7 +2,9 @@
 
 - Applied by position: the span text must equal spec.original, else status "error" (stale spec).
   Columns are character offsets (tokenize); ast's UTF-8 byte offsets are accepted as a fallback.
-- Isolation: each test subprocess runs on a fresh copy; even side effects in other files are discarded.
+- Isolation: every mutant starts from a copy identical to the snapshot. A worker reuses its copy (restoring
+  the mutated file) only while a fingerprint check shows the tests changed nothing else; any leftover file,
+  deletion or edit makes it throw the copy away and start from a fresh one.
 - Only the tests covering spec.line run. Uncovered mutants are not executed (no_coverage reports them).
 - Results are sorted by spec.id, so parallel order never reaches the report.
 """
@@ -19,7 +21,7 @@ from collections.abc import Callable
 from concurrent.futures import FIRST_COMPLETED, CancelledError, ThreadPoolExecutor, wait
 from itertools import islice
 from pathlib import Path
-from threading import Event
+from threading import Event, Lock
 
 from greenline import runner
 from greenline.models import Context, Finding, MutantEv, MutantResult, MutantSpec
@@ -30,7 +32,53 @@ from greenline.mutator.arid import is_test_file
 MUTANT_TIMEOUT_S = 30.0
 _PYTEST_ERROR_CODES = {4, 5}  # usage error / no tests collected: our test ids are wrong, not a kill
 
-MAX_WORKERS = 4
+FALLBACK_WORKERS = 4  # when the amount of memory cannot be read (e.g. on Windows)
+_GIB = 1024 ** 3
+
+
+def default_workers() -> int:
+    """One worker per CPU core, but at most one per GB of memory, since every test run may use a lot."""
+    cores = os.cpu_count() or 1
+    try:
+        memory = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+    except (AttributeError, ValueError, OSError):
+        return min(cores, FALLBACK_WORKERS)
+    return max(1, min(cores, memory // _GIB))
+
+
+def _fingerprint(root: Path) -> dict[str, tuple[int, int, int]]:
+    """Every file and folder under root with its type, size and modification time (nanoseconds).
+    Much cheaper than copying, and enough to notice any file a test created, changed or deleted."""
+    seen = {}
+    for folder, dirs, files in os.walk(root):
+        for name in dirs + files:
+            path = os.path.join(folder, name)
+            st = os.lstat(path)
+            seen[os.path.relpath(path, root)] = (st.st_mode, st.st_size, st.st_mtime_ns)
+    return seen
+
+
+class _Copies:
+    """Reusable copies of each patch's snapshot, one in use per worker at a time."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self._free: dict[Path, list[tuple[Path, dict]]] = defaultdict(list)
+        self._lock = Lock()
+        self._count = 0
+
+    def take(self, worktree: Path) -> tuple[Path, dict]:
+        with self._lock:
+            if self._free[worktree]:
+                return self._free[worktree].pop()
+            self._count += 1
+            copy = self.root / f"copy-{self._count}"
+        shutil.copytree(worktree, copy, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+        return copy, _fingerprint(copy)
+
+    def give_back(self, worktree: Path, copy: Path, fingerprint: dict) -> None:
+        with self._lock:
+            self._free[worktree].append((copy, fingerprint))
 
 
 def auto_budget(test_count: int) -> int:
@@ -117,15 +165,18 @@ def _status(res: runner.RunResult) -> str:
     return "killed"  # failing tests, collection errors, crashes caused by the mutant
 
 
-def _run_one(spec, worktree, tests, project_dir, cancel) -> MutantResult:
+def _run_one(spec, worktree, tests, project_dir, cancel, copies: _Copies) -> MutantResult:
     status = "error"
     if cancel.is_set():
         raise CancelledError
-    with tempfile.TemporaryDirectory(prefix="greenline-mut-") as tmp:
-        copy = Path(tmp) / "code"
-        shutil.copytree(worktree, copy, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+    copy, fingerprint = copies.take(worktree)
+    reusable = False
+    try:
         target = copy / spec.file
-        if not target.resolve().is_relative_to(copy) or is_test_file(spec.file):
+        source = worktree / spec.file
+        # Both resolved: on macOS the temp folder itself is behind a link (/var -> /private/var).
+        if not target.resolve().is_relative_to(copy.resolve()) or is_test_file(spec.file):
+            reusable = True
             return MutantResult(spec=spec, status=status, tests=tests)
         with target.open("rb") as stream:
             encoding, _ = tokenize.detect_encoding(stream.readline)
@@ -137,7 +188,14 @@ def _run_one(spec, worktree, tests, project_dir, cancel) -> MutantResult:
             target.write_bytes(mutated.encode(encoding))
             cwd = copy / project_dir if project_dir else copy
             status = _status(runner.run_tests(cwd, tests, MUTANT_TIMEOUT_S, cancel=cancel))
-    return MutantResult(spec=spec, status=status, tests=tests)
+            shutil.copy2(source, target)  # the original bytes and timestamp, as in the fresh copy
+        reusable = _fingerprint(copy) == fingerprint  # the tests left nothing behind
+        return MutantResult(spec=spec, status=status, tests=tests)
+    finally:
+        if reusable:
+            copies.give_back(worktree, copy, fingerprint)
+        else:  # a test changed something: never reuse this copy
+            shutil.rmtree(copy, ignore_errors=True)
 
 
 def execute(specs: list[MutantSpec], ctx: Context,
@@ -154,18 +212,20 @@ def execute(specs: list[MutantSpec], ctx: Context,
         return results
     if on_progress:
         on_progress("mutation", 0, len(jobs))  # show the stage (and its timer) before the first mutant ends
-    workers = min(MAX_WORKERS, max_workers or os.cpu_count() or 1, len(jobs))
+    workers = min(max_workers or default_workers(), len(jobs))
     parent_cancel = runner.analysis_cancel.get()
     cancel = Event()
     queued = iter(jobs)
-    with ThreadPoolExecutor(max_workers=workers) as pool:
+    with tempfile.TemporaryDirectory(prefix="greenline-mut-") as tmp, \
+            ThreadPoolExecutor(max_workers=workers) as pool:
+        copies = _Copies(Path(tmp))
         active = set()
         try:
             while True:
                 if parent_cancel is not None and parent_cancel.is_set():
                     raise CancelledError
                 for spec, wt, tests in islice(queued, workers - len(active)):
-                    active.add(pool.submit(_run_one, spec, wt, tests, ctx.project_dir, cancel))
+                    active.add(pool.submit(_run_one, spec, wt, tests, ctx.project_dir, cancel, copies))
                 if not active:
                     break
                 done, active = wait(active, timeout=0.1, return_when=FIRST_COMPLETED)
