@@ -6,6 +6,7 @@ can't interfere, and the data file lives in a temp dir, never in the worktree.
 import json
 import os
 import re
+import stat
 import sys
 import tempfile
 from collections.abc import Callable
@@ -86,6 +87,20 @@ class CoverageRun:
 
 
 PROGRESS_POLL_S = 0.25
+_PROGRESS_MAX_BYTES = 64
+
+
+def _read_progress(path: Path) -> str:
+    """The tests' process can replace this file: never follow a link, never wait on a pipe, accept only
+    a regular file and read a few bytes, so it can't hang or flood greenline."""
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError("not a regular file")
+        return os.read(fd, _PROGRESS_MAX_BYTES).decode("ascii")
+    finally:
+        os.close(fd)
 
 
 def _watch_progress(path: Path, on_tests: Callable[[int, int], None], stop: Event) -> None:
@@ -94,7 +109,7 @@ def _watch_progress(path: Path, on_tests: Callable[[int, int], None], stop: Even
     seen = None
     while not stop.wait(PROGRESS_POLL_S):
         try:
-            done, total = (int(x) for x in path.read_text(encoding="ascii").split())
+            done, total = (int(x) for x in _read_progress(path).split())
         except (OSError, UnicodeError, ValueError):
             continue
         if 0 <= done <= total and (done, total) != seen:
@@ -135,7 +150,7 @@ def measure(worktree: Path, files: list[str], timeout_s: float, label: str = "he
         finally:
             stop.set()
             if watcher:
-                watcher.join()
+                watcher.join(timeout=2)  # a daemon thread: never let it hold up the analysis
         if summary.is_file() and summary.stat().st_size < 1024:
             try:
                 values = json.loads(summary.read_bytes())
@@ -158,7 +173,8 @@ def measure(worktree: Path, files: list[str], timeout_s: float, label: str = "he
         if counts["executed"] is None:
             return CoverageRun({}, {"status": "environment_error", **counts}, GreenlineError("no_coverage_data", {}))
         tests = {"status": "passed", **counts}
-        if not data_file.exists():
+        # Written by the tests' process: a link (e.g. to a named pipe) could hang the read below.
+        if data_file.is_symlink() or not data_file.is_file():
             return CoverageRun({}, tests, GreenlineError("no_coverage_data", {}))
         try:
             return CoverageRun(_read(data_file, worktree, set(files)), tests)

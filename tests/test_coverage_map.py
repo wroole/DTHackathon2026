@@ -94,3 +94,22 @@ def test_tests_are_counted_while_they_run(tmp_path: Path):
     assert run.tests["status"] == "passed" and run.tests["collected"] == 6
     assert all(total == 6 for _, total in seen)                 # the real total, known before the tests run
     assert len(seen) >= 3 and seen == sorted(seen)               # it moved while they ran, never backwards
+
+
+@pytest.mark.skipif(not hasattr(__import__("os"), "mkfifo"), reason="named pipes are POSIX-only")
+def test_a_replaced_progress_file_cannot_hang_or_flood_greenline(tmp_path: Path):
+    import os
+    import time
+
+    from greenline.coverage_map import _read_progress
+
+    pipe, link = tmp_path / "pipe", tmp_path / "link"
+    os.mkfifo(pipe)
+    link.symlink_to("/dev/zero")
+    for path in (pipe, link):
+        started = time.monotonic()
+        with pytest.raises(OSError):
+            _read_progress(path)
+        assert time.monotonic() - started < 1
+    (tmp_path / "big").write_text("1 " + "9" * 10_000)
+    assert len(_read_progress(tmp_path / "big")) == 64  # reads a few bytes, never the whole file
