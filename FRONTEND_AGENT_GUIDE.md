@@ -9,7 +9,7 @@ The product and the overall plan are in [PLAN.md](PLAN.md) and [PROJECT.md](PROJ
 
 ## 0. Role and boundaries
 
-**The agent owns:** `greenline/cli.py` (the whole CLI: commands, flags, exit codes), `greenline/render/` (interactive view, text, md, sarif), `greenline/messages.py`, `demo-repo/`, `bench/tasks.md`, `README.md`, `slides/`, and the CLI/render tests.
+**The agent owns:** `greenline/cli.py` (the whole CLI: commands, flags, exit codes), `greenline/render/` (interactive view, text, md, sarif), `greenline/messages.py`, `bench/tasks.md`, `README.md`, `slides/`, and the CLI/render tests.
 
 **How the frontend talks to the rest** (see [AGENTS.md](AGENTS.md), "Architecture"):
 ```python
@@ -88,10 +88,6 @@ Nothing here reads a `Report` field, so none of it gets thrown away when the con
 ### 1.7 Markdown layout (PR comment)
 - Layout: verdict + score at the top, a findings table, each finding's evidence inside `<details>` so the comment stays short.
 - GitHub limits comment length (about 65k characters, verify). Plan truncation: show the top N findings and a "N more in the full report" line.
-
-### 1.8 Demo repository (`demo-repo/`)
-- Orders and delivery domain. Patch A is clean. Patch B copies one rule (e.g. "free delivery over 100 €") into 3 places, and its tests pass but never check the boundary.
-- The story must be readable in 30 seconds. Coordinate with AI/ML and Backend on which detector each planted problem should trigger, so the demo actually fires them.
 
 ### 1.9 Test harness for rendering
 - Snapshot tests: `Console(record=True, width=100, color_system=None)` → `export_text()` → compare with golden files in `tests/render/golden/`.

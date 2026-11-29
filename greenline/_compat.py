@@ -285,7 +285,7 @@ def _parse_sarif_files(paths: list[Path], patch_name: str) -> tuple[list[Finding
 
 
 def _default_stub_findings(patch_b: str, has_compare: bool) -> list[Finding]:
-    """Representative deterministic demo findings matching demo-repo/ story."""
+    """Representative deterministic sample findings (an orders and delivery story)."""
     findings = [
         Finding(
             id="mut-a1b2c3d4",

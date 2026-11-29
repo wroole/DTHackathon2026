@@ -4,19 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from greenline import api
 from greenline.importers.sarif import MAX_FILE_BYTES, import_sarif
-from greenline.models import AnalysisRequest, Context, PatchCtx
-
-RUFF = Path(__file__).resolve().parent.parent / "fixtures" / "sarif" / "ruff_demo_patch_b.sarif"
-
-
-def ruff_report(repo: Path, tmp_path: Path) -> Path:
-    """The real Ruff report of the demo's patch B, pointed at this test's copy of the demo repo."""
-    out = tmp_path / "ruff.sarif"
-    out.write_text(RUFF.read_text().replace("file://__REPO__", repo.resolve().as_uri()))
-    return out
-
+from greenline.models import Context, PatchCtx
 
 def sarif(tmp_path: Path, results: list, name: str = "tool.sarif") -> Path:
     path = tmp_path / name
@@ -33,20 +22,6 @@ def result(uri: str, line, level: str = "error", text: str = "msg") -> dict:
 def ctx_for(tmp_path: Path, changed: dict[str, list[int]]) -> Context:
     return Context(repo_root=tmp_path, base_ref="b", checks=[], seed=0, cache_dir=tmp_path, coverage={},
                    patches=[PatchCtx(name="B", ref="r", worktree=tmp_path, changed=changed)])
-
-
-def test_real_ruff_report_on_the_demo_is_imported_but_not_scored(materialized_demo_repo, tmp_path):
-    common = dict(repo=materialized_demo_repo, refs=["patch-b"], cache_dir=tmp_path / "cache",
-                  checks=["empty_tests"])
-    plain = api.analyze(AnalysisRequest(**common))
-    rep = api.analyze(AnalysisRequest(**common, import_sarif=[ruff_report(materialized_demo_repo, tmp_path)]))
-    external = [f for f in rep.findings if f.source == "external"]
-    assert rep.external_tools == ["ruff"]
-    # Ruff's "magic value" rule flags the hard-coded 100 in all three copies of the delivery rule.
-    assert {"dispatch/invoice.py", "dispatch/pricing.py", "dispatch/shipping.py"} <= {f.file for f in external}
-    assert all(f.check == "external" and f.rule_id == "PLR2004" and f.severity == "high" for f in external)
-    assert rep.scores == plain.scores  # imported findings never change the score
-    assert rep.meta["sarif"]["results_imported"] == len(external)
 
 
 def test_paths_severity_and_untrusted_content(tmp_path):
