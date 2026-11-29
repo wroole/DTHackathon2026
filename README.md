@@ -39,6 +39,22 @@ greenline show report.json --format md > comment.md
 greenline show report.json --interactive
 ```
 
+## Try it on a sample project
+
+[wroole/demorepo](https://github.com/wroole/demorepo) (Parcel Shop) is a small shop made for testing
+greenline. Its tags `good` and `risky` run the same 65 pytest cases and the same CI workflow, and both
+pass, yet one production-only commit raises the greenline risk score from 17 to 72:
+
+```bash
+git clone https://github.com/wroole/demorepo.git parcel-shop
+cd parcel-shop
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-greenline.txt  # its test packages + the greenline build it was measured with
+.venv/bin/greenline compare good risky --max-mutants 60 --seed 0
+```
+
+Its README has the Windows (PowerShell) commands, the expected exit codes and the one-commit diff.
+
 ## Commands
 
 - `greenline check [REF]` — check the whole Python project in the working tree, or the whole committed project at `REF`.
