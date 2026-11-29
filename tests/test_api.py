@@ -18,7 +18,10 @@ def _fake_generate(ctx, seed):  # one equivalent mutant on calc.py:2 "total = a 
                        original="a + b", replacement="b + a", operator="swap", origin="rule")]
 
 
-def _fake_explain(findings, ctx):
+def _fake_explain(findings, ctx, on_done=None):
+    if on_done:
+        for i in range(len(findings)):
+            on_done(i + 1, len(findings))
     return [f.model_copy(update={"explanation": Explanation(text="t", model="m", prompt_hash="p")})
             for f in findings]
 
@@ -73,7 +76,7 @@ def test_explain_fills_every_finding_without_changing_hash(tiny_repo: Path, tmp_
 
 def test_explain_may_not_change_findings(tiny_repo: Path, tmp_path: Path, monkeypatch):
     monkeypatch.setattr("greenline.mutator.operators.generate", _fake_generate)
-    monkeypatch.setattr("greenline.llm.explain.explain_findings", lambda fs, ctx: [
+    monkeypatch.setattr("greenline.llm.explain.explain_findings", lambda fs, ctx, **kw: [
         f.model_copy(update={"severity": "low", "explanation": Explanation(
             text="t", model="m", prompt_hash="p")}) for f in fs])
     with pytest.raises(GreenlineError) as e:
@@ -174,16 +177,16 @@ def test_explain_progress_moves_after_every_finding(tiny_repo: Path, tmp_path: P
     monkeypatch.setattr("greenline.mutator.operators.generate", _fake_generate)
     calls = []
 
-    def explain_one_by_one(findings, ctx):
+    def explain_all(findings, ctx, on_done=None):
         calls.append(len(findings))
-        return _fake_explain(findings, ctx)
+        return _fake_explain(findings, ctx, on_done)
 
-    monkeypatch.setattr("greenline.llm.explain.explain_findings", explain_one_by_one)
+    monkeypatch.setattr("greenline.llm.explain.explain_findings", explain_all)
     events = []
     rep = api.analyze(req(tiny_repo, tmp_path, explain=True),
                       on_progress=lambda s, d, t: events.append((d, t)) if s == "explain" else None)
     n = len(rep.findings)
-    assert n >= 2 and calls == [1] * n  # handed over one finding at a time
+    assert n >= 2 and calls == [n]  # one batch; the explanation scheduler reports real completion
     assert events == [(i, n) for i in range(n + 1)]  # 0/n, 1/n, ... n/n
 
 

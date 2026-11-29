@@ -4,13 +4,20 @@ import hashlib
 import json
 import os
 import tempfile
+from concurrent.futures import Future, TimeoutError as FutureTimeout
 from collections.abc import Callable
 from pathlib import Path
+from threading import Lock
 
 from pydantic import BaseModel, ValidationError
+from greenline import runner
 
 from .perun import MODEL, SYSTEM_MESSAGE, LLMError, PerunConfig
 from .prompts import PROMPT_VERSION, clean_data, redact
+from .scheduler import api_slots, check_cancel
+
+_flights: dict[str, Future] = {}
+_flight_lock = Lock()
 
 
 class JsonClient:
@@ -44,9 +51,17 @@ class JsonClient:
 
     def fetch(self, prompt: str, schema: type[BaseModel], accept=None) -> dict:
         text = self.request_text(prompt, schema)
+        cancel = runner.analysis_cancel.get()
         for attempt in range(2):
             try:
-                reply = self.transport(self.model, text)
+                while not api_slots.acquire(timeout=0.05):
+                    check_cancel(cancel)
+                try:
+                    check_cancel(cancel)
+                    reply = self.transport(self.model, text)
+                finally:
+                    api_slots.release()
+                check_cancel(cancel)
                 return self.validate(reply, schema, accept)
             except (ConnectionError, TimeoutError):
                 if attempt == 1:
@@ -54,6 +69,40 @@ class JsonClient:
 
     def complete_json(self, prompt: str, schema: type[BaseModel], accept=None) -> dict:
         path = self.directory / (self.prompt_hash(prompt, schema) + ".json")
+        check_cancel(runner.analysis_cancel.get())
+        try:
+            return self.validate(path.read_text(encoding="utf-8"), schema, accept)
+        except FileNotFoundError:
+            pass
+        except (OSError, UnicodeError):
+            raise LLMError("cache_error") from None
+        key = str(path.resolve())
+        with _flight_lock:
+            future = _flights.get(key)
+            owner = future is None
+            if owner:
+                future = _flights[key] = Future()
+        if not owner:
+            while True:
+                check_cancel(runner.analysis_cancel.get())
+                try:
+                    answer = future.result(timeout=0.05)
+                    return self.validate(json.dumps(answer), schema, accept)
+                except FutureTimeout:
+                    continue
+        try:
+            answer = self._complete(path, prompt, schema, accept)
+            future.set_result(answer)
+            return answer
+        except BaseException as error:
+            future.set_exception(error)
+            raise
+        finally:
+            with _flight_lock:
+                _flights.pop(key, None)
+
+    def _complete(self, path: Path, prompt: str, schema: type[BaseModel], accept=None) -> dict:
+        # Recheck after becoming the owner: a concurrent process may have published it.
         try:
             return self.validate(path.read_text(encoding="utf-8"), schema, accept)
         except FileNotFoundError:

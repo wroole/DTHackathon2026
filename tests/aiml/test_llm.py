@@ -1,7 +1,7 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
-from threading import Barrier
+from threading import Event
 
 import pytest
 
@@ -49,8 +49,12 @@ def test_explains_every_finding_and_a_warm_run_makes_zero_calls(tmp_path):
 
 def test_uncited_answer_fails_entire_run_without_poisoning_cache(tmp_path):
     data = [finding("a.py", 1, "mechanical"), finding("b.py", 1, "mechanical")]
-    replies = iter(['{"text":"a.py:1 duplicate"}', '{"text":"b.py:10 wrong line"}'])
-    client = JsonClient(tmp_path, transport=lambda *args: next(replies))
+    def reply(model, prompt):
+        return '{"text":"a.py:1 duplicate"}' if '"a.py"' in prompt else '{"text":"b.py:10 wrong line"}'
+    client = JsonClient(tmp_path, transport=reply)
+    # Publish the valid entry first. With parallel cold requests, cancellation can precede either
+    # write; the guarantee is that an already valid cache entry survives the later failure.
+    explain_records(data[:1], {}, client)
     with pytest.raises(LLMError, match="explain_failed"):
         explain_records(data, {}, client)
     assert all(f["explanation"] is None for f in data)
@@ -94,17 +98,25 @@ def test_transient_failure_retries_once_and_cold_cache_reports_missing_key(tmp_p
 
 
 def test_concurrent_cold_requests_use_one_published_answer(tmp_path):
-    barrier = Barrier(2)
+    started, release = Event(), Event()
+    calls = []
 
     def request(text):
         def transport(model, prompt):
-            barrier.wait(timeout=5)
+            calls.append(text)
+            started.set()
+            assert release.wait(timeout=5)
             return json.dumps({"text": text})
         return JsonClient(tmp_path, transport=transport).complete_json("facts", ExplanationAnswer)
 
     with ThreadPoolExecutor(2) as pool:
-        first, second = pool.map(request, ["first", "second"])
+        first = pool.submit(request, "first")
+        assert started.wait(timeout=5)
+        second = pool.submit(request, "second")
+        release.set()
+        first, second = first.result(), second.result()
     assert first == second
+    assert calls == ["first"]
     assert len(list((tmp_path / "llm").iterdir())) == 1
 
 

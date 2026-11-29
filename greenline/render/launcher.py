@@ -32,6 +32,7 @@ class Setup:
     ref_b: str = "HEAD"
     checks: set[CheckName] = field(default_factory=lambda: set(ALL_CHECKS))
     explain: bool = False
+    mutation_generator: Literal["rule", "llm"] = "rule"
     seed: int = 0
     budget: str = m.BUDGET_AUTO
     max_mutants: int = 60
@@ -56,6 +57,7 @@ class Setup:
         return AnalysisRequest(repo=self.repo, base="", refs=refs,
                                checks=None if len(checks) == len(ALL_CHECKS) else checks,
                                explain=self.explain, seed=self.seed,
+                               mutation_generator=self.mutation_generator,
                                max_mutants=self.max_mutants if self.budget == m.BUDGET_MANUAL else 0,
                                cache_dir=self.cache_dir, import_sarif=self.sarif,
                                project_dir=Path(self.project_dir) if self.project_dir else None)
@@ -71,12 +73,15 @@ class Setup:
         if self.action == "show":
             return ["action", "report_path", "fail_above", "view", "display_opts", "run"]
         refs = ["ref_a", "ref_b"] if self.action == "compare" else ["ref"]
+        variants = ["mutation_generator"] if "mutation" in self.checks else []
         return ["repo", "project_dir", "action", *refs, "checks", "explain", "seed", "max_mutants",
-                "fail_above", "cache_dir", "sarif", "view", "display_opts", "run"]
+                "fail_above", "cache_dir", "sarif", *variants, "view", "display_opts", "run"]
 
     def display(self, name: str) -> str:
         if name == "max_mutants" and self.budget == m.BUDGET_AUTO:
             return m.LAUNCH_MUTANTS_AUTO
+        if name == "mutation_generator":
+            return m.MUTATION_VARIANT_LABELS[self.mutation_generator]
         if name == "run":
             return "[R]"
         if name in _MULTI:
@@ -96,6 +101,7 @@ class Setup:
 
 
 _LABELS = {"repo": m.LAUNCH_REPO, "action": m.LAUNCH_ACTION, "ref": m.LAUNCH_REF,
+           "mutation_generator": m.MUTATION_VARIANTS,
            "ref_a": m.LAUNCH_REF_A, "ref_b": m.LAUNCH_REF_B, "checks": m.LAUNCH_CHECKS,
            "explain": m.LAUNCH_EXPLAIN, "seed": m.LAUNCH_SEED,
            "max_mutants": m.LAUNCH_MAX_MUTANTS, "fail_above": m.LAUNCH_GATE, "cache_dir": m.LAUNCH_CACHE,
@@ -104,12 +110,14 @@ _LABELS = {"repo": m.LAUNCH_REPO, "action": m.LAUNCH_ACTION, "ref": m.LAUNCH_REF
            "visible": m.LAUNCH_VISIBLE, "evidence": m.LAUNCH_EVIDENCE, "top": m.LAUNCH_TOP,
            "file_glob": m.LAUNCH_FILE, "finding_id": m.LAUNCH_FINDING, "no_color": m.LAUNCH_NO_COLOR}
 _CHOICES = {"action": ("check", "compare", "show"), "view": (INTERACTIVE_VIEW, "text", "json", "md", "sarif"),
+            "mutation_generator": ("rule", "llm"),
             "mode": ("normal", "quiet", "verbose"), "severity": ("all", "low", "medium", "high")}
 _MULTI = {"checks": ALL_CHECKS, "visible": _VISIBLE, "evidence": _EVIDENCE}
 _BOUNDS = {"seed": (None, None), "max_mutants": (1, 1000), "fail_above": (0, 100), "top": (0, None)}
 _PATHS = {"repo": (), "cache_dir": (), "report_path": (".json",), "sarif": (".sarif", ".json")}
 _REFS = ("ref", "ref_a", "ref_b")
 _HELP = {"repo": m.LAUNCH_READY, "action": m.LAUNCH_ACTION_HELP, "checks": m.LAUNCH_CHECK_HELP,
+         "mutation_generator": m.MUTATION_VARIANTS_HELP,
          "explain": m.HELP_EXPLAIN, "view": m.LAUNCH_VIEW_HELP,
          "project_dir": m.LAUNCH_PROJECT_DIR_HELP,
          "max_mutants": m.LAUNCH_MAX_MUTANTS_HELP,
@@ -181,7 +189,8 @@ def _change(screen: Screen, setup: Setup, name: str, key: str) -> str:
         if key in ("left", "right"):
             index = (index + (1 if key == "right" else -1)) % len(choices)
         else:
-            index = screen.select(label, _HELP.get(name, ""), choices, index)
+            labels = [m.MUTATION_VARIANT_LABELS[c] for c in choices] if name == "mutation_generator" else choices
+            index = screen.select(label, _HELP.get(name, ""), labels, index)
         if index is not None:
             setattr(setup, name, choices[index])
     elif isinstance(value, bool):

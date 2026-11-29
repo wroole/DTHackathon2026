@@ -63,6 +63,8 @@ def hashed_part(report: Report) -> dict[str, Any]:
     # findings themselves are hashed.
     for key in ("repo", "cache_dir", "explain", "import_sarif"):
         data["request"].pop(key, None)
+    if report.schema_version in {"1", "2", "3"}:
+        data["request"].pop("mutation_generator", None)  # preserve old reports' canonical hash
     for f in data["findings"]:
         f.pop("explanation", None)
     return data

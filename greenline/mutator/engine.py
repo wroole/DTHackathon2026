@@ -27,6 +27,8 @@ from greenline import runner
 from greenline.models import Context, Finding, MutantEv, MutantResult, MutantSpec
 from greenline.report import finding_id
 from greenline.mutator.arid import is_test_file
+from greenline.llm.perun import LLMError, mutation_workers
+from greenline.errors import GreenlineError
 
 # shortcut: fixed per-mutant timeout; derive it from the measured suite duration if mutants time out wrongly
 MUTANT_TIMEOUT_S = 30.0
@@ -160,9 +162,9 @@ def _status(res: runner.RunResult) -> str:
         return "timeout"
     if res.returncode == 0:
         return "survived"
-    if res.returncode in _PYTEST_ERROR_CODES:
-        return "error"
-    return "killed"  # failing tests, collection errors, crashes caused by the mutant
+    # Only a pytest test failure is proof of a kill. Collection/internal errors, signals,
+    # resource-limit exits and crashes under load remain unavailable measurements.
+    return "killed" if res.returncode == 1 else "error"
 
 
 def _run_one(spec, worktree, tests, project_dir, cancel, copies: _Copies) -> MutantResult:
@@ -210,9 +212,28 @@ def execute(specs: list[MutantSpec], ctx: Context,
     results: list[MutantResult] = []
     if not jobs:
         return results
+    sides = {spec.patch for spec, _, _ in jobs}
+    totals = {side: sum(spec.patch == side for spec, _, _ in jobs) for side in sides}
+    completed = dict.fromkeys(sides, 0)
+    refs = {p.name: p.ref for p in ctx.patches}
+
+    def notify(side):
+        if on_progress:
+            stage = f"mutation:{side}:{refs[side]}" if len(ctx.patches) > 1 else "mutation"
+            on_progress(stage, completed[side], totals[side])
+
     if on_progress:
-        on_progress("mutation", 0, len(jobs))  # show the stage (and its timer) before the first mutant ends
-    workers = min(max_workers or default_workers(), len(jobs))
+        for side in sorted(sides):
+            notify(side)
+    try:
+        # GREENLINE_MUTATION_WORKERS if set (e.g. 1 for tests that can't run in parallel), else
+        # one per CPU core, at most one per GB of memory
+        configured = mutation_workers(default_workers()) if max_workers is None else max_workers
+        if configured < 1:
+            raise LLMError("mutation_workers")
+    except LLMError as error:
+        raise GreenlineError(error.code) from None
+    workers = min(configured, os.cpu_count() or 1, len(jobs))
     parent_cancel = runner.analysis_cancel.get()
     cancel = Event()
     queued = iter(jobs)
@@ -230,9 +251,10 @@ def execute(specs: list[MutantSpec], ctx: Context,
                     break
                 done, active = wait(active, timeout=0.1, return_when=FIRST_COMPLETED)
                 for fut in done:
-                    results.append(fut.result())
-                    if on_progress:
-                        on_progress("mutation", len(results), len(jobs))
+                    result = fut.result()
+                    results.append(result)
+                    completed[result.spec.patch] += 1
+                    notify(result.spec.patch)
         finally:
             cancel.set()  # active runner waits observe this and clean up before the executor joins
     return sorted(results, key=lambda r: r.spec.id)

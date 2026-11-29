@@ -1,5 +1,5 @@
 {
-  "schema_version": "4",
+  "schema_version": "5",
   "tool_version": "0.1.0",
   "command": "compare",
   "request": {
@@ -11,6 +11,7 @@
     ],
     "checks": null,
     "explain": false,
+    "mutation_generator": "rule",
     "seed": 0,
     "max_mutants": 60,
     "cache_dir": null,
@@ -3930,7 +3931,7 @@
       "explanation": null
     }
   ],
-  "hash": "bf609ad6d7de52e1d78ce232717afc91cb626c34a7610ac5acca10ac5db5eab5",
+  "hash": "2f91356131f2038d08c875e372f1d90ab12beb96c3741f1c62078c42dcdb1eeb",
   "meta": {
     "duration_s": {
       "worktree": 0.4,
