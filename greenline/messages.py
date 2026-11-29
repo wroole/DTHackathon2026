@@ -100,6 +100,7 @@ STAGE_LABELS: dict[str, str] = {  # the step names from before full-project anal
     "worktree": "Preparing a copy of the code",
     "coverage": "Building line coverage map",
     "candidates": "Finding covered mutation candidates",  # internal; not shown as a step on screen
+    "ai_mutants": "Generating AI mutants",
     "mutation_budget": "Mutation budget",  # internal; not shown as a step on screen
     "mutation": "Running mutation tests",
     "checks": "Running maintainability checks",

@@ -80,7 +80,7 @@ def test_warm_cache_selection_is_stable(tmp_path):
     second, again = generate(ctx, 7, 6, client=JsonClient(ctx.cache_dir, transport=lambda *a: pytest.fail("network")))  # from the cache
     assert first == second and stats == again and len(calls) == 1
     assert stats["generation_shortfall"] > 0
-    assert events[0] == ("candidates", 0, 6) and events[-1] == ("candidates", len(first), 6)
+    assert events[0] == ("ai_mutants", 0, 1) and events[-1] == ("ai_mutants", 1, 1)  # requests answered
 
 
 def test_inactive_mutation_never_calls_llm(tiny_repo, tmp_path, monkeypatch):

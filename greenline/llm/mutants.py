@@ -192,22 +192,12 @@ def generate(ctx: Context, seed: int, budget: int, on_progress=None,
         return validate_proposals(client.complete_json(prompt, Proposals), chunk)
 
     try:
+        # Its own visible step: AI requests answered out of sent (the slow part of AI mutants).
         if on_progress:
-            on_progress("candidates", 0, budget)
+            on_progress("ai_mutants", 0, len(chunks))
         completed = []
-        ready_specs = {}
-
-        def count_result(specs):
-            ready_specs.update((s.id, s) for s in specs)
-            per_line = defaultdict(int)
-            for spec in ready_specs.values():
-                per_line[(spec.file, spec.line)] += 1
-            count = sum(min(2, n) for n in per_line.values())
-            if on_progress:
-                on_progress("candidates", min(budget, count), budget)
-
-        # Completion order affects progress only, never selection.
-        batches = parallel_map(chunks, propose, on_result=count_result)
+        batches = parallel_map(chunks, propose,
+                               on_done=lambda done, total: on_progress and on_progress("ai_mutants", done, total))
         specs = sorted({s.id: s for batch in batches for s in batch}.values(), key=lambda s: s.id)
         per_line = defaultdict(int)
         for spec in specs:
@@ -215,8 +205,6 @@ def generate(ctx: Context, seed: int, budget: int, on_progress=None,
             if per_line[key] < 2:
                 per_line[key] += 1
                 completed.append(spec)
-        if on_progress:
-            on_progress("candidates", min(budget, len(completed)), budget)
     except LLMError as error:
         raise GreenlineError(error.code) from None
     return completed, {"generator": "llm", "model": client.model, "prompt_version": MUTATION_PROMPT_VERSION,

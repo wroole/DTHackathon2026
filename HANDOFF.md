@@ -329,3 +329,6 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
 - Branch `ui/finding-filters-and-progress`. Leaving a fresh run's results (workspace findings list, text/json/md/sarif page, and `check|compare -i`) with Esc/← or Q now opens "Leave these results?" / "Quit greenline?". "Stay" is first and preselected and Esc means stay, so spamming Esc or Enter never discards results; leaving needs ↓ then Enter. Q from a finding card or the measurements page asks too.
 - Not asked for saved reports (`show`, or Saved report in the workspace). Ctrl+C and signals still exit at once.
 - `browse_report(..., confirm_leave=)`, `page(..., confirm_leave=)`, `render_interactive(..., confirm_leave=)`, `interactive.leave_results`. Launcher tests now confirm the leave (↓, Enter).
+
+## 2026-11-29 19:00: aiml + frontend (Claude Code), AI mutant generation is a visible step
+- With "Mutations variants: LLM-generated", the screen looked frozen while the AI wrote mutants: generation reported progress as `candidates`, a stage hidden as bookkeeping since the old look was restored (18 s on a 3-function project, longer on real ones). It now reports `ai_mutants` ("Generating AI mutants"), counting AI requests answered out of sent, so the bar always fills (the old counter, accepted mutants out of the budget, often stopped at e.g. 8/60).
