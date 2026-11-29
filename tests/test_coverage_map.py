@@ -28,7 +28,7 @@ def test_failing_base_tests_stop_the_run(tmp_path: Path):
 def test_hanging_suite_is_a_timeout(tmp_path: Path):
     write_files(tmp_path, {"test_x.py": "import time\n\ndef test_hang():\n    time.sleep(60)\n"})
     with pytest.raises(GreenlineError) as e:
-        build_coverage_map(tmp_path, ["test_x.py"], timeout_s=3)
+        build_coverage_map(tmp_path, ["test_x.py"], timeout_s=1)  # it sleeps 60 s: always a timeout
     assert e.value.code == "timeout"
 
 
