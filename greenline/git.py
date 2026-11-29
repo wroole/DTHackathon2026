@@ -1,4 +1,4 @@
-"""Ref validation, worktrees, changed lines (BACKEND_AGENT_GUIDE §3.2).
+"""Ref validation, worktrees, changed lines.
 
 Refs and paths come from the user: always an argument list, `--end-of-options` before user values,
 and hooks / external diff drivers switched off so git itself never runs repo-controlled code.

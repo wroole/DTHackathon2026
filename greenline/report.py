@@ -1,4 +1,4 @@
-"""Report assembly: stable finding ids, deterministic order, canonical hash (BACKEND_AGENT_GUIDE §5)."""
+"""Report assembly: stable finding ids, deterministic order, canonical hash."""
 import hashlib
 import json
 from collections.abc import Iterable

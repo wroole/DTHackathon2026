@@ -1,4 +1,4 @@
-"""empty_tests: tests that cannot fail (BACKEND_AGENT_GUIDE §6). Only changed test functions are checked.
+"""empty_tests: tests that cannot fail. Only changed test functions are checked.
 
 Flags, with severity:
 - high:   `except: pass` / `except Exception: pass` inside the test (it swallows the failure)
