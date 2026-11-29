@@ -10,7 +10,7 @@ from rich.text import Text
 
 from greenline import messages
 from greenline.models import Finding, Report, Severity
-from greenline.render.filters import RenderOptions, apply_filters
+from greenline.render.filters import RenderOptions, apply_filters, check_summary, matches_search
 from greenline.render.live import LiveExplanations
 from greenline.render.overview import has_measurements, incomplete, overview
 from greenline.render.screen import Screen, ScreenUnavailable, move, open_screen, single_line, tail
@@ -110,29 +110,80 @@ def _show_measurements(screen: Screen, report: Report) -> bool:
     return page(screen, report_title(title, report), verdict, lambda width: body)
 
 
+def _severity_counts(per: dict[str, int]) -> str:
+    return " · ".join(f"{per[sev]} {sev}" for sev in ("high", "medium", "low") if per.get(sev))
+
+
+def _check_choices(findings: list[Finding]) -> tuple[list[str | None], list[str]]:
+    """The [c] summary: every check that has findings, with how many and of which severity."""
+    summary = check_summary(findings)
+    width = max([len(messages.SUMMARY_ALL_CHECKS),
+                 *(len(messages.CHECK_LABELS.get(check, check)) for check, _, _ in summary)]) + 2
+    values: list[str | None] = [None]
+    labels = [f"{messages.SUMMARY_ALL_CHECKS:<{width}}{len(findings):>4}"]
+    for check, count, per in summary:
+        values.append(check)
+        labels.append(f"{messages.CHECK_LABELS.get(check, check):<{width}}{count:>4}   {_severity_counts(per)}")
+    return values, labels
+
+
 def _browse_findings(screen: Screen, report: Report, opts: RenderOptions, live: LiveExplanations | None = None) -> bool:
     index = 0
     verdict, _ = _compute_verdict(report)
     only: Severity | None = None  # the [f] filter is exact; opts.min_severity (start option) is a minimum
+    check: str | None = None  # the [c] filter: one check
+    query = ""  # the [/] search: words that must all occur in the finding
+    typing = False
     while True:
-        findings = [f for f in apply_filters(report, opts).findings if only is None or f.severity == only]
+        shown = apply_filters(report, opts).findings  # the start options, then the filters of this view
+        searched = [f for f in shown if not query.strip() or matches_search(f, query)]
+        findings = [f for f in searched if (only is None or f.severity == only) and (check is None or f.check == check)]
+        index = min(index, max(0, len(findings) - 1))
         header, rows = finding_table(findings, show_patch=report.command == "compare")
         if not rows:
             rows = [messages.FILTERED_EMPTY_MESSAGE if report.findings else messages.empty_message(report.meta)]
         title = report_title(f"{messages.INTERACTIVE_HEADER} · {len(findings)}/{len(report.findings)}", report)
-        subtitle = verdict + (f" · ≥ {opts.min_severity}" if opts.min_severity else "")
-        subtitle += f" · only {only}" if only else ""
+        filters = [f"≥ {opts.min_severity}"] if opts.min_severity else []
+        filters += [f"only {only}"] if only else []
+        filters += [f"only {messages.CHECK_LABELS.get(check, check)}"] if check else []
+        if typing or query:
+            filters.append(f"{messages.SEARCH_LABEL}: {query}" + ("▏" if typing else ""))
+        subtitle = verdict
         if notice := messages.report_notice(report.meta):
             subtitle = f"{notice}  {subtitle}"
+        if filters:  # first: a long subtitle is cut at the end, and the filters must stay visible
+            subtitle = " · ".join(filters) + "  │  " + subtitle
         if live is not None and (loading := live.progress()):
             title += f" · {loading}"  # the title, not the subtitle: a long subtitle is cut at the end
+        filtered = bool(only or check or query)
         while True:
-            hint = messages.INTERACTIVE_HINT_MEASUREMENTS if has_measurements(report) else messages.INTERACTIVE_HINT
+            if typing:
+                hint = messages.SEARCH_HINT
+            else:
+                hint = messages.INTERACTIVE_HINT_MEASUREMENTS if has_measurements(report) else messages.INTERACTIVE_HINT
+                hint = f"{hint}   {messages.CLEAR_FILTERS_HINT}" if filtered else hint
             screen.draw(title, subtitle, rows, hint, focus=index if findings else None,
                         header=header if findings else None)
             key = _next_key(screen, live)
             if key == "refresh":
                 break  # redraw the subtitle with the new explanation count
+            if typing:  # every printable key is part of the search text, q and f included
+                if key == "esc":
+                    query, typing = "", False
+                elif key in ("enter", "tab", "up", "down", "pageup", "pagedown"):
+                    typing = False
+                    if key not in ("enter", "tab"):
+                        index = move(key, index, len(findings), screen.capacity)
+                elif key == "backspace":
+                    query = query[:-1]
+                elif key == "clear":
+                    query = ""
+                elif len(key) == 1 and key.isprintable():
+                    query += key
+                    index = 0
+                else:
+                    continue
+                break
             if key.lower() == "q":
                 return True
             if key.lower() == "m" and has_measurements(report):
@@ -141,12 +192,29 @@ def _browse_findings(screen: Screen, report: Report, opts: RenderOptions, live: 
                 continue
             if key in ("esc", "left"):
                 return False
+            if key == "/":
+                typing = True
+                break
+            if key.lower() == "x" and filtered:
+                only, check, query, index = None, None, "", 0
+                break
             if key.lower() == "f":
                 severities: tuple[Severity | None, ...] = (None, "low", "medium", "high")
-                choices = [value or "all" for value in severities]
+                pool = [f for f in searched if check is None or f.check == check]
+                counts = {sev: sum(f.severity == sev for f in pool) for sev in severities if sev}
+                choices = [f"{value or 'all':<8}{len(pool) if value is None else counts[value]:>4}"
+                           for value in severities]
                 selected = screen.select(messages.INTERACTIVE_ONLY_SEVERITY, "", choices, severities.index(only))
                 if selected is not None:
                     only = severities[selected]
+                    index = 0
+                break
+            if key.lower() == "c":
+                values, labels = _check_choices([f for f in searched if only is None or f.severity == only])
+                selected = screen.select(messages.SUMMARY_TITLE, messages.SUMMARY_HELP, labels,
+                                         values.index(check) if check in values else 0)
+                if selected is not None:
+                    check = values[selected]
                     index = 0
                 break
             if key in ("right", "enter", " ") and findings:

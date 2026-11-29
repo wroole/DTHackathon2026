@@ -232,6 +232,7 @@ def _build_render_options(
     file_glob: str | None,
     top: int | None,
     finding: str | None,
+    search: str | None = None,
     no_color: bool,
 ) -> RenderOptions:
     mode = "quiet" if quiet else ("verbose" if verbose else "normal")
@@ -246,6 +247,7 @@ def _build_render_options(
         file_glob=file_glob,
         top=top,
         finding_id=finding,
+        search=search,
         no_color=no_color,
     )
 
@@ -325,9 +327,12 @@ def _run_with_progress(
             return
         label = stage_label(stage)
         safe_total = max(0, total)
+        running = messages.STAGE_RUNNING.get(stage.partition(":")[0])
+        if running and done < safe_total:
+            label = f"{label} · {running}"  # a long, silent step says what it is waiting for
         if stage not in tasks:
             tasks[stage] = progress.add_task(label, total=safe_total)
-        progress.update(tasks[stage], completed=min(done, safe_total), total=safe_total)
+        progress.update(tasks[stage], description=label, completed=min(done, safe_total), total=safe_total)
 
     with progress if console.is_terminal else nullcontext():
         return _analyze_request(request, on_progress if console.is_terminal else None)
@@ -355,6 +360,7 @@ def _execute_analysis(
     file_glob: str | None,
     top: int | None,
     finding: str | None,
+    search: str | None = None,
     fail_above: int | None,
     no_color: bool,
     debug: bool,
@@ -379,6 +385,7 @@ def _execute_analysis(
             file_glob=file_glob,
             top=top,
             finding=finding,
+            search=search,
             no_color=no_color,
         )
 
@@ -443,6 +450,7 @@ def check(
     file_glob: Optional[str] = typer.Option(None, "--file", help=messages.HELP_FILE),
     top: Optional[int] = typer.Option(None, "--top", help=messages.HELP_TOP),
     finding: Optional[str] = typer.Option(None, "--finding", help=messages.HELP_FINDING),
+    search: Optional[str] = typer.Option(None, "--search", help=messages.HELP_SEARCH),
     fail_above: Optional[int] = typer.Option(None, "--fail-above", help=messages.HELP_FAIL_ABOVE),
     no_color: bool = typer.Option(False, "--no-color", help=messages.HELP_NO_COLOR),
     debug: bool = typer.Option(False, "--debug", help=messages.HELP_DEBUG),
@@ -468,6 +476,7 @@ def check(
         file_glob=file_glob,
         top=top,
         finding=finding,
+        search=search,
         fail_above=fail_above,
         no_color=no_color,
         debug=debug,
@@ -497,6 +506,7 @@ def compare(
     file_glob: Optional[str] = typer.Option(None, "--file", help=messages.HELP_FILE),
     top: Optional[int] = typer.Option(None, "--top", help=messages.HELP_TOP),
     finding: Optional[str] = typer.Option(None, "--finding", help=messages.HELP_FINDING),
+    search: Optional[str] = typer.Option(None, "--search", help=messages.HELP_SEARCH),
     fail_above: Optional[int] = typer.Option(None, "--fail-above", help=messages.HELP_FAIL_ABOVE),
     no_color: bool = typer.Option(False, "--no-color", help=messages.HELP_NO_COLOR),
     debug: bool = typer.Option(False, "--debug", help=messages.HELP_DEBUG),
@@ -522,6 +532,7 @@ def compare(
         file_glob=file_glob,
         top=top,
         finding=finding,
+        search=search,
         fail_above=fail_above,
         no_color=no_color,
         debug=debug,
@@ -550,6 +561,7 @@ def show(
     file_glob: Optional[str] = typer.Option(None, "--file", help=messages.HELP_FILE),
     top: Optional[int] = typer.Option(None, "--top", help=messages.HELP_TOP),
     finding: Optional[str] = typer.Option(None, "--finding", help=messages.HELP_FINDING),
+    search: Optional[str] = typer.Option(None, "--search", help=messages.HELP_SEARCH),
     fail_above: Optional[int] = typer.Option(None, "--fail-above", help=messages.HELP_FAIL_ABOVE),
     no_color: bool = typer.Option(False, "--no-color", help=messages.HELP_NO_COLOR),
     debug: bool = typer.Option(False, "--debug", help=messages.HELP_DEBUG),
@@ -571,6 +583,7 @@ def show(
             file_glob=file_glob,
             top=top,
             finding=finding,
+            search=search,
             no_color=no_color,
         )
         exit_code = _emit_report(

@@ -54,8 +54,9 @@ def run_in_screen(screen: Screen, work: Callable[[_Updates], Report],
                     stage, done, total = updates.queue.get_nowait()
                 except Empty:
                     break
-                if stage.partition(":")[0] not in m.HIDDEN_STAGES:  # only real work is shown as a step
-                    live.update(stage_label(stage), done, total)
+                name = stage.partition(":")[0]
+                if name not in m.HIDDEN_STAGES:  # only real work is shown as a step
+                    live.update(stage_label(stage), done, total, m.STAGE_DETAILS.get(name))
                 redraw = True
             if redraw or time.monotonic() - last_draw >= REDRAW_SECONDS:
                 rows = live.rows(tick)

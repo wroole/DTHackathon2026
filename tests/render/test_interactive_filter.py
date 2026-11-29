@@ -52,3 +52,33 @@ def test_findings_list_is_an_aligned_table():
     where = header.index("Location")
     assert all(row[where - 1] == " " and row[where] != " " for row in rows)  # every location starts in its column
     assert "Duplication" in frames[0] and "No Coverage" in frames[0]  # readable check names, as in normal output
+
+
+def test_search_filters_live_and_letters_are_text_while_typing():
+    # "q" and "f" are part of the search text while typing; Enter keeps the search, Q then quits
+    frames = _frames(["/", *"routes mutation", "enter", "q"])
+    typed = frames[-1]  # after Enter: the search is kept
+    assert "1/10" in typed and "search: routes mutation" in typed
+    assert "dispatch/routes.py:15" in typed and "dispatch/api.py" not in typed
+    assert "X Clear filters" in typed
+
+
+def test_search_finds_a_finding_by_the_start_of_its_id_and_esc_clears_it():
+    report = Report.model_validate_json(MOCK.read_text(encoding="utf-8"))
+    frames = _frames(["/", *report.findings[4].id[:6], "esc", "q"])
+    assert "1/10" in frames[-3] and "10/10" in frames[-1] and "search:" not in frames[-1]
+
+
+def test_check_summary_counts_findings_and_filters_to_one_check():
+    frames = _frames(["c", "down", "enter", "q"])  # the first check after "All checks"
+    summary = next(f for f in frames if "Findings by check" in f)
+    assert "All checks" in summary and "10" in summary
+    assert "Duplication" in summary and "1 high · 1 medium" in summary
+    chosen = frames[-1]
+    assert "2/10" in chosen and "only Duplication" in chosen and "Mutation" not in chosen.split("Why")[1]
+
+
+def test_x_clears_every_view_filter():
+    frames = _frames(["c", "down", "enter", "f", "down", "down", "down", "enter", "x", "q"])
+    assert "only high" in frames[-2] and "10/10" in frames[-1]
+    assert "only high" not in frames[-1] and "only Duplication" not in frames[-1]

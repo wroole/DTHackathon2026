@@ -54,7 +54,7 @@ greenline show report.json --interactive
 - `--explain` — add an AI explanation (Perun) to every finding. Needs `PERUN_API_KEY` (see INSTALL.md); answers are saved, so repeating a run makes no new AI calls.
 - `--project-dir PATH` — select the entire project in this repo-relative folder, e.g. `fastapi_app`; its tests run from there.
 - `--seed N` — deterministic seed for mutant sampling and Hypothesis input generation.
-- `--max-mutants N` — set a manual limit per version (`1..1000`). The default **Auto** computes a common cap after coverage from the number of tests covering eligible candidates. In the workspace, select **Mutation budget → Manual** to enter `N`.
+- `--max-mutants N` — set a manual limit per version (`1..1000`). The default **Auto** computes a common cap after coverage from the number of tests covering eligible candidates. In the workspace, change **Max mutants** with ←→ or Space; Delete/Backspace, ← below 1, or an empty value sets it back to **auto**.
 - `--import-sarif PATH` — repeatable; import findings from other tools into the selected full-project snapshots. External findings never affect the score.
 
 ### Display & CI flags (never alter the score or report hash)
@@ -62,7 +62,11 @@ greenline show report.json --interactive
 - `--interactive` / `-i` — inspect findings interactively (disabled automatically when piped).
 - `--quiet` / `-q`, `--verbose` / `-v`
 - `--only mutant,related,counterexample,explanation`
-- `--show-checks ...`, `--severity high|medium|low`, `--file "dispatch/*.py"`, `--top N`, `--finding ID`
+- `--show-checks ...`, `--severity high|medium|low`, `--file "dispatch/*.py"`, `--top N`
+- `--finding ID` — one finding in full; the start of an ID is enough (e.g. `--finding 3f9a2c`).
+- `--search "routes.py:15"` — findings that contain every word, searched in file:line, check, severity, why, rule, snippet and ID.
+- Text output prints a **By check** line (how many findings each check produced, by severity).
+- Full-screen findings list: `/` search as you type, `C` findings by check (counts, then filter to one), `F` one severity (with counts), `X` clear these filters.
 - `--fail-above N` — exit `1` when the completed check or candidate B exceeds `N`. An incomplete analysis exits `2` and can still be saved as JSON. `show` uses the same gate; reports predating full-project metadata keep their original any-patch gate.
 
 ## Scoring formula (`0–100`)

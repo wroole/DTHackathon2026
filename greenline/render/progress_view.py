@@ -29,6 +29,7 @@ class _Step:
     total: int
     started: float
     finished: float | None = None
+    detail: str | None = None  # what the step is doing, shown under it while it runs
 
 
 def clock(seconds: float) -> str:
@@ -61,7 +62,7 @@ class LiveProgress:
         self._thread = threading.Thread(target=self._run, name="greenline-progress", daemon=True)
         self._started = clock_fn()
 
-    def update(self, stage: str, done: int, total: int) -> None:
+    def update(self, stage: str, done: int, total: int, detail: str | None = None) -> None:
         """The on_progress callback: only records the state; the background thread draws it."""
         with self._lock:
             now = self._now()
@@ -69,6 +70,7 @@ class LiveProgress:
             if step is None:
                 step = self._steps[stage] = _Step(messages.STAGE_LABELS.get(stage, stage), done, total, now)
             step.done, step.total = done, total
+            step.detail = detail if detail is not None else messages.STAGE_DETAILS.get(stage.partition(":")[0])
             step.finished = now if total and done >= total else None
             for other in self._steps.values():  # a new step starting means the earlier ones are over
                 if other is not step and other.finished is None:
@@ -79,7 +81,11 @@ class LiveProgress:
             now = self._now()
             # The label column fits the longest name, so no label runs into its progress bar.
             width = max([34, *(len(s.label) + 2 for s in self._steps.values())])
-            lines: list[str | Text] = [step_line(s, now, tick, width) for s in self._steps.values()]
+            lines: list[str | Text] = []
+            for s in self._steps.values():
+                lines.append(step_line(s, now, tick, width))
+                if s.detail and s.finished is None:
+                    lines.append(Text(f"  └ {s.detail}", style="dim"))
         if not lines:
             lines = [Text(f"{_SPINNER[tick % len(_SPINNER)]} {messages.LAUNCH_LOADING}", style="cyan")]
         return [*lines, "", messages.LAUNCH_BUSY_WAIT]

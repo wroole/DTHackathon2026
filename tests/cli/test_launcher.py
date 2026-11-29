@@ -197,7 +197,7 @@ def test_custom_compare_refs_and_manual_budget_survive_switches():
     keys = [" ", "clear", *"release~125", "tab", *move("ref_a", "ref_b", Setup(action="compare")), " ", "clear", *"ab1cd23", "tab", "r"]
     assert choose_run(keyboard(keys)[0], setup)
     setup.focus = "max_mutants"
-    assert choose_run(keyboard([" ", "r"])[0], setup)  # auto -> a fixed 60
+    assert choose_run(keyboard([" ", "tab", "r"])[0], setup)  # auto -> edit, prefilled with 60
     req = setup.request()
     assert (req.refs, req.base, req.max_mutants) == (["release~125", "ab1cd23"], "", 60)
     assert choose_run(keyboard(["delete", "r"])[0], setup)  # Delete: back to auto
@@ -274,3 +274,38 @@ def test_a_long_error_is_shown_in_full_on_its_own_page(tmp_path, monkeypatch):
     assert "no minimum coverage is required" in flat  # the end of the long message is not cut off
     assert "tests/test_x.py" in flat and "A module could not be imported." in flat
     assert code == 2 and messages.LAUNCH_ERROR_NOTICE[:30] in frames[-1]  # back in the settings
+
+
+@pytest.mark.parametrize("keys", [
+    ["delete"],                         # Delete
+    ["backspace"],                      # the key labelled Delete on Mac keyboards
+    ["left"] * 5,                       # ← below 1 (5, 4, 3, 2, 1, auto)
+    [" ", "clear", "tab"],              # an empty value when typing
+    [" ", "clear", *"auto", "tab"],     # or "auto"
+])
+def test_max_mutants_can_go_back_to_auto(keys):
+    setup = Setup(focus="max_mutants")
+    assert choose_run(keyboard([" ", "clear", *"5", "tab", "r"])[0], setup)
+    assert setup.request().max_mutants == 5
+    screen, frames = keyboard([*keys, "r"])
+    assert choose_run(screen, setup)
+    assert setup.request().max_mutants == 0 and setup.display("max_mutants") == "auto"
+    assert "Back to auto" in frames[0]  # the help names every way back
+
+
+def test_max_mutants_arrows_leave_auto_at_the_last_number():
+    setup = Setup(focus="max_mutants")
+    assert choose_run(keyboard(["left", "r"])[0], setup)
+    assert setup.request().max_mutants == 60
+
+
+def test_coverage_step_says_what_it_is_waiting_for():
+    def slow(request, on_progress):
+        on_progress("coverage", 0, 1)
+        assert on_progress.cancel_event.wait(5)
+        raise GreenlineError("cancelled")
+
+    with patch("greenline.cli.analyze", side_effect=slow):
+        code, frames = launch(["r", "q"])
+    assert any("Building line coverage map" in f and "pytest runs your test suite under coverage" in f
+               for f in frames)
