@@ -202,6 +202,16 @@ def _parse_severity(raw: str | None) -> Severity | None:
     return val  # type: ignore[return-value]
 
 
+def _parse_choice(raw: str | None, valid: tuple[str, ...], code: str) -> str | None:
+    """A display-filter value, case-insensitive (`--patch b` = `--patch B`)."""
+    if raw is None or not raw.strip():
+        return None
+    by_lower = {v.lower(): v for v in valid}
+    if (val := by_lower.get(raw.strip().lower())) is None:
+        raise _CliValidationError(code, {"value": raw})
+    return val
+
+
 def _validate_sarif_paths(paths: list[Path]) -> list[Path]:
     for p in paths:
         if not p.exists() or not p.is_file():
@@ -233,6 +243,8 @@ def _build_render_options(
     top: int | None,
     finding: str | None,
     search: str | None = None,
+    source: str | None = None,
+    patch_name: str | None = None,
     no_color: bool,
 ) -> RenderOptions:
     mode = "quiet" if quiet else ("verbose" if verbose else "normal")
@@ -248,6 +260,8 @@ def _build_render_options(
         top=top,
         finding_id=finding,
         search=search,
+        source=_parse_choice(source, ("mechanical", "llm", "external"), "invalid_source"),
+        patch=_parse_choice(patch_name, ("A", "B", "head"), "invalid_patch"),
         no_color=no_color,
     )
 
@@ -361,6 +375,8 @@ def _execute_analysis(
     top: int | None,
     finding: str | None,
     search: str | None = None,
+    source: str | None = None,
+    patch_name: str | None = None,
     fail_above: int | None,
     no_color: bool,
     debug: bool,
@@ -386,6 +402,8 @@ def _execute_analysis(
             top=top,
             finding=finding,
             search=search,
+            source=source,
+            patch_name=patch_name,
             no_color=no_color,
         )
 
@@ -451,6 +469,8 @@ def check(
     top: Optional[int] = typer.Option(None, "--top", help=messages.HELP_TOP),
     finding: Optional[str] = typer.Option(None, "--finding", help=messages.HELP_FINDING),
     search: Optional[str] = typer.Option(None, "--search", help=messages.HELP_SEARCH),
+    source: Optional[str] = typer.Option(None, "--source", help=messages.HELP_SOURCE),
+    patch_name: Optional[str] = typer.Option(None, "--patch", help=messages.HELP_PATCH),
     fail_above: Optional[int] = typer.Option(None, "--fail-above", help=messages.HELP_FAIL_ABOVE),
     no_color: bool = typer.Option(False, "--no-color", help=messages.HELP_NO_COLOR),
     debug: bool = typer.Option(False, "--debug", help=messages.HELP_DEBUG),
@@ -477,6 +497,8 @@ def check(
         top=top,
         finding=finding,
         search=search,
+        source=source,
+        patch_name=patch_name,
         fail_above=fail_above,
         no_color=no_color,
         debug=debug,
@@ -507,6 +529,8 @@ def compare(
     top: Optional[int] = typer.Option(None, "--top", help=messages.HELP_TOP),
     finding: Optional[str] = typer.Option(None, "--finding", help=messages.HELP_FINDING),
     search: Optional[str] = typer.Option(None, "--search", help=messages.HELP_SEARCH),
+    source: Optional[str] = typer.Option(None, "--source", help=messages.HELP_SOURCE),
+    patch_name: Optional[str] = typer.Option(None, "--patch", help=messages.HELP_PATCH),
     fail_above: Optional[int] = typer.Option(None, "--fail-above", help=messages.HELP_FAIL_ABOVE),
     no_color: bool = typer.Option(False, "--no-color", help=messages.HELP_NO_COLOR),
     debug: bool = typer.Option(False, "--debug", help=messages.HELP_DEBUG),
@@ -533,6 +557,8 @@ def compare(
         top=top,
         finding=finding,
         search=search,
+        source=source,
+        patch_name=patch_name,
         fail_above=fail_above,
         no_color=no_color,
         debug=debug,
@@ -562,6 +588,8 @@ def show(
     top: Optional[int] = typer.Option(None, "--top", help=messages.HELP_TOP),
     finding: Optional[str] = typer.Option(None, "--finding", help=messages.HELP_FINDING),
     search: Optional[str] = typer.Option(None, "--search", help=messages.HELP_SEARCH),
+    source: Optional[str] = typer.Option(None, "--source", help=messages.HELP_SOURCE),
+    patch_name: Optional[str] = typer.Option(None, "--patch", help=messages.HELP_PATCH),
     fail_above: Optional[int] = typer.Option(None, "--fail-above", help=messages.HELP_FAIL_ABOVE),
     no_color: bool = typer.Option(False, "--no-color", help=messages.HELP_NO_COLOR),
     debug: bool = typer.Option(False, "--debug", help=messages.HELP_DEBUG),
@@ -584,6 +612,8 @@ def show(
             top=top,
             finding=finding,
             search=search,
+            source=source,
+            patch_name=patch_name,
             no_color=no_color,
         )
         exit_code = _emit_report(

@@ -305,3 +305,9 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
 - Max mutants: going back to auto was impossible on Mac keyboards (their Delete key sends Backspace, which the menu ignored) and ← stopped at 1. Now Delete/Backspace, ← below 1, or an empty / "auto" value all set auto; the help text says so (it was hidden by the generic number hint).
 - Tests: 331 passed, 2 skipped. The 5 `tests/cli/test_screen_pty.py` failures also fail on clean main on macOS (terminal flags compared with Linux values); not touched.
 - Needs: backend: nothing required. Live pytest output during the coverage step would need a progress detail from `api.py`; not done.
+
+## 2026-11-29: frontend (Claude Code), search bar and more in-view filters
+- Same branch `ui/finding-filters-and-progress`. Full-screen findings list: a rounded **search bar** pinned above the table (`Screen.draw(pinned=...)`, so it never scrolls with the list). `/` or ↑ on the first finding focuses it; typing filters live, ←→/Home/End move the cursor, ↓/Enter return to the list, Esc clears then leaves. Its top border shows "N of M", its lower border every filter with its key and value.
+- New in-view filters next to C check and F severity: D file, S source (proven / AI / imported), P patch (compare only). Each menu shows counts, with the severity split; counts use every other active filter. `X` clears all.
+- New display flags `--source` and `--patch` (check/compare/show), `RenderOptions.source/patch`, and "Finding source" in the start menu's display options. Display-only; hash, scores, exit codes unchanged.
+- The in-view hint is shorter (filter keys moved into the bar). The PTY test still waits for "F Severity", which the bar shows.

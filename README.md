@@ -66,7 +66,8 @@ greenline show report.json --interactive
 - `--finding ID` — one finding in full; the start of an ID is enough (e.g. `--finding 3f9a2c`).
 - `--search "routes.py:15"` — findings that contain every word, searched in file:line, check, severity, why, rule, snippet and ID.
 - Text output prints a **By check** line (how many findings each check produced, by severity).
-- Full-screen findings list: `/` search as you type, `C` findings by check (counts, then filter to one), `F` one severity (with counts), `X` clear these filters.
+- `--source mechanical|llm|external` (proven / AI, not verified / imported SARIF), `--patch A|B|head`.
+- Full-screen findings list: a **search bar** stays at the top while the list scrolls. Press `/`, or `↑` on the first finding, to type in it; the list filters as you type (←→ move the cursor, `↓`/Enter back to the list, Esc clears, then leaves). Its lower border shows the filters and their keys: `C` check, `F` severity, `D` file, `S` source, `P` patch (compare only). Each opens a menu with counts per value and severity. `X` clears search and filters.
 - `--fail-above N` — exit `1` when the completed check or candidate B exceeds `N`. An incomplete analysis exits `2` and can still be saved as JSON. `show` uses the same gate; reports predating full-project metadata keep their original any-patch gate.
 
 ## Scoring formula (`0–100`)

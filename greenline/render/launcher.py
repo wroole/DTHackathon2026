@@ -48,6 +48,7 @@ class Setup:
     file_glob: str = ""
     finding_id: str = ""
     search: str = ""
+    source: str = "all"
     no_color: bool = False
     focus: str = "repo"
 
@@ -69,6 +70,7 @@ class Setup:
                              only=None if len(self.evidence) == len(_EVIDENCE) else sorted(self.evidence),
                              top=self.top, file_glob=self.file_glob or None, finding_id=self.finding_id or None,
                              search=self.search or None,
+                             source=None if self.source == "all" else self.source,
                              no_color=self.no_color)
 
     def fields(self) -> list[str]:
@@ -110,10 +112,11 @@ _LABELS = {"repo": m.LAUNCH_REPO, "action": m.LAUNCH_ACTION, "ref": m.LAUNCH_REF
            "sarif": m.LAUNCH_SARIF, "project_dir": m.LAUNCH_PROJECT_DIR, "view": m.LAUNCH_OUTPUT, "report_path": m.LAUNCH_REPORT, "run": m.LAUNCH_RUN,
            "display_opts": m.LAUNCH_DISPLAY, "mode": m.LAUNCH_MODE, "severity": m.INTERACTIVE_SEVERITY,
            "visible": m.LAUNCH_VISIBLE, "evidence": m.LAUNCH_EVIDENCE, "top": m.LAUNCH_TOP,
-           "file_glob": m.LAUNCH_FILE, "finding_id": m.LAUNCH_FINDING, "search": m.LAUNCH_SEARCH, "no_color": m.LAUNCH_NO_COLOR}
+           "file_glob": m.LAUNCH_FILE, "finding_id": m.LAUNCH_FINDING, "search": m.LAUNCH_SEARCH, "source": m.LAUNCH_SOURCE, "no_color": m.LAUNCH_NO_COLOR}
 _CHOICES = {"action": ("check", "compare", "show"), "view": (INTERACTIVE_VIEW, "text", "json", "md", "sarif"),
             "mutation_generator": ("rule", "llm"),
-            "mode": ("normal", "quiet", "verbose"), "severity": ("all", "low", "medium", "high")}
+            "mode": ("normal", "quiet", "verbose"), "severity": ("all", "low", "medium", "high"),
+            "source": ("all", "mechanical", "llm", "external")}
 _MULTI = {"checks": ALL_CHECKS, "visible": _VISIBLE, "evidence": _EVIDENCE}
 _BOUNDS = {"seed": (None, None), "max_mutants": (1, 1000), "fail_above": (0, 100), "top": (0, None)}
 _PATHS = {"repo": (), "cache_dir": (), "report_path": (".json",), "sarif": (".sarif", ".json")}
@@ -261,7 +264,7 @@ def _rows(screen: Screen, setup: Setup, fields: list[str]) -> list[str]:
 
 
 def _display_options(screen: Screen, setup: Setup) -> None:
-    fields = ["mode", "severity", "visible", "evidence", "top", "file_glob", "finding_id", "search", "no_color"]
+    fields = ["mode", "severity", "visible", "evidence", "top", "file_glob", "finding_id", "search", "source", "no_color"]
     index, notice = 0, ""
     while True:
         screen.set_no_color(setup.no_color)

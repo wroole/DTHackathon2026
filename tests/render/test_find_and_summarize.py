@@ -37,3 +37,12 @@ def test_text_output_has_a_by_check_line_and_search_flag():
     assert result.exit_code == 0
     assert "By check: Duplication 2 (1 high, 1 medium)" in result.stdout
     assert "Survived mutant" in result.stdout and "CRAP 52" not in result.stdout
+
+
+def test_source_and_patch_flags_filter_the_text_output():
+    result = CliRunner().invoke(app, ["show", str(MOCK), "--source", "LLM", "--patch", "b", "-q"])
+    assert result.exit_code == 0 and "findings=1" in result.stdout
+    assert [f.source for f in apply_filters(REPORT, RenderOptions(source="external")).findings] == ["external"]
+    assert {f.patch for f in apply_filters(REPORT, RenderOptions(patch="A")).findings} == {"A"}
+    bad = CliRunner().invoke(app, ["show", str(MOCK), "--source", "nope"])
+    assert bad.exit_code == 2 and "mechanical, llm, external" in bad.stderr

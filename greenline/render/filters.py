@@ -27,6 +27,8 @@ class RenderOptions:
     top: int | None = None
     finding_id: str | None = None  # a full id, or a unique start of one (as in git short SHAs)
     search: str | None = None  # case-insensitive text: location, check, why, rule, id or snippet
+    source: str | None = None  # "mechanical" (proven), "llm" (AI, not verified) or "external" (SARIF)
+    patch: str | None = None  # "A" or "B" when comparing, "head" for a check
     no_color: bool = False
 
 
@@ -106,6 +108,12 @@ def apply_filters(report: Report, opts: RenderOptions) -> Report:
 
     if opts.finding_id:
         findings = select_finding_id(findings, opts.finding_id)
+
+    if opts.source:
+        findings = [f for f in findings if f.source == opts.source]
+
+    if opts.patch:
+        findings = [f for f in findings if f.patch == opts.patch]
 
     if opts.search and opts.search.strip():
         findings = [f for f in findings if matches_search(f, opts.search)]

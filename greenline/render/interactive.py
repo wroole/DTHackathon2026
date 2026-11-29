@@ -9,12 +9,12 @@ from rich.console import Console, Group, RenderableType
 from rich.text import Text
 
 from greenline import messages
-from greenline.models import Finding, Report, Severity
-from greenline.render.filters import RenderOptions, apply_filters, check_summary, matches_search
+from greenline.models import Finding, Report
+from greenline.render.filters import RenderOptions, apply_filters, matches_search
 from greenline.render.live import LiveExplanations
 from greenline.render.overview import has_measurements, incomplete, overview
 from greenline.render.screen import Screen, ScreenUnavailable, move, open_screen, single_line, tail
-from greenline.render.style import get_severity_style
+from greenline.render.style import TUI_HINT, get_severity_style
 from greenline.render.text import _compute_verdict, render_finding_card, render_text
 
 
@@ -110,76 +110,158 @@ def _show_measurements(screen: Screen, report: Report) -> bool:
     return page(screen, report_title(title, report), verdict, lambda width: body)
 
 
+_FILTERS = ("check", "severity", "file", "source", "patch")  # the order in the search bar's border
+_SEVERITY_CHOICES: tuple[str | None, ...] = (None, "low", "medium", "high")
+SEARCH_BAR_LINES = 3
+
+
 def _severity_counts(per: dict[str, int]) -> str:
     return " · ".join(f"{per[sev]} {sev}" for sev in ("high", "medium", "low") if per.get(sev))
 
 
-def _check_choices(findings: list[Finding]) -> tuple[list[str | None], list[str]]:
-    """The [c] summary: every check that has findings, with how many and of which severity."""
-    summary = check_summary(findings)
-    width = max([len(messages.SUMMARY_ALL_CHECKS),
-                 *(len(messages.CHECK_LABELS.get(check, check)) for check, _, _ in summary)]) + 2
-    values: list[str | None] = [None]
-    labels = [f"{messages.SUMMARY_ALL_CHECKS:<{width}}{len(findings):>4}"]
-    for check, count, per in summary:
-        values.append(check)
-        labels.append(f"{messages.CHECK_LABELS.get(check, check):<{width}}{count:>4}   {_severity_counts(per)}")
-    return values, labels
+def _filter_label(name: str, value: str) -> str:
+    if name == "check":
+        return messages.CHECK_LABELS.get(value, value)
+    if name == "source":
+        return messages.SOURCE_LABELS.get(value, value)
+    return value
+
+
+def _choices(findings: list[Finding], name: str) -> tuple[list[str | None], list[str]]:
+    """One in-view filter's menu: "all" first, then each value with its count and severity split."""
+    groups: dict[str, dict[str, int]] = {}
+    for f in findings:
+        per = groups.setdefault(getattr(f, name), {})
+        per[f.severity] = per.get(f.severity, 0) + 1
+    if name == "severity":  # always all three, in the order of the original [f] menu
+        values: list[str | None] = list(_SEVERITY_CHOICES)
+    else:
+        values = [None, *sorted(groups, key=lambda v: (-sum(groups[v].values()), v))]
+    labels = [messages.SUMMARY_ALL[name], *(_filter_label(name, v) for v in values[1:])]
+    width = max(map(len, labels)) + 2
+    rows = []
+    for value, label in zip(values, labels):
+        per = groups.get(value, {}) if value is not None else {}
+        count = len(findings) if value is None else sum(per.values())
+        split = "" if name == "severity" or value is None else f"   {_severity_counts(per)}"
+        rows.append(f"{label:<{width}}{count:>4}{split}")
+    return values, rows
+
+
+def search_bar(width: int, query: str, cursor: int, focused: bool, shown: int, total: int,
+               active: dict[str, str | None], keys: tuple[str, ...], minimum: str | None) -> list[Text]:
+    """A rounded box that stays above the list: the search text, the number of matches, and in its
+    lower border every in-view filter with its key and current value."""
+    border = "bold cyan" if focused else "grey50"
+    inner = max(4, width - 4)  # "│ " + text + " │"
+    count = messages.SEARCH_MATCHES.format(shown=shown, total=total)
+    top = Text("╭─ ", style=border)
+    top.append(messages.SEARCH_TITLE, style="bold" if focused else "")
+    top.append(" " + "─" * max(0, width - 8 - len(messages.SEARCH_TITLE) - len(count)) + " ", style=border)
+    top.append(count, style="bold" if focused else TUI_HINT)
+    top.append(" ─╮", style=border)
+
+    if query or focused:
+        before = tail(query[:cursor], max(1, inner - 2))
+        text = Text("/ ", style=TUI_HINT)
+        text.append(before)
+        if focused:
+            text.append("▏", style="bold cyan")
+        text.append(single_line(query[cursor:]))
+    else:
+        text = Text(f"/ {messages.SEARCH_PLACEHOLDER}", style=TUI_HINT)
+    text.truncate(inner, overflow="ellipsis", pad=True)
+    middle = Text("│ ", style=border) + text + Text(" │", style=border)
+
+    parts = Text()
+    for name in keys:
+        key, label = messages.FILTER_KEYS[name]
+        if parts:
+            parts.append(" · ", style=TUI_HINT)
+        parts.append(key, style="bold cyan")
+        value = active.get(name)
+        if name == "severity" and value is None and minimum:
+            shown_value, on = f"≥ {minimum}", True  # the start option, a minimum
+        else:
+            shown_value, on = (_filter_label(name, value), True) if value else (messages.FILTER_ALL, False)
+        parts.append(f" {label}: ", style="" if on else TUI_HINT)
+        parts.append(single_line(shown_value), style="bold yellow" if on else TUI_HINT)
+    parts.truncate(max(1, width - 6), overflow="ellipsis")
+    bottom = Text("╰─ ", style=border) + parts
+    bottom.append(" " + "─" * max(0, width - 5 - parts.cell_len) + "╯", style=border)
+    return [top, middle, bottom]
+
+
+def _edit_query(key: str, query: str, cursor: int) -> tuple[str, int] | None:
+    """Apply one key to the search text; None = the key is not an editing key."""
+    if key == "backspace":
+        return (query[:cursor - 1] + query[cursor:], cursor - 1) if cursor else (query, cursor)
+    if key == "delete":
+        return query[:cursor] + query[cursor + 1:], cursor
+    if key == "clear":
+        return "", 0
+    if key in ("left", "right", "home", "end"):
+        return query, {"left": max(0, cursor - 1), "right": min(len(query), cursor + 1),
+                       "home": 0, "end": len(query)}[key]
+    if len(key) == 1 and key.isprintable():
+        return query[:cursor] + key + query[cursor:], cursor + 1
+    return None
 
 
 def _browse_findings(screen: Screen, report: Report, opts: RenderOptions, live: LiveExplanations | None = None) -> bool:
     index = 0
     verdict, _ = _compute_verdict(report)
-    only: Severity | None = None  # the [f] filter is exact; opts.min_severity (start option) is a minimum
-    check: str | None = None  # the [c] filter: one check
-    query = ""  # the [/] search: words that must all occur in the finding
-    typing = False
+    # In-view filters, exact matches; opts.min_severity (a start option) stays a minimum.
+    active: dict[str, str | None] = dict.fromkeys(_FILTERS)
+    keys = tuple(n for n in _FILTERS if n != "patch" or report.command == "compare")
+    shortcuts = {messages.FILTER_KEYS[n][0].lower(): n for n in keys}
+    query, cursor = "", 0  # the search bar: words that must all occur in the finding
+    typing = False  # the keyboard is in the search bar (/ or ↑ from the first finding)
+
+    def keep(f: Finding, skip: str | None = None) -> bool:
+        return all(name == skip or value is None or getattr(f, name) == value for name, value in active.items())
+
     while True:
         shown = apply_filters(report, opts).findings  # the start options, then the filters of this view
         searched = [f for f in shown if not query.strip() or matches_search(f, query)]
-        findings = [f for f in searched if (only is None or f.severity == only) and (check is None or f.check == check)]
+        findings = [f for f in searched if keep(f)]
         index = min(index, max(0, len(findings) - 1))
         header, rows = finding_table(findings, show_patch=report.command == "compare")
         if not rows:
             rows = [messages.FILTERED_EMPTY_MESSAGE if report.findings else messages.empty_message(report.meta)]
         title = report_title(f"{messages.INTERACTIVE_HEADER} · {len(findings)}/{len(report.findings)}", report)
-        filters = [f"≥ {opts.min_severity}"] if opts.min_severity else []
-        filters += [f"only {only}"] if only else []
-        filters += [f"only {messages.CHECK_LABELS.get(check, check)}"] if check else []
-        if typing or query:
-            filters.append(f"{messages.SEARCH_LABEL}: {query}" + ("▏" if typing else ""))
         subtitle = verdict
         if notice := messages.report_notice(report.meta):
             subtitle = f"{notice}  {subtitle}"
-        if filters:  # first: a long subtitle is cut at the end, and the filters must stay visible
-            subtitle = " · ".join(filters) + "  │  " + subtitle
         if live is not None and (loading := live.progress()):
             title += f" · {loading}"  # the title, not the subtitle: a long subtitle is cut at the end
-        filtered = bool(only or check or query)
+        filtered = bool(query or any(active.values()))
+        page_rows = screen.list_capacity(SEARCH_BAR_LINES)
         while True:
             if typing:
                 hint = messages.SEARCH_HINT
             else:
                 hint = messages.INTERACTIVE_HINT_MEASUREMENTS if has_measurements(report) else messages.INTERACTIVE_HINT
                 hint = f"{hint}   {messages.CLEAR_FILTERS_HINT}" if filtered else hint
-            screen.draw(title, subtitle, rows, hint, focus=index if findings else None,
-                        header=header if findings else None)
+            bar = search_bar(screen.inner_width, query, cursor, typing, len(findings), len(report.findings),
+                             active, keys, opts.min_severity)
+            screen.draw(title, subtitle, rows, hint, focus=index if findings and not typing else None,
+                        header=header if findings else None, pinned=bar, indent=bool(findings))
             key = _next_key(screen, live)
             if key == "refresh":
-                break  # redraw the subtitle with the new explanation count
-            if typing:  # every printable key is part of the search text, q and f included
+                break  # redraw the title with the new explanation count
+            if typing:  # every printable key is search text here, q and f included
                 if key == "esc":
-                    query, typing = "", False
-                elif key in ("enter", "tab", "up", "down", "pageup", "pagedown"):
-                    typing = False
-                    if key not in ("enter", "tab"):
-                        index = move(key, index, len(findings), screen.capacity)
-                elif key == "backspace":
-                    query = query[:-1]
-                elif key == "clear":
-                    query = ""
-                elif len(key) == 1 and key.isprintable():
-                    query += key
+                    if query:
+                        query, cursor = "", 0
+                    else:
+                        typing = False
+                elif key in ("enter", "tab", "down", "pagedown"):
+                    typing, index = False, 0
+                elif key == "up":
+                    continue
+                elif (edited := _edit_query(key, query, cursor)) is not None:
+                    query, cursor = edited
                     index = 0
                 else:
                     continue
@@ -192,29 +274,18 @@ def _browse_findings(screen: Screen, report: Report, opts: RenderOptions, live: 
                 continue
             if key in ("esc", "left"):
                 return False
-            if key == "/":
-                typing = True
+            if key == "/" or (key == "up" and index == 0):
+                typing, cursor = True, len(query)
                 break
             if key.lower() == "x" and filtered:
-                only, check, query, index = None, None, "", 0
+                active, query, cursor, index = dict.fromkeys(_FILTERS), "", 0, 0
                 break
-            if key.lower() == "f":
-                severities: tuple[Severity | None, ...] = (None, "low", "medium", "high")
-                pool = [f for f in searched if check is None or f.check == check]
-                counts = {sev: sum(f.severity == sev for f in pool) for sev in severities if sev}
-                choices = [f"{value or 'all':<8}{len(pool) if value is None else counts[value]:>4}"
-                           for value in severities]
-                selected = screen.select(messages.INTERACTIVE_ONLY_SEVERITY, "", choices, severities.index(only))
+            if (name := shortcuts.get(key.lower())) is not None:
+                values, labels = _choices([f for f in searched if keep(f, skip=name)], name)
+                current = values.index(active[name]) if active[name] in values else 0
+                selected = screen.select(messages.FILTER_TITLES[name], messages.FILTER_HELP[name], labels, current)
                 if selected is not None:
-                    only = severities[selected]
-                    index = 0
-                break
-            if key.lower() == "c":
-                values, labels = _check_choices([f for f in searched if only is None or f.severity == only])
-                selected = screen.select(messages.SUMMARY_TITLE, messages.SUMMARY_HELP, labels,
-                                         values.index(check) if check in values else 0)
-                if selected is not None:
-                    check = values[selected]
+                    active[name] = values[selected]
                     index = 0
                 break
             if key in ("right", "enter", " ") and findings:
@@ -229,7 +300,7 @@ def _browse_findings(screen: Screen, report: Report, opts: RenderOptions, live: 
                     return True
                 break  # back on the list: show the current explanation count
             else:
-                index = move(key, index, len(findings), screen.capacity)
+                index = move(key, index, len(findings), page_rows)
 
 
 def render_interactive(report: Report, console: Console, opts: RenderOptions, *, fail_above: int | None = None) -> None:

@@ -73,6 +73,8 @@ HELP_SEVERITY = "Display filter: minimum severity to show (low, medium, high)."
 HELP_FILE = "Display filter: glob pattern on repo-relative file path (e.g. 'dispatch/*.py')."
 HELP_TOP = "Display filter: show only the first N findings after sorting."
 HELP_FINDING = "Display filter: inspect one finding in full detail by its id or the start of it (e.g. 3f9a2c)."
+HELP_SOURCE = "Display filter: mechanical (proven), llm (AI, not verified) or external (imported SARIF)."
+HELP_PATCH = "Display filter: only the findings of one patch (A or B when comparing)."
 HELP_SEARCH = ("Display filter: show findings that contain every word, searched in file:line, check, "
                "severity, why, rule, snippet and id (e.g. 'routes.py:42' or 'mutation >=').")
 HELP_FAIL_ABOVE = "Exit 1 if the completed check or candidate B exceeds N. An incomplete analysis exits 2."
@@ -226,6 +228,7 @@ LAUNCH_TOP = "Finding limit"
 LAUNCH_FILE = "File glob"
 LAUNCH_FINDING = "Finding ID"
 LAUNCH_SEARCH = "Search"
+LAUNCH_SOURCE = "Finding source"
 LAUNCH_NO_COLOR = "No color"
 LAUNCH_DISPLAY_HINT = "↑↓ Move   ←→ Change   Space Edit   Delete/Backspace Reset   Esc Back"
 LAUNCH_DISPLAY_HELP = "Display filters change the view only. JSON keeps the complete report."
@@ -270,14 +273,27 @@ LAUNCH_NEEDS_TERMINAL = (
 )
 
 INTERACTIVE_HEADER = "Findings"
-INTERACTIVE_HINT = "↑↓ Move   → Inspect   / Search   C Checks   F Severity   Esc Back   Q Quit"
-INTERACTIVE_HINT_MEASUREMENTS = "↑↓ Move   → Inspect   / Search   C Checks   F Severity   M Measurements   Esc Back   Q Quit"
+INTERACTIVE_HINT = "↑↓ Move   → Inspect   / Search   Esc Back   Q Quit"
+INTERACTIVE_HINT_MEASUREMENTS = "↑↓ Move   → Inspect   / Search   M Measurements   Esc Back   Q Quit"
 CLEAR_FILTERS_HINT = "X Clear filters"
-SEARCH_LABEL = "search"
-SEARCH_HINT = "Type to search file:line, check, text or ID   Enter Keep   Backspace Delete   Esc Clear"
-SUMMARY_TITLE = "Findings by check"
-SUMMARY_HELP = "How many findings each check produced, by severity. Select one to show only that check."
-SUMMARY_ALL_CHECKS = "All checks"
+SEARCH_TITLE = "Search"
+SEARCH_PLACEHOLDER = "Press / or ↑ to search file:line, check, text or ID"
+SEARCH_MATCHES = "{shown} of {total}"
+SEARCH_HINT = "Type to search   ←→ Cursor   ↓ or Enter Findings   Ctrl+U Clear   Esc Clear/Leave"
+FILTER_ALL = "all"
+# The search bar's lower border: key, name and the current value of each in-view filter.
+FILTER_KEYS = {"check": ("C", "Check"), "severity": ("F", "Severity"), "file": ("D", "File"),
+               "source": ("S", "Source"), "patch": ("P", "Patch")}
+FILTER_TITLES = {"check": "Findings by check", "severity": "Show only severity", "file": "Findings by file",
+                 "source": "Findings by source", "patch": "Findings by patch"}
+FILTER_HELP = {"check": "How many findings each check produced, by severity. Select one to show only that check.",
+               "severity": "Show only one severity. The numbers count the findings the other filters leave.",
+               "file": "Files with findings, most first, by severity. Select one to show only that file.",
+               "source": "Proven by greenline, suggested by AI (not verified), or imported from another tool.",
+               "patch": "Show only the findings of baseline A or candidate B."}
+SOURCE_LABELS = {"mechanical": "Proven (mechanical)", "llm": "AI, not verified", "external": "Imported (SARIF)"}
+SUMMARY_ALL = {"check": "All checks", "severity": "all", "file": "All files", "source": "All sources",
+               "patch": "Both patches"}
 INTERACTIVE_DETAIL_HINT = "↑↓ Scroll   PgUp/PgDn Page   ← or Esc Back   Q Quit"
 INTERACTIVE_SEVERITY = "Minimum severity"
 
@@ -286,7 +302,6 @@ LAUNCH_ERROR_SUBTITLE = "Why the run stopped. ← or Esc: back to the settings t
 LAUNCH_ERROR_NOTICE = "The last run failed. Fix the setting it names, then press R to run again."
 LAUNCH_BUSY_TOTAL = "Running for"
 LAUNCH_BUSY_WAIT = "Your project's tests are running. This can take a minute; the screen updates after each step."
-INTERACTIVE_ONLY_SEVERITY = "Show only severity"  # the in-view [f] filter: exact match
 INTERACTIVE_SELECT_HINT = "↑↓ Move   Space Select   Esc Back"
 
 # ---------------------------------------------------------------------------
@@ -315,6 +330,8 @@ ERROR_TEMPLATES: dict[str, str] = {
     "report_not_found": "Report file '{value}' was not found. Generate one first with '--format json > report.json'.",
     "invalid_report": "File '{value}' is not a valid greenline JSON report.",
     "invalid_severity": "Invalid --severity '{value}'. Choose one of: low, medium, high.",
+    "invalid_source": "Invalid --source '{value}'. Choose one of: mechanical, llm, external.",
+    "invalid_patch": "Invalid --patch '{value}'. Choose A or B (compare) or head (check).",
     "invalid_only": "Invalid --only evidence kind '{value}'. Choose from: mutant, related, counterexample, explanation.",
     "invalid_format": "Invalid --format '{value}'. Choose one of: text, json, md, sarif.",
     "invalid_aux_format": "Invalid --format '{value}'. Choose text or json.",
