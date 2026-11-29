@@ -51,6 +51,7 @@ from greenline.render.filters import VALID_EVIDENCE_KINDS
 from greenline.render.interactive import browse_report, page, report_title
 from greenline.render.launcher import INTERACTIVE_VIEW, Setup, choose_run
 from greenline.render.overview import exit_code as _compute_exit_code
+from greenline.render.live import LiveExplanations
 from greenline.render.progress import WorkspaceCancelled, run_in_screen, stage_label
 from greenline.render.screen import Screen, ScreenUnavailable, open_screen
 from greenline.render.style import make_console
@@ -112,12 +113,15 @@ def _workspace(screen: Screen) -> int:
     notice, code = "", 0
 
     while choose_run(screen, setup, notice):
+        live = None
         try:
             if setup.action == "show":
                 report = _read_report(setup.report_path)
             else:
                 request = setup.request()
-                report = run_in_screen(screen, lambda progress: _analyze_request(request, progress))
+                # The finding list opens before the AI explanations, which then load in the background.
+                live = LiveExplanations() if request.explain and setup.view == INTERACTIVE_VIEW else None
+                report = run_in_screen(screen, lambda progress: _analyze_request(request, progress, live), live)
         except WorkspaceCancelled as exc:
             if exc.quit_ui:
                 return 2
@@ -137,7 +141,14 @@ def _workspace(screen: Screen) -> int:
             continue
         notice, code = "", _compute_exit_code(report, setup.fail_above)
         opts = setup.options()
-        if setup.view == INTERACTIVE_VIEW:
+        if setup.view == INTERACTIVE_VIEW and live is not None and live.active:
+            try:
+                quit_ui = browse_report(screen, report, opts, live)
+            finally:
+                if not live.state()[1]:  # still running: say why leaving may take a moment
+                    screen.draw(messages.LAUNCH_BUSY, messages.LIVE_EXPLAIN_STOPPING, [], "")
+                live.stop()
+        elif setup.view == INTERACTIVE_VIEW:
             quit_ui = browse_report(screen, report, opts)
         else:
             def content(width: int) -> Text:
@@ -274,13 +285,17 @@ def _aux_format(raw: str) -> str:
     return fmt
 
 
-def _analyze_request(request: AnalysisRequest, on_progress: Callable[[str, int, int], None] | None) -> Report:
+def _analyze_request(request: AnalysisRequest, on_progress: Callable[[str, int, int], None] | None,
+                     live: LiveExplanations | None = None) -> Report:
     if not request.repo.is_dir():
         raise _CliValidationError("not_git")
     if not (0 <= request.max_mutants <= 1000):
         raise _CliValidationError("bad_max_mutants")
     _validate_sarif_paths(request.import_sarif)
-    return analyze(request, on_progress=on_progress)
+    if live is None:
+        return analyze(request, on_progress=on_progress)
+    return analyze(request, on_progress=on_progress, on_report=live.on_report,
+                   on_explained=live.on_explained, explain_first=live.first)
 
 
 def _run_with_progress(

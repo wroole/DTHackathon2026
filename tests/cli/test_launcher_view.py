@@ -53,3 +53,48 @@ def test_project_folder_field_is_sent_with_the_run():
         cli._workspace(Screen(console, lambda timeout: next(keys)))
     assert analyze.call_args.args[0].project_dir == Path("fastapi_app")
     assert Setup().request().project_dir is None  # empty field = the whole repo
+
+
+def test_live_view_opens_before_explanations_and_fills_the_opened_card():
+    """The list is usable while AI explanations load; opening a card puts it first in the queue, and
+    its explanation appears on the open card without a key press."""
+    from concurrent.futures import Future
+    from io import StringIO
+    from threading import Event
+
+    from rich.console import Console
+
+    from greenline.models import Explanation, Report
+    from greenline.render import RenderOptions
+    from greenline.render.interactive import browse_report
+    from greenline.render.live import LiveExplanations
+
+    report = Report.model_validate_json((Path(__file__).resolve().parents[2] / "fixtures"
+                                         / "mock_report_noexplain.json").read_text(encoding="utf-8"))
+    live, running = LiveExplanations(), Future()
+    live.on_report(report)
+    live.start(running, Event())
+    asked = []
+
+    def keys():
+        yield "enter"                      # open the first finding
+        asked.append(live.first())
+        yield None                         # nothing pressed: the card shows "loading"
+        live.on_explained(asked[0][0], Explanation(text="Because the boundary is untested.", model="m", prompt_hash="p"))
+        yield None                         # still nothing pressed: the card redraws by itself
+        yield None
+        yield "q"
+    events = keys()
+    console = Console(width=100, height=30, file=StringIO(), color_system=None, legacy_windows=False)
+    frames = []
+
+    def draw(frame, *, region):
+        with console.capture() as capture:
+            console.print(frame)
+        frames.append(capture.get())
+    console.update_screen = draw
+    assert browse_report(Screen(console, lambda timeout: next(events)), report, RenderOptions(), live)
+    assert len(asked[0]) == 1               # the opened finding is first in the queue
+    assert "AI explanations 0/" in frames[0]  # the list is already shown, with the loading count
+    assert any("Loading…" in f for f in frames)
+    assert "Because the boundary is untested." in frames[-1]

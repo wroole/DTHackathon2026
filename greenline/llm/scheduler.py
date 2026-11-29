@@ -19,8 +19,11 @@ def check_cancel(cancel: Event | None) -> None:
 
 def parallel_map(items: Sequence[T], work: Callable[[T], R], *,
                  on_done: Callable[[int, int], None] | None = None,
-                 on_result: Callable[[R], None] | None = None) -> list[R]:
-    """Bound submissions, report completion, return in input order; don't mutate callers' data."""
+                 on_result: Callable[[R], None] | None = None,
+                 prefer: Callable[[], Sequence[int]] | None = None) -> list[R]:
+    """Bound submissions, report completion, return in input order; don't mutate callers' data.
+    `prefer` names item indexes to start next (e.g. the finding a user just opened); it is asked each
+    time a slot frees up, and running work is never interrupted for it."""
     parent = runner.analysis_cancel.get()
     stop = Event()
     results = [None] * len(items)
@@ -34,7 +37,14 @@ def parallel_map(items: Sequence[T], work: Callable[[T], R], *,
         finally:
             runner.analysis_cancel.reset(token)
 
-    queued = iter(enumerate(items))
+    waiting = list(range(len(items)))  # in input order
+
+    def next_index() -> int | None:
+        for wanted in (prefer() if prefer else ()):
+            if wanted in waiting:
+                waiting.remove(wanted)
+                return wanted
+        return waiting.pop(0) if waiting else None
     with ThreadPoolExecutor(max_workers=API_LIMIT, thread_name_prefix="greenline-perun") as pool:
         active = {}
         done_count = 0
@@ -42,11 +52,10 @@ def parallel_map(items: Sequence[T], work: Callable[[T], R], *,
             while True:
                 check_cancel(parent)
                 while len(active) < API_LIMIT:
-                    entry = next(queued, None)
-                    if entry is None:
+                    index = next_index()
+                    if index is None:
                         break
-                    index, item = entry
-                    active[pool.submit(run, item)] = index
+                    active[pool.submit(run, items[index])] = index
                 if not active:
                     break
                 ready, _ = wait(active, timeout=0.05, return_when=FIRST_COMPLETED)
