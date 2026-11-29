@@ -4,6 +4,9 @@
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 Summary: 3 HIGH · 4 MED · 0 LOW  |  Checks: Mutation, Duplication, Scattering, Change Sim, Empty 
 Tests, CRAP Score
+By check: Mutation 2 (1 high, 1 medium) · Change Sim 1 (1 high) · CRAP Score 1 (1 medium) · 
+Duplication 1 (1 high) · Empty Tests 1 (1 medium) · External SARIF 1 (1 medium) · Scattering 1 (1 
+medium)
 
 ╭──────────────────────────────────────────── Findings ────────────────────────────────────────────╮
 │ Sev       Patch   Location                 Check                Why                              │

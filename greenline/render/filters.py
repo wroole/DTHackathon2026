@@ -10,6 +10,7 @@ import fnmatch
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from greenline import messages
 from greenline._compat import Finding, Report, Severity
 
 _SEVERITY_RANK: dict[str, int] = {"high": 0, "medium": 1, "low": 2}
@@ -24,8 +25,43 @@ class RenderOptions:
     min_severity: Severity | None = None
     file_glob: str | None = None
     top: int | None = None
-    finding_id: str | None = None
+    finding_id: str | None = None  # a full id, or a unique start of one (as in git short SHAs)
+    search: str | None = None  # case-insensitive text: location, check, why, rule, id or snippet
+    source: str | None = None  # "mechanical" (proven), "llm" (AI, not verified) or "external" (SARIF)
+    patch: str | None = None  # "A" or "B" when comparing, "head" for a check
     no_color: bool = False
+
+
+def search_text(finding: Finding) -> str:
+    """Everything a person might type to find one finding, lower-cased."""
+    start, end = finding.lines
+    parts = [f"{finding.file}:{start}", f"{finding.file}:{start}-{end}", finding.check,
+             messages.CHECK_LABELS.get(finding.check, finding.check), finding.severity, finding.why,
+             finding.id, finding.patch, finding.snippet or "",
+             finding.rule_id or "", finding.tool or ""]
+    return "\n".join(parts).casefold()
+
+
+def matches_search(finding: Finding, query: str) -> bool:
+    """Every space-separated word must occur somewhere (e.g. `routes.py mutation >=`)."""
+    haystack = search_text(finding)
+    return all(word in haystack for word in query.casefold().split())
+
+
+def select_finding_id(findings: list[Finding], wanted: str) -> list[Finding]:
+    """The finding with this exact id, else every finding whose id starts with it."""
+    exact = [f for f in findings if f.id == wanted]
+    return exact or [f for f in findings if wanted and f.id.startswith(wanted)]
+
+
+def check_summary(findings: list[Finding]) -> list[tuple[str, int, dict[str, int]]]:
+    """(check, count, {severity: count}) per check, most findings first, then by check name."""
+    groups: dict[str, dict[str, int]] = {}
+    for f in findings:
+        per = groups.setdefault(f.check, {})
+        per[f.severity] = per.get(f.severity, 0) + 1
+    rows = [(check, sum(per.values()), per) for check, per in groups.items()]
+    return sorted(rows, key=lambda row: (-row[1], row[0]))
 
 
 def finding_sort_key(finding: Finding) -> tuple[int, str, int, int, str, str]:
@@ -71,7 +107,16 @@ def apply_filters(report: Report, opts: RenderOptions) -> Report:
     findings = list(report.findings)
 
     if opts.finding_id:
-        findings = [f for f in findings if f.id == opts.finding_id]
+        findings = select_finding_id(findings, opts.finding_id)
+
+    if opts.source:
+        findings = [f for f in findings if f.source == opts.source]
+
+    if opts.patch:
+        findings = [f for f in findings if f.patch == opts.patch]
+
+    if opts.search and opts.search.strip():
+        findings = [f for f in findings if matches_search(f, opts.search)]
 
     if opts.show_checks is not None:  # an explicitly empty UI selection shows no findings
         allowed_checks = set(opts.show_checks)

@@ -47,6 +47,8 @@ class Setup:
     top: int | None = None
     file_glob: str = ""
     finding_id: str = ""
+    search: str = ""
+    source: str = "all"
     no_color: bool = False
     focus: str = "repo"
 
@@ -67,6 +69,8 @@ class Setup:
                              show_checks=None if len(self.visible) == len(_VISIBLE) else sorted(self.visible),
                              only=None if len(self.evidence) == len(_EVIDENCE) else sorted(self.evidence),
                              top=self.top, file_glob=self.file_glob or None, finding_id=self.finding_id or None,
+                             search=self.search or None,
+                             source=None if self.source == "all" else self.source,
                              no_color=self.no_color)
 
     def fields(self) -> list[str]:
@@ -108,10 +112,11 @@ _LABELS = {"repo": m.LAUNCH_REPO, "action": m.LAUNCH_ACTION, "ref": m.LAUNCH_REF
            "sarif": m.LAUNCH_SARIF, "project_dir": m.LAUNCH_PROJECT_DIR, "view": m.LAUNCH_OUTPUT, "report_path": m.LAUNCH_REPORT, "run": m.LAUNCH_RUN,
            "display_opts": m.LAUNCH_DISPLAY, "mode": m.LAUNCH_MODE, "severity": m.INTERACTIVE_SEVERITY,
            "visible": m.LAUNCH_VISIBLE, "evidence": m.LAUNCH_EVIDENCE, "top": m.LAUNCH_TOP,
-           "file_glob": m.LAUNCH_FILE, "finding_id": m.LAUNCH_FINDING, "no_color": m.LAUNCH_NO_COLOR}
+           "file_glob": m.LAUNCH_FILE, "finding_id": m.LAUNCH_FINDING, "search": m.LAUNCH_SEARCH, "source": m.LAUNCH_SOURCE, "no_color": m.LAUNCH_NO_COLOR}
 _CHOICES = {"action": ("check", "compare", "show"), "view": (INTERACTIVE_VIEW, "text", "json", "md", "sarif"),
             "mutation_generator": ("rule", "llm"),
-            "mode": ("normal", "quiet", "verbose"), "severity": ("all", "low", "medium", "high")}
+            "mode": ("normal", "quiet", "verbose"), "severity": ("all", "low", "medium", "high"),
+            "source": ("all", "mechanical", "llm", "external")}
 _MULTI = {"checks": ALL_CHECKS, "visible": _VISIBLE, "evidence": _EVIDENCE}
 _BOUNDS = {"seed": (None, None), "max_mutants": (1, 1000), "fail_above": (0, 100), "top": (0, None)}
 _PATHS = {"repo": (), "cache_dir": (), "report_path": (".json",), "sarif": (".sarif", ".json")}
@@ -120,11 +125,11 @@ _HELP = {"repo": m.LAUNCH_READY, "action": m.LAUNCH_ACTION_HELP, "checks": m.LAU
          "mutation_generator": m.MUTATION_VARIANTS_HELP,
          "explain": m.HELP_EXPLAIN, "view": m.LAUNCH_VIEW_HELP,
          "project_dir": m.LAUNCH_PROJECT_DIR_HELP,
-         "max_mutants": m.LAUNCH_MAX_MUTANTS_HELP,
          "display_opts": m.LAUNCH_DISPLAY_HELP, "report_path": m.LAUNCH_PICK_HINT,
          **dict.fromkeys(("cache_dir", "sarif"), m.LAUNCH_PICK_OPTION),
          **dict.fromkeys(_REFS, m.LAUNCH_REF_HINT), **dict.fromkeys(_BOUNDS, m.LAUNCH_OPTION_HINT),
-         "ref": m.LAUNCH_CHECK_REF_HELP}
+         "ref": m.LAUNCH_CHECK_REF_HELP,
+         "max_mutants": m.LAUNCH_MAX_MUTANTS_HELP}  # last: the generic number hint above must not hide it
 
 
 def _toggle_many(screen: Screen, name: str, selected: set[str]) -> None:
@@ -171,13 +176,45 @@ def _number(screen: Screen, name: str, value: int | None, key: str) -> int | Non
     return n
 
 
+def _change_budget(screen: Screen, setup: Setup, key: str) -> str:
+    """Max mutants is auto or a fixed number, and every way of changing it can reach auto again:
+    Delete/Backspace, ← below the lowest number, or an empty / "auto" value when typing."""
+    lo, hi = _BOUNDS["max_mutants"]
+    auto = setup.budget == m.BUDGET_AUTO
+    if key == "delete":
+        setup.budget = m.BUDGET_AUTO
+    elif key in ("left", "right"):
+        if auto:  # either arrow leaves auto at the last fixed number (60 at first)
+            setup.budget = m.BUDGET_MANUAL
+        elif key == "left" and setup.max_mutants <= lo:
+            setup.budget = m.BUDGET_AUTO
+        else:
+            setup.max_mutants = max(lo, min(hi, setup.max_mutants + (1 if key == "right" else -1)))
+    else:
+        text = screen.edit(m.LAUNCH_MAX_MUTANTS, str(setup.max_mutants),
+                           m.LAUNCH_MAX_MUTANTS_EDIT.format(lo=lo, hi=hi))
+        if text is None:
+            return ""
+        text = text.strip()
+        if not text or text.casefold() == m.LAUNCH_MUTANTS_AUTO:
+            setup.budget = m.BUDGET_AUTO
+            return ""
+        try:
+            n = int(text)
+        except ValueError:
+            return m.LAUNCH_VALUE_ERROR
+        if not lo <= n <= hi:
+            return m.LAUNCH_VALUE_ERROR
+        setup.budget, setup.max_mutants = m.BUDGET_MANUAL, n
+    return ""
+
+
 def _change(screen: Screen, setup: Setup, name: str, key: str) -> str:
     label = _LABELS[name]
     value = getattr(setup, name)
-    if name == "max_mutants" and (setup.budget == m.BUDGET_AUTO or key == "delete"):
-        # auto -> a fixed number with any change key; Delete goes back to auto
-        setup.budget = m.BUDGET_AUTO if key == "delete" else m.BUDGET_MANUAL
-    elif key == "delete":
+    if name == "max_mutants":
+        return _change_budget(screen, setup, key)
+    if key == "delete":
         setattr(setup, name, getattr(Setup(), name))
     elif name in _REFS and key in ("left", "right"):
         first = (m.LAUNCH_WORKING_TREE,) if name == "ref" else ()
@@ -227,7 +264,7 @@ def _rows(screen: Screen, setup: Setup, fields: list[str]) -> list[str]:
 
 
 def _display_options(screen: Screen, setup: Setup) -> None:
-    fields = ["mode", "severity", "visible", "evidence", "top", "file_glob", "finding_id", "no_color"]
+    fields = ["mode", "severity", "visible", "evidence", "top", "file_glob", "finding_id", "search", "source", "no_color"]
     index, notice = 0, ""
     while True:
         screen.set_no_color(setup.no_color)
@@ -236,8 +273,8 @@ def _display_options(screen: Screen, setup: Setup) -> None:
         key = screen.key()
         if key in ("esc", "q"):
             return
-        if key in ("left", "right", " ", "enter", "delete"):
-            notice = _change(screen, setup, fields[index], key)
+        if key in ("left", "right", " ", "enter", "delete", "backspace"):
+            notice = _change(screen, setup, fields[index], "delete" if key == "backspace" else key)
         else:
             index = move(key, index, len(fields), screen.capacity)
 
@@ -262,7 +299,8 @@ def choose_run(screen: Screen, setup: Setup, notice: str = "") -> bool:
         if name == "display_opts" and key in ("right", " ", "enter"):
             _display_options(screen, setup)
             notice = ""
-        elif name not in ("run", "display_opts") and key in ("left", "right", " ", "enter", "delete"):
-            notice = _change(screen, setup, name, key)
+        elif name not in ("run", "display_opts") and key in ("left", "right", " ", "enter", "delete", "backspace"):
+            # Backspace too: the key labelled Delete on Mac keyboards sends it
+            notice = _change(screen, setup, name, "delete" if key == "backspace" else key)
         else:
             setup.focus = fields[move(key, index, len(fields), screen.capacity)]

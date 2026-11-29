@@ -15,8 +15,8 @@ from rich.text import Text
 from greenline import messages
 from greenline._compat import ALL_CHECKS, Finding, Report
 from greenline.render.evidence import code_block, render_evidence_item
-from greenline.render.filters import RenderOptions, apply_filters
-from greenline.render.overview import exit_code, has_measurements, incomplete, overview
+from greenline.render.filters import RenderOptions, apply_filters, check_summary
+from greenline.render.overview import coverage_lines, exit_code, has_measurements, incomplete, overview
 from greenline.render.style import (
     SOURCE_BADGE_STYLES,
     framed_table,
@@ -105,6 +105,7 @@ def _render_summary_header(
     lines: list[Text] = [header]
     if has_measurements(full_report):
         lines += [Text(note, style="yellow") for note in overview(full_report).notes]
+        lines += [Text(line, style="dim") for line in coverage_lines(full_report)]
     others = {v for k, v in full_report.refs.items() if k != "base"}
     ref_bits = [f"{k}={v}" for k, v in full_report.refs.items() if not (k == "base" and v in others)]
     lines.append(Text(" | ".join(ref_bits), style="dim"))
@@ -125,6 +126,10 @@ def _render_summary_header(
         )
     )
     console.print(summary)
+    if groups := check_summary(full_report.findings):
+        console.print(Text(messages.BY_CHECK_LINE.format(groups=" · ".join(
+            f"{messages.CHECK_LABELS.get(check, check)} {count} ({', '.join(f'{per[s]} {s}' for s in ('high', 'medium', 'low') if per.get(s))})"
+            for check, count, per in groups)), style="dim"))
 
 
 def _render_findings_table(

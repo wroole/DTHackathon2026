@@ -140,3 +140,28 @@ def overview(report: Report) -> Overview:
         if t.get("hint") or t.get("reason"):
             notes.append(f"{name}: {_value(t.get('hint') or t.get('reason'))}")
     return Overview(columns, rows, notes)
+
+
+def coverage_lines(report: Report) -> list[str]:
+    """One line per analyzed version with the result of the coverage step (empty when not run)."""
+    if not has_measurements(report):
+        return []
+    compare = report.command == "compare"
+    patches = _dict(_dict(report.meta.get("analysis")).get("patches"))
+    out = []
+    for name in (("A", "B") if compare else ("head",)):
+        p = _dict(patches.get(name))
+        tests = _dict(p.get("tests"))
+        status = tests.get("status")
+        if status in (None, "not_requested"):
+            continue
+        cov = _dict(p.get("coverage"))
+        hit, total = cov.get("covered_statements"), cov.get("total_statements")
+        covered = (f"{hit}/{total} ({100 * hit / total:.1f}%)" if type(hit) is int and type(total) is int
+                   and 0 <= hit <= total and total > 0 else m.NOT_AVAILABLE)
+        executed = tests.get("executed")
+        out.append(m.COVERAGE_LINE.format(side=f" ({name})" if compare else "",
+                                          tests=m.TEST_STATES.get(_value(status), m.NOT_AVAILABLE),
+                                          executed=executed if type(executed) is int else m.NOT_AVAILABLE,
+                                          covered=covered))
+    return out

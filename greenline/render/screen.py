@@ -133,15 +133,21 @@ class Screen:
         height = self.console.height
         return max(1, height - (5 if height >= 6 else 2))
 
+    def list_capacity(self, pinned: int = 0) -> int:
+        """Rows left for the scrolling list when `pinned` fixed lines sit above it."""
+        return max(1, self.capacity - pinned) if self.console.height >= 6 else self.capacity
+
     def draw(self, title: str, subtitle: str, rows: Sequence[str | Text], hint: str, *,
              focus: int | None = None, offset: int = 0, header: Text | None = None,
-             border_style: str = TUI_BORDER) -> None:
+             border_style: str = TUI_BORDER, pinned: Sequence[Text] = (), indent: bool = False) -> None:
         """One full-screen page: a rounded frame with the title in its top border, a subtitle line,
-        an optional column header (for tables), the rows, and the key hints in its bottom border."""
+        `pinned` lines that never scroll (e.g. a search bar), an optional column header (for tables),
+        the rows, and the key hints in its bottom border. `indent` keeps the room of the › focus
+        marker while no row has the focus, so a table stays aligned with its header."""
         self._size = self.console.size
         width, height = self._size
         width = max(1, width - 1)  # leave the last cell alone, including on auto-wrapping Windows consoles
-        capacity = self.capacity
+        capacity = self.list_capacity(len(pinned))
         if focus is not None:
             offset = min(focus // capacity * capacity, max(0, len(rows) - capacity))
         if height < 6:  # too small for a frame: rows and hint only
@@ -157,10 +163,10 @@ class Screen:
         top.append(f"· {single_line(title)} ", style="bold")
         if len(rows) > capacity:
             top.append(f"· {offset + 1}–{min(len(rows), offset + capacity)} of {len(rows)} ", style=TUI_HINT)
-        lines = [Text(single_line(subtitle)), Text("─" * inner, style=TUI_HINT)]
+        lines = [Text(single_line(subtitle)), Text("─" * inner, style=TUI_HINT), *pinned]
         if header is not None:
             lines.append(Text("  ") + header)
-        lines.extend(self._row(rows, n, focus) for n in range(offset, offset + capacity))
+        lines.extend(self._row(rows, n, focus, indent) for n in range(offset, offset + capacity))
         for line in lines:
             line.truncate(inner, overflow="ellipsis")
         top.truncate(max(1, width - 4), overflow="ellipsis")
@@ -170,12 +176,12 @@ class Screen:
         self.console.update_screen(frame, region=(0, 0, width, height))
 
     @staticmethod
-    def _row(rows: Sequence[str | Text], n: int, focus: int | None) -> Text:
+    def _row(rows: Sequence[str | Text], n: int, focus: int | None, indent: bool = False) -> Text:
         """Row n, marked with › and a soft highlight when it has the keyboard focus."""
         focused = n == focus
         row = Text(style=TUI_FOCUS if focused else "")
         if n < len(rows):
-            if focus is not None:
+            if focus is not None or indent:
                 row.append("› " if focused else "  ", style="bold cyan" if focused else "")
             cell = rows[n]
             row.append(cell if isinstance(cell, Text) else single_line(cell))
