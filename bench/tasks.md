@@ -1,6 +1,6 @@
 # greenline Benchmark Tasks
 
-Short Python tasks in the style of `demo-repo/` for evaluating whether greenline's Maintainability Risk Score predicts future change breakage. Each task has a base specification and a **future change request** used to build hidden ground-truth tests.
+Short Python tasks (orders, delivery and similar small domains) for evaluating whether greenline's Maintainability Risk Score predicts future change breakage. Each task has a base specification and a **future change request** used to build hidden ground-truth tests.
 
 ## 1. Free delivery threshold
 - **Spec:** Return `"free"` when `order.total > 100`, otherwise `"standard"` or `"courier"` based on urgency. Calculate shipping fee in checkout and invoice totals.

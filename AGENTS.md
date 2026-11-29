@@ -100,7 +100,7 @@ Contract change process: update `models.py`, `fixtures/mock_report.json` and `SC
 
 | Role | Guide | Owns | Interface it provides |
 |---|---|---|---|
-| **Frontend (CLI UX/UI)** | [FRONTEND_AGENT_GUIDE.md](FRONTEND_AGENT_GUIDE.md) | `greenline/cli.py` (commands, flags, exit codes), `greenline/render/` (interactive view, text, md, sarif), `greenline/messages.py`, `demo-repo/`, `bench/tasks.md`, `README.md`, `slides/` | the CLI itself: builds `AnalysisRequest`, calls `api.analyze`, renders `Report` |
+| **Frontend (CLI UX/UI)** | [FRONTEND_AGENT_GUIDE.md](FRONTEND_AGENT_GUIDE.md) | `greenline/cli.py` (commands, flags, exit codes), `greenline/render/` (interactive view, text, md, sarif), `greenline/messages.py`, `bench/tasks.md`, `README.md`, `slides/` | the CLI itself: builds `AnalysisRequest`, calls `api.analyze`, renders `Report` |
 | **Backend** | [BACKEND_AGENT_GUIDE.md](BACKEND_AGENT_GUIDE.md) | `greenline/models.py` (contract), `greenline/api.py`, `git.py`, `coverage_map.py`, `runner.py`, `mutator/engine.py`, `report.py`, `detectors/{empty_tests,crap,no_coverage,__init__}.py`, `importers/sarif.py`, `pyproject.toml`, `action.yml`, `.github/`, `fixtures/` | `analyze(request, on_progress) -> Report`, `llm_variance(...)`, `bench(...)` |
 | **AI/ML** | [AIML_AGENT_GUIDE.md](AIML_AGENT_GUIDE.md) | `mutator/{operators,spans,arid,equivalence}.py`, `detectors/{duplication,scattering,change_sim}.py`, `llm/` (client, prompts, mutants, explain, variance), `scoring.py`, `bench/` (except `tasks.md`) | `generate(ctx, seed)`, `detect(ctx)`, `score(...)`, `explain_findings(findings, ctx) -> list[Finding]`, `llm_variance(...)` |
 
@@ -158,7 +158,7 @@ Common: --format text|json|md|sarif, --fail-above N, --cache-dir PATH, --max-mut
 
 ## Stack and commands
 Python 3.12, `typer` + `rich`, `pydantic` v2, `pytest`, `coverage`, `radon`, `hypothesis`, Perun via OpenAI SDK.
-Install with `pip install -e ".[dev]"`. Test with `pytest`. Run `greenline compare <ref_a> <ref_b>` inside `demo-repo/`.
+Install with `pip install -e ".[dev]"`. Test with `pytest`. Run `greenline check` (or `greenline compare <ref_a> <ref_b>`) inside any Python project with pytest tests.
 
 ## Tool notes
 - **Codex:** reads this file automatically.
@@ -189,6 +189,7 @@ for something listed here as done, this list is right.
 - **No Docker image, by decision (2026-11-29):** greenline runs directly on Linux or WSL, so users need
   nothing extra installed. Ignore the Dockerfile steps the guides and PLAN.md still describe.
 - **Not done yet:** LLM-proposed mutants and `bench` measurements.
+- **No demo repository (2026-11-29):** `demo-repo/`, its tests and the demo script were removed by decision. Ignore the guides' steps that mention `demo-repo/`; test on `tests/conftest.py`'s `tiny_repo` or a real project.
 
 ## Docs status
 All role guides and PLAN.md are synced with this architecture: `cli.py` belongs to Frontend, `api.py` to Backend, `--explain` is per finding, `Finding.check` matches `--checks`, and check selection is part of the request. If you find a contradiction, this file wins. Log the contradiction in `HANDOFF.md`.

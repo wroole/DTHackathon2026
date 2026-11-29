@@ -320,3 +320,7 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
 - New in-view filters next to C check and F severity: D file, S source (proven / AI / imported), P patch (compare only). Each menu shows counts, with the severity split; counts use every other active filter. `X` clears all.
 - New display flags `--source` and `--patch` (check/compare/show), `RenderOptions.source/patch`, and "Finding source" in the start menu's display options. Display-only; hash, scores, exit codes unchanged.
 - The in-view hint is shorter (filter keys moved into the bar). The PTY test still waits for "F Severity", which the bar shows.
+
+## 2026-11-29 18:10: all roles (Claude Code, user decision), demo repository removed
+- Removed `demo-repo/`, `slides/DEMO_SCRIPT.md`, the tests that used the demo (`tests/aiml/test_demo_snapshots.py`, `tests/render/test_demo_repo.py`, the real-Ruff test in `tests/test_sarif.py`), the `materialized_demo_repo` fixture and `fixtures/sarif/ruff_demo_patch_b.sarif`. The user decided the demo is no longer needed and chose to delete its tests rather than keep them as test data, so the end-to-end detector checks on a two-version project are gone; unit tests on `tiny_repo` remain.
+- Docs: `AGENTS.md` (ownership, run instructions, status), `FRONTEND_AGENT_GUIDE.md` (ownership, section 1.8), `bench/tasks.md`. The role guides' older plan steps still mention `demo-repo/`; `AGENTS.md` says to ignore them.
