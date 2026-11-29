@@ -9,9 +9,11 @@ from __future__ import annotations
 import json
 import sys
 import traceback
+from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import nullcontext
 from io import StringIO, TextIOWrapper
 from pathlib import Path
+from threading import Event
 from typing import Any, Callable, Optional
 
 import typer
@@ -55,6 +57,7 @@ from greenline.render.live import LiveExplanations
 from greenline.render.progress import WorkspaceCancelled, run_in_screen, stage_label
 from greenline.render.screen import Screen, ScreenUnavailable, open_screen
 from greenline.render.style import make_console
+from greenline.render.text import cards_to_show
 
 app = typer.Typer(
     name="greenline",
@@ -298,13 +301,49 @@ def _analyze_request(request: AnalysisRequest, on_progress: Callable[[str, int, 
                    on_explained=live.on_explained, explain_first=live.first)
 
 
+def _analyze_streaming(request: AnalysisRequest, on_progress: Callable[[str, int, int], None] | None,
+                       on_early: Callable[[Report, LiveExplanations], None]) -> Report:
+    """Run the analysis in a worker thread; as soon as its report is ready (before the AI explanations),
+    `on_early` prints it here, waiting only for the explanations it shows. The explanations it doesn't
+    show are then not waited for: the remaining requests stop (answers so far stay saved), and the
+    returned report is the one printed, which has the same scores and exit code."""
+    live, cancel = LiveExplanations(), Event()
+
+    def progress(stage: str, done: int, total: int) -> None:
+        if on_progress is not None:
+            on_progress(stage, done, total)
+    progress.cancel_event = cancel  # type: ignore[attr-defined]  # api.analyze stops when it is set
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(_analyze_request, request, progress, live)
+        try:
+            while live.report is None and not future.done():
+                wait([future], timeout=0.05)
+            if live.report is not None:
+                live.start(future, cancel)
+                on_early(live.report, live)
+            if live.report is None or future.done():
+                return future.result()  # also raises a failed explanation (e.g. no API key)
+            cancel.set()  # everything shown is printed; the other answers would not be displayed
+            try:
+                future.result()
+            except GreenlineError as error:
+                if error.code != "cancelled":
+                    raise
+            return live.report
+        except BaseException:  # Ctrl-C or an error while printing: stop the analysis before leaving
+            cancel.set()
+            raise
+
+
 def _run_with_progress(
     request: AnalysisRequest,
     *,
     show_progress: bool,
     no_color: bool,
+    on_early: Callable[[Report, LiveExplanations], None] | None = None,
 ) -> Report:
-    """Invoke api.analyze with a Rich progress callback when interactive on a TTY."""
+    """Invoke api.analyze with a Rich progress callback when interactive on a TTY. With `on_early`
+    (text output with --explain in a terminal), the report is printed before its AI explanations."""
     if not show_progress:
         return _analyze_request(request, None)
 
@@ -330,7 +369,10 @@ def _run_with_progress(
         progress.update(tasks[stage], completed=min(done, safe_total), total=safe_total)
 
     with progress if console.is_terminal else nullcontext():
-        return _analyze_request(request, on_progress if console.is_terminal else None)
+        callback = on_progress if console.is_terminal else None
+        if on_early is not None and request.explain:
+            return _analyze_streaming(request, callback, on_early)
+        return _analyze_request(request, callback)
 
 
 def _execute_analysis(
@@ -397,7 +439,20 @@ def _execute_analysis(
 
         console = make_console(no_color=no_color)
         show_progress = fmt_clean == "text" and not quiet and console.is_terminal
-        report = _run_with_progress(request, show_progress=show_progress, no_color=no_color)
+        printed = []
+
+        def print_early(preview: Report, live: LiveExplanations) -> None:
+            # The table prints now; each card prints the moment its explanation arrives, so the
+            # final output is the same as waiting for all of them. Cards are explained first.
+            for card in reversed(cards_to_show(preview, opts)):
+                live.want(card.id)
+            render_text(preview, make_console(no_color=opts.no_color), opts, fail_above=fail_above, fill=live.wait)
+            printed.append(True)
+        streaming = show_progress and fmt_clean == "text" and not interactive
+        report = _run_with_progress(request, show_progress=show_progress, no_color=no_color,
+                                    on_early=print_early if streaming else None)
+        if printed:
+            raise typer.Exit(code=_compute_exit_code(report, fail_above))
         exit_code = _emit_report(
             report,
             fmt=fmt_clean,

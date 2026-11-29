@@ -65,6 +65,7 @@ def explanation_prompt(finding: dict, context: str) -> str:
     facts["context"] = context
     return data_prompt(
         "Write in English. Explain only these facts: why this was flagged, what could break and a possible fix. "
-        "Cite the exact file:first-line. Do not add findings or change severity.",
+        "Cite the exact file:first-line. Do not add findings or change severity. "
+        "Be brief: at most 3 short sentences, under 40 words in total.",  # answer length sets the wait
         facts,
     )

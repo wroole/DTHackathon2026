@@ -5,6 +5,7 @@ one. The screen asks for the finding the user opens to be explained next. Only t
 """
 from __future__ import annotations
 
+import time
 from concurrent.futures import Future
 from threading import Event, Lock
 
@@ -13,6 +14,7 @@ from greenline.errors import GreenlineError
 from greenline.models import Explanation, Finding, Report
 
 STOP_WAIT_S = 90  # an AI request already sent can't be interrupted; its own timeout ends it
+POLL_S = 0.05
 
 
 class LiveExplanations:
@@ -55,6 +57,13 @@ class LiveExplanations:
         with self._lock:
             answer = self._answers.get(finding.id)
         return finding if answer is None else finding.model_copy(update={"explanation": answer})
+
+    def wait(self, finding: Finding) -> Finding:
+        """Block until this finding's explanation arrives, or the analysis ends without it (text output
+        in a terminal prints each card the moment its explanation is ready)."""
+        while (filled := self.fill(finding)).explanation is None and not self._future.done():
+            time.sleep(POLL_S)
+        return filled
 
     def error(self) -> str | None:
         """Why the explanations stopped early, or None while they run or after they all arrived."""

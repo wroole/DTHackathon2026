@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from typing import Any
 
 from rich.console import Console, Group, RenderableType
@@ -295,14 +296,27 @@ def _render_footer(
         console.print(Text(messages.FOOTER_EXPLAIN_HINT, style="dim"))
 
 
+def cards_to_show(report: Report, opts: RenderOptions) -> list[Finding]:
+    """The findings that get a detailed card: all in verbose mode, otherwise the first three."""
+    if opts.mode == "quiet":
+        return []
+    filtered = apply_filters(report, opts).findings
+    if opts.mode == "verbose" or opts.finding_id:
+        return filtered
+    internal = [f for f in filtered if f.source != "external"]
+    return internal[:3] if internal else filtered[:3]
+
+
 def render_text(
     report: Report,
     console: Console,
     opts: RenderOptions,
     *,
     fail_above: int | None = None,
+    fill: Callable[[Finding], Finding] | None = None,
 ) -> None:
-    """Render Report to Rich Console in quiet, normal, or verbose mode."""
+    """Render Report to Rich Console in quiet, normal, or verbose mode. `fill(finding)` is called just
+    before each detailed card and may wait for its AI explanation, so the table prints at once."""
     filtered = apply_filters(report, opts)
 
     if opts.mode == "quiet":
@@ -347,15 +361,11 @@ def render_text(
     if external_findings:
         _render_external_groups(external_findings, console)
 
-    if opts.mode == "verbose" or opts.finding_id:
-        cards_to_show = filtered.findings
-    else:
-        cards_to_show = internal_findings[:3] if internal_findings else filtered.findings[:3]
-
-    if cards_to_show:
+    cards = cards_to_show(report, opts)
+    if cards:
         console.print()
-        for f in cards_to_show:
-            console.print(render_finding_card(f))
+        for f in cards:
+            console.print(render_finding_card(fill(f) if fill else f))
 
     if opts.mode == "verbose":
         _render_score_breakdown(report, console)

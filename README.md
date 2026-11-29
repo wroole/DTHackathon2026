@@ -51,7 +51,7 @@ greenline show report.json --interactive
 
 ### Analysis flags (select what runs)
 - `--checks mutation,duplication,scattering,change_sim,empty_tests,crap,no_coverage` — run only listed checks (default: all).
-- `--explain` — add an AI explanation (Perun) to every finding. Needs `PERUN_API_KEY` (see INSTALL.md); answers are saved, so repeating a run makes no new AI calls.
+- `--explain` — add an AI explanation (Perun) to every finding. Needs `PERUN_API_KEY` (see INSTALL.md); answers are saved, so repeating a run makes no new AI calls. In a terminal, the findings print right away and each detailed card prints when its explanation arrives; greenline waits only for the explanations it shows (all of them with `--verbose`). JSON, Markdown and SARIF output wait for every explanation.
 - `--project-dir PATH` — select the entire project in this repo-relative folder, e.g. `fastapi_app`; its tests run from there.
 - `--seed N` — deterministic seed for mutant sampling and Hypothesis input generation.
 - `--max-mutants N` — set a manual limit per version (`1..1000`). The default **Auto** computes a common cap after coverage from the number of tests covering eligible candidates. In the workspace, select **Mutation budget → Manual** to enter `N`.
@@ -87,6 +87,11 @@ optional score gate. See the usage example at the top of `action.yml`:
 - uses: wroole/DTHackathon2026@main
   with: { fail-above: "60" }
 ```
+
+For AI explanations add `explain: "true"`, `perun-base-url: ${{ vars.PERUN_BASE_URL }}` and
+`perun-api-key: ${{ secrets.PERUN_API_KEY }}`. Answers are kept between runs in GitHub's cache, so a
+pull request only waits for (and pays for) explanations of new or changed findings. Pull requests from
+forks get no secrets; they run without explanations and show a warning.
 
 ## Running it on your own project
 
