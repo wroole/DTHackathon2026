@@ -61,7 +61,7 @@ def test_execute_statuses_and_isolation(ctx: Context):
 
 def test_hanging_mutant_times_out(ctx: Context, monkeypatch):
     # Restrict the short deadline to this case: normal pytest startup can itself take several seconds.
-    monkeypatch.setattr(engine, "MUTANT_TIMEOUT_S", 3.0)
+    monkeypatch.setattr(engine, "MUTANT_TIMEOUT_S", 1.0)  # it sleeps 60 s, so it always ends by timeout
     hang = spec("m-hang", 2, 12, 17, "a + b", "__import__('time').sleep(60)")
     result, = engine.execute([hang], ctx)
     assert result.spec == hang and result.status == "timeout"

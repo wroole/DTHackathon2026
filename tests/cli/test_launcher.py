@@ -45,6 +45,14 @@ def inside(line: str) -> str:
     return line.strip().strip("│").strip()
 
 
+def move(start: str, target: str, setup: Setup | None = None) -> list[str]:
+    """Arrow presses from one start-menu field to another, worked out from the menu's own field list,
+    so adding or removing a menu row never breaks a test that only wants to reach a field."""
+    fields = (setup or Setup()).fields()
+    steps = fields.index(target) - fields.index(start)
+    return ["down"] * steps if steps > 0 else ["up"] * -steps
+
+
 def launch(keys):
     screen, frames = keyboard(keys)
     with patch("greenline.cli._launcher_has_terminal", return_value=True), patch(
@@ -60,12 +68,12 @@ def test_arrows_configure_repo_and_flags_without_enter(tmp_path, monkeypatch):
     repo = tmp_path / "repo with [brackets]"
     repo.mkdir()
     keys = ["right", "end", " ",                  # select directory without typing a path
-            "down", "down", "right",             # skip "Project folder", then compare
-            *["down"] * 3, " ", "a", " ", "esc",  # mutation only
-            "down", "right",                     # explain
-            "down", "right",                     # seed 1
-            "down", "right", "left",             # Max mutants: auto -> 60, then 59
-            "down", "right", "r",                # CI gate at 0 and run
+            *move("repo", "action"), "right",    # compare
+            *move("action", "checks", Setup(action="compare")), " ", "a", " ", "esc",  # mutation only
+            *move("checks", "explain", Setup(action="compare")), "right",              # explain
+            *move("explain", "seed", Setup(action="compare")), "right",                # seed 1
+            *move("seed", "max_mutants", Setup(action="compare")), "right", "left",    # Max mutants: auto -> 60, then 59
+            *move("max_mutants", "fail_above", Setup(action="compare")), "right", "r", # CI gate at 0 and run
             "right", "left", "esc", "q"]           # detail, list, settings, quit
     preview = Report.model_validate_json((FIXTURES / "mock_report.json").read_bytes())
     with patch("greenline.cli.analyze", return_value=preview) as analyze:
@@ -83,8 +91,10 @@ def test_launcher_can_read_saved_report_in_place_without_analysis(tmp_path, monk
     monkeypatch.chdir(tmp_path)
     (tmp_path / "-saved [report].json").write_bytes((FIXTURES / "mock_report_noexplain.json").read_bytes())
     with patch("greenline.cli.analyze", side_effect=AssertionError("show ran analysis")):
-        code, frames = launch(["down", "down", "left", "down", "right", "end", " ", "down", "down",
-                               "right", "right", "r", "pagedown", "q"])
+        code, frames = launch([*move("repo", "action"), "left",  # show a saved report
+                               *move("action", "report_path", Setup(action="show")), "right", "end", " ",  # pick it
+                               *move("report_path", "view", Setup(action="show")), "right", "right",  # view as json
+                               "r", "pagedown", "q"])
     assert code == 0
     assert any("Fixture preview · json" in f and '"schema_version"' in f for f in frames)
 
@@ -94,7 +104,7 @@ def test_revision_error_is_correctable_in_same_screen(tmp_path, monkeypatch):
     report = Report.model_validate_json((FIXTURES / "mock_report.json").read_bytes())
     with patch("greenline.cli.analyze", side_effect=[GreenlineError("bad_ref", {"ref": "HEAD"}), report]) as analyze:
         # "Ref to check" is the 4th field: -> switches it from the working tree to HEAD
-        code, frames = launch([*["down"] * 3, "right", "r", "esc", " ", "clear", *"topic~37", "tab", "r", "q"])
+        code, frames = launch([*move("repo", "ref"), "right", "r", "esc", " ", "clear", *"topic~37", "tab", "r", "q"])
     assert code == 0 and analyze.call_count == 2
     assert analyze.call_args_list[0].args == (AnalysisRequest(repo=tmp_path, base="", refs=["HEAD"], max_mutants=0),)
     assert analyze.call_args_list[1].args[0].refs == ["topic~37"]
@@ -103,7 +113,7 @@ def test_revision_error_is_correctable_in_same_screen(tmp_path, monkeypatch):
 
 def test_nothing_selected_does_not_fall_back_to_running_all_checks():
     with patch("greenline.cli.analyze") as analyze:
-        code, frames = launch([*["down"] * 4, "right", "a", "esc", "r", "q"])
+        code, frames = launch([*move("repo", "checks"), "right", "a", "esc", "r", "q"])
     assert code == 0 and messages.LAUNCH_SELECT_CHECK in frames[-1]
     analyze.assert_not_called()
 
@@ -111,10 +121,10 @@ def test_nothing_selected_does_not_fall_back_to_running_all_checks():
 def test_display_filters_do_not_change_the_gate_or_the_request():
     report = Report.model_validate_json((FIXTURES / "mock_report.json").read_bytes())
     with patch("greenline.cli.analyze", return_value=report) as analyze:
-        code, frames = launch(["end", "up", "right",           # display options
+        code, frames = launch(["end", *move("run", "display_opts"), "right",  # display options
                                "down", "left",                 # high severity
                                "down", "right", "a", "esc", "esc",  # hide all checks in the view only
-                               *["up"] * 5, "right", "r", "q"])  # gate at zero (past Mutations variants)
+                               *move("display_opts", "fail_above"), "right", "r", "q"])  # gate at zero
     assert code == 1 and analyze.call_count == 1
     assert analyze.call_args.args[0].checks is None
     assert "No findings match" in frames[-1] and "Fixture preview" in frames[-1]
@@ -159,7 +169,7 @@ def test_the_menu_keeps_its_old_fields_on_top_of_full_project_analysis():
     setup = Setup()
     default = setup.request()
     assert (default.refs, default.base, default.max_mutants) == ([], "", 0)  # working tree, auto budget
-    screen, frames = keyboard([*["down"] * 3, "right", "up", "right", "q"])  # Ref to check -> HEAD, then compare
+    screen, frames = keyboard([*move("repo", "ref"), "right", *move("ref", "action"), "right", "q"])  # HEAD, compare
     assert not choose_run(screen, setup)
     assert "Ref to check        working tree" in frames[0] and "Max mutants         auto" in frames[0]
     assert "Cache directory" in frames[0] and "Offline" not in frames[0]  # Offline mode was removed
@@ -184,7 +194,7 @@ def test_mutations_variants_is_the_only_added_form_control():
 
 def test_custom_compare_refs_and_manual_budget_survive_switches():
     setup = Setup(action="compare", focus="ref_a")
-    keys = [" ", "clear", *"release~125", "tab", "down", " ", "clear", *"ab1cd23", "tab", "r"]
+    keys = [" ", "clear", *"release~125", "tab", *move("ref_a", "ref_b", Setup(action="compare")), " ", "clear", *"ab1cd23", "tab", "r"]
     assert choose_run(keyboard(keys)[0], setup)
     setup.focus = "max_mutants"
     assert choose_run(keyboard([" ", "r"])[0], setup)  # auto -> a fixed 60
@@ -198,7 +208,7 @@ def test_a_run_opens_the_findings_list_and_m_shows_the_measurements():
     # As before full-project analysis: the findings list opens first; M shows the measurement table.
     report = Report.model_validate_json((FIXTURES / "full_project/compare_partial.json").read_bytes())
     with patch("greenline.cli.analyze", return_value=report) as analyze:
-        code, frames = launch(["down", "down", "right", "r", "right", "left", "m", "q"])
+        code, frames = launch([*move("repo", "action"), "right", "r", "right", "left", "m", "q"])
     assert code == 2 and analyze.call_count == 1
     first_result = next(f for f in frames if "Location" in f)
     assert "Findings" in first_result and "M Measurements" in first_result
