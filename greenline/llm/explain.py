@@ -13,6 +13,7 @@ from greenline.errors import GreenlineError
 from greenline.models import Context, Explanation, Finding
 from .client import JsonClient, LLMError
 from .prompts import explanation_prompt, sensitive_file
+from .scheduler import parallel_map
 
 
 class ExplanationAnswer(BaseModel):
@@ -35,9 +36,9 @@ def _source_context(root: Path, file: str, first: int, last: int) -> str:
         return ""  # Imported findings do not always have a readable surrounding source file.
 
 
-def explain_records(findings: list[dict], worktrees: dict[str, Path], client: JsonClient) -> list[dict]:
-    explained = []
-    for finding in findings:
+def explain_records(findings: list[dict], worktrees: dict[str, Path], client: JsonClient,
+                    on_done=None) -> list[dict]:
+    def explain_one(finding):
         file = finding["file"]
         first, last = finding["lines"]
         root = worktrees.get(finding["patch"])
@@ -58,15 +59,15 @@ def explain_records(findings: list[dict], worktrees: dict[str, Path], client: Js
             "text": answer["text"], "model": client.model,
             "prompt_hash": client.prompt_hash(prompt, ExplanationAnswer),
         }
-        explained.append(dict(finding, explanation=explanation))
-    return explained
+        return dict(finding, explanation=explanation)
+    return parallel_map(findings, explain_one, on_done=on_done)
 
 
-def explain_findings(findings: list[Finding], ctx: Context) -> list[Finding]:
+def explain_findings(findings: list[Finding], ctx: Context, on_done=None) -> list[Finding]:
     worktrees = {patch.name: patch.worktree for patch in ctx.patches}
     try:
         client = JsonClient(ctx.cache_dir, offline=ctx.offline)
-        records = explain_records([f.model_dump(mode="json") for f in findings], worktrees, client)
+        records = explain_records([f.model_dump(mode="json") for f in findings], worktrees, client, on_done)
     except LLMError as error:
         raise GreenlineError(error.code) from None
     result = []

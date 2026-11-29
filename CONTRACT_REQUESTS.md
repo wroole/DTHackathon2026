@@ -13,3 +13,9 @@ Format:
 ```
 
 ---
+
+## #1: Restore explicit mutation generator (backend, Codex, 2026-11-29)
+- Model/field: AnalysisRequest.mutation_generator and Context.mutation_generator: Literal["rule", "llm"] = "rule".
+- Why: user explicitly requested restoring LLM mutations independently of explanations, with only one UI addition: Mutations variants.
+- Optional or required: additive default preserves rule-based behavior and existing v3 source context. No Report redesign; old report hashes remain compatible.
+- Status: accepted (schema v4). Regenerated canonical fixtures together; no commit/push requested.

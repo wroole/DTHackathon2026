@@ -7,7 +7,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
-SCHEMA_VERSION = "3"
+SCHEMA_VERSION = "4"
 Severity = Literal["low", "medium", "high"]
 Lines = tuple[int, int]                     # 1-based, inclusive, repo-relative file paths
 CheckName = Literal["mutation", "duplication", "scattering", "change_sim",
@@ -23,6 +23,7 @@ class AnalysisRequest(BaseModel):
     refs: list[str]                              # 1 ref = check, 2 refs = compare (A, B)
     checks: list[CheckName] | None = None        # None = ALL_CHECKS
     explain: bool = False                        # fill Finding.explanation everywhere
+    mutation_generator: Literal["rule", "llm"] = "rule"  # v4: explicit, independent of explain
     seed: int = 0
     max_mutants: int = 60
     offline: bool = False                        # LLM from cache only
@@ -132,6 +133,7 @@ class Context(BaseModel):
     coverage: dict[str, dict[str, dict[int, list[str]]]]   # patch -> file -> line -> test ids
     checks: list[CheckName]                      # resolved from request (never None here)
     seed: int
+    mutation_generator: Literal["rule", "llm"] = "rule"
     offline: bool = False
     cache_dir: Path
     project_dir: Path | None = None              # added in v2: same folder, so mutants are tested where the tests run

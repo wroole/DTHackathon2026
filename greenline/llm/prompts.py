@@ -64,7 +64,7 @@ def explanation_prompt(finding: dict, context: str) -> str:
     facts = {key: finding[key] for key in fields if key in finding}
     facts["context"] = context
     return data_prompt(
-        "Explain only these facts: why this was flagged, what could break and a possible fix. "
+        "Write in English. Explain only these facts: why this was flagged, what could break and a possible fix. "
         "Cite the exact file:first-line. Do not add findings or change severity.",
         facts,
     )

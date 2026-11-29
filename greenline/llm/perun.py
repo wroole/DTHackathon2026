@@ -32,6 +32,20 @@ def config_file() -> Path:
     return Path(typer.get_app_dir("greenline")) / ".env"
 
 
+def mutation_workers() -> int:
+    """Read only greenline's configuration, never the analyzed repository's dotenv."""
+    try:
+        path = config_file()
+        values = dotenv_values(path, interpolate=False) if path.is_file() else {}
+        raw = os.environ.get("GREENLINE_MUTATION_WORKERS", values.get("GREENLINE_MUTATION_WORKERS", "4"))
+        value = int(raw)
+        if value < 1:
+            raise ValueError
+        return value
+    except (OSError, UnicodeError, ValueError, TypeError):
+        raise LLMError("mutation_workers") from None
+
+
 @dataclass(frozen=True, repr=False)
 class PerunConfig:
     base_url: str
@@ -72,7 +86,9 @@ class PerunConfig:
 
         messages = [{"role": "system", "content": SYSTEM_MESSAGE}, {"role": "user", "content": prompt}]
         try:
-            with OpenAI(base_url=self.base_url, api_key=self.api_key, max_retries=5, timeout=300) as sdk:
+            # The SDK owns status/connection retries and Retry-After. No outer retry of APIError.
+            # Three attempts, each with bounded network time; no hidden five-minute calls.
+            with OpenAI(base_url=self.base_url, api_key=self.api_key, max_retries=2, timeout=30) as sdk:
                 if self.stream:
                     with sdk.chat.completions.create(model=model, messages=messages, stream=True) as chunks:
                         text = "".join(c.choices[0].delta.content or "" for c in chunks if c.choices)
@@ -82,7 +98,7 @@ class PerunConfig:
         except AuthenticationError:
             raise LLMError("no_api_key") from None
         except (APIError, HTTPError):
-            # The SDK owns the five retries. Do not expose server bodies or request headers.
+            # The SDK owns the bounded retries. Never expose response bodies or request headers.
             raise LLMError("network") from None
         except (AttributeError, TypeError, ValueError, IndexError):
             raise LLMError("invalid_response") from None

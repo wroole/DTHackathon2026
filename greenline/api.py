@@ -87,7 +87,7 @@ def _placeholder_score(findings: list[Finding], results: list[MutantResult],
     return placeholder_score(findings, checks)
 
 
-def _missing_explain(findings: list[Finding], ctx: Context) -> list[Finding]:
+def _missing_explain(findings: list[Finding], ctx: Context, on_done=None) -> list[Finding]:
     raise GreenlineError("explain_failed", {"reason": "explain is not available yet"})
 
 
@@ -219,6 +219,7 @@ def _prepare(request: AnalysisRequest, progress: ProgressFn):
                 progress("coverage" + suffix, 1, 1)
         ctx = Context(repo_root=root, base_ref=sides[0].patch.ref, patches=[s.patch for s in sides],
                       coverage=coverage, checks=checks, seed=request.seed, offline=request.offline,
+                      mutation_generator=request.mutation_generator,
                       cache_dir=cache_dir, project_dir=project)
         yield ctx, sides, warnings
 
@@ -251,11 +252,12 @@ def _mutation_budget(ctx, sides, request, meta, progress):
     if "mutation" not in ctx.checks:
         return
     generate = load_optional("greenline.mutator.operators", "generate", _stub_generate)
+    llm_targets = {}
     for side in sides:
         info, patch = side.info, side.patch
         if "mutation" in info["skipped_checks"] or "reused_from" in info:
             continue
-        if generate is _stub_generate:
+        if generate is _stub_generate and request.mutation_generator == "rule":
             info["skipped_checks"]["mutation"] = "unavailable"
             meta["stubbed"].append("mutation")
             continue
@@ -264,34 +266,58 @@ def _mutation_budget(ctx, sides, request, meta, progress):
         selected = ctx.model_copy(update={"patches": [patch.model_copy(update={"changed": covered})]})
         cb = _side_progress(progress, ctx, patch)
         cb("candidates", 0, 1)
-        side.specs = [s for s in generate(selected, ctx.seed) if s.patch == patch.name and
-                      s.file in covered and cov[s.file].get(s.line)]
-        tests = {t for s in side.specs for t in cov[s.file][s.line]}
+        if request.mutation_generator == "llm":
+            from greenline.llm.mutants import targets
+            eligible = targets(selected)
+            llm_targets[patch.name] = (selected, eligible)
+            tests = {t for target in eligible for t in cov[target.file][target.span.line]}
+        else:
+            side.specs = [s for s in generate(selected, ctx.seed) if s.patch == patch.name and
+                          s.file in covered and cov[s.file].get(s.line)]
+            tests = {t for s in side.specs for t in cov[s.file][s.line]}
         info["mutation"] = {"eligible_candidates": len(side.specs), "covering_tests": len(tests),
-                            "mode": "manual" if request.max_mutants else "auto"}
+                            "mode": "manual" if request.max_mutants else "auto",
+                            "generator": request.mutation_generator}
         cb("candidates", 1, 1)
     largest = max((s.info["mutation"]["covering_tests"] for s in sides if s.info["mutation"]), default=0)
     budget = request.max_mutants or engine.auto_budget(largest)
     generated = executed = 0
     capped = False
+    selected_sides = []
     for side in sides:
         stats, patch = side.info["mutation"], side.patch
         if stats is None:
             continue
         stats["budget"] = budget
+        cb = _side_progress(progress, ctx, patch)
+        if request.mutation_generator == "llm":
+            from greenline.llm.mutants import generate as propose
+            selected, eligible = llm_targets[patch.name]
+            if budget and eligible:
+                side.specs, details = propose(selected, ctx.seed, budget, cb, eligible=eligible)
+                stats.update(details)
+            stats["eligible_candidates"] = len(side.specs)
         specs = engine.select(side.specs, budget, ctx.seed, patch.worktree)
         generated += len(side.specs)
         capped |= len(specs) < len(side.specs)
-        cb = _side_progress(progress, ctx, patch)
         cb("mutation_budget", len(specs), budget)
-        side.results = engine.execute(specs, ctx, cb)
+        selected_sides.append(specs)
+    # Interleave A/B before one engine call: one configured limit for the entire comparison.
+    from itertools import zip_longest
+    jobs = [spec for pair in zip_longest(*selected_sides) for spec in pair if spec is not None]
+    results = engine.execute(jobs, ctx, progress) if jobs else []
+    for side in sides:
+        stats = side.info["mutation"]
+        if stats is None or "reused_from" in side.info:
+            continue
+        side.results = [r for r in results if r.spec.patch == side.patch.name]
         executed += len(side.results)
         counts = Counter(r.status for r in side.results)
         stats.update(executed=len(side.results), small_sample=counts["survived"] + counts["killed"] < 3,
                      **{k: counts[k] for k in ("killed", "survived", "timeout", "error")})
         stats["outcomes"] = [{**r.spec.model_dump(exclude={"patch"}), "status": r.status, "tests": r.tests}
                              for r in side.results]
-        if not specs:
+        if not side.results:
             side.info["skipped_checks"]["mutation"] = "no_covered_candidates"
         else:
             side.info["checks_run"].append("mutation")
@@ -342,13 +368,8 @@ def _scores(ctx: Context, findings: list[Finding], results: list[MutantResult],
 
 def _explain(findings: list[Finding], ctx: Context, progress: ProgressFn) -> list[Finding]:
     explain = load_optional("greenline.llm.explain", "explain_findings", _missing_explain)
-    # One finding at a time, so the progress moves after every AI answer instead of jumping from
-    # 0 to done at the end. Each finding gets its own AI call either way, so the result is the same.
     progress("explain", 0, len(findings))
-    explained: list[Finding] = []
-    for done, finding in enumerate(findings, start=1):
-        explained.extend(explain([finding], ctx))
-        progress("explain", done, len(findings))
+    explained = explain(findings, ctx, on_done=lambda done, total: progress("explain", done, total))
     if len(explained) != len(findings) or any(f.explanation is None for f in explained):
         raise GreenlineError("explain_failed", {"reason": "some findings have no explanation"})
     strip = [f.model_copy(update={"explanation": None}) for f in explained]

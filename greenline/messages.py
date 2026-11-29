@@ -103,6 +103,10 @@ STAGE_LABELS: dict[str, str] = {
     "explain": "Generating AI explanations",
 }
 
+MUTATION_VARIANTS = "Mutations variants"
+MUTATION_VARIANT_LABELS = {"rule": "Rule-based", "llm": "LLM-generated"}
+MUTATION_VARIANTS_HELP = "Select Rule-based mutations or Perun-generated mutations; AI explanations are independent."
+
 # ---------------------------------------------------------------------------
 # Verdicts, Labels & Hints
 # ---------------------------------------------------------------------------
@@ -257,6 +261,8 @@ INTERACTIVE_SELECT_HINT = "↑↓ Move   Space Select   Esc Back"
 # Error Messages (what happened + what to do; never paths/secrets/tracebacks)
 # ---------------------------------------------------------------------------
 ERROR_TEMPLATES: dict[str, str] = {
+    "mutation_workers": "GREENLINE_MUTATION_WORKERS must be a positive integer in greenline's .env or environment.",
+    "invalid_response": "Perun returned invalid data. Retry the selected LLM operation; no fallback generator was used.",
     "removed_base": "--base is no longer used. Use 'greenline check [REF]' for one full project or 'greenline compare A B' for two revisions.",
     "cancelled": "Analysis cancelled.",
     "not_git": "Target repository is not a valid git repository. Pass --repo PATH pointing to a git repo.",
@@ -265,9 +271,9 @@ ERROR_TEMPLATES: dict[str, str] = {
     "tests_fail_on_base": "Tests fail on the unmutated code of patch {patch}: {reason}. greenline needs a passing test suite before it can check anything (no minimum coverage is required).",
     "no_coverage_data": "No Python line coverage data was collected. Ensure pytest runs and covers Python files.",
     "timeout": "Analysis timed out while executing repository tests. Reduce scope with --max-mutants or --checks.",
-    "no_api_key": "Perun API key is missing or rejected. Set PERUN_API_KEY in greenline's .env. Run without --explain, use --offline with a warm cache, or export PERUN_API_KEY.",
+    "no_api_key": "Perun API key is missing or rejected. Set PERUN_API_KEY in greenline's .env, use --offline with a warm cache, or select Rule-based without --explain.",
     "perun_config": "Set PERUN_BASE_URL in greenline's .env. GREENLINE_ENV_FILE must be an absolute path.",
-    "offline_cache_miss": "No cached Perun explanation. Run --explain online first with PERUN_API_KEY and PERUN_BASE_URL in .env.",
+    "offline_cache_miss": "No cached Perun response for this request. Run the selected LLM operation online first with PERUN_API_KEY and PERUN_BASE_URL in greenline's .env.",
     "cache_error": "Cannot read or write the Perun cache. Choose a writable --cache-dir outside the repository.",
     "network": "Network error calling Perun API. Retry, use --offline with cached responses, or drop --explain.",
     "explain_failed": "Failed to generate AI explanations for all findings. Retry or run without --explain.",

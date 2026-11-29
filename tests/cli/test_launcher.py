@@ -112,7 +112,7 @@ def test_display_filters_do_not_change_the_gate_or_the_request():
         code, frames = launch(["end", "up", "right",           # display options
                                "down", "left",                 # high severity
                                "down", "right", "a", "esc", "esc",  # hide all checks in the view only
-                               *["up"] * 3, "right", "r", "q"])  # gate at zero
+                               *["up"] * 4, "right", "r", "q"])  # gate at zero
     assert code == 1 and analyze.call_count == 1
     assert analyze.call_args.args[0].checks is None
     assert "No findings match" in frames[-1] and "Fixture preview" in frames[-1]
@@ -145,7 +145,7 @@ def test_fixed_size_opening_frame_and_keyboard_focus(width):
     assert not choose_run(screen, Setup(repo=Path("project")))
     first, second = (frame.splitlines() for frame in frames)
     assert len(first) == len(second) == 12
-    assert "greenline · Workspace" in first[0] and "1–7 of 13" in first[0]  # title in the top border
+    assert "greenline · Workspace" in first[0] and "1–7 of 14" in first[0]  # title in the top border
     assert inside(first[1]) == messages.LAUNCH_READY
     assert inside(first[3]) == "› Repository          project"
     assert inside(first[4]) == "Project folder      whole repo"
@@ -165,6 +165,19 @@ def test_source_picker_and_compare_fields_follow_the_selected_action():
     assert any("Git revision" in f and "Revision            HEAD" in f for f in frames)
     assert "Baseline (A)" in frames[-1] and "Candidate (B)" in frames[-1] and "A → B" in frames[-1]
     assert "Source " not in frames[-1] and setup.request().refs == ["HEAD~1", "HEAD"]
+
+
+def test_mutations_variants_is_the_only_added_form_control():
+    setup = Setup(focus="mutation_generator")
+    original_fields = ["repo", "project_dir", "action", "source", "checks", "explain", "seed", "budget",
+                       "fail_above", "sarif", "view", "display_opts", "run"]
+    assert [name for name in setup.fields() if name != "mutation_generator"] == original_fields
+    screen, frames = keyboard([" ", "down", " ", "r"])
+    assert choose_run(screen, setup)
+    assert setup.request().mutation_generator == "llm" and not setup.request().explain
+    assert any("Mutations variants" in frame and "LLM-generated" in frame for frame in frames)
+    setup.checks = {"empty_tests"}
+    assert "mutation_generator" not in setup.fields()
 
 
 def test_custom_compare_refs_and_manual_budget_survive_switches():
