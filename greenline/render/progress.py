@@ -3,9 +3,11 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, wait
 from queue import Empty, SimpleQueue
 from threading import Event
+import time
 
 from greenline import messages as m
 from greenline.models import Report
+from greenline.render.progress_view import LiveProgress, REDRAW_SECONDS, clock
 from greenline.render.screen import Screen, single_line
 
 
@@ -36,6 +38,9 @@ def run_in_screen(screen: Screen, work: Callable[[_Updates], Report]) -> Report:
     stage, count = "worktree", ""
     budgets: dict[str, str] = {}
     redraw = True
+    live = LiveProgress(screen)  # reuse timer rendering; only this UI thread draws
+    started = last_draw = time.monotonic()
+    tick = 0
     with ThreadPoolExecutor(max_workers=1) as worker:
         future = worker.submit(work, updates)
         try:
@@ -46,15 +51,20 @@ def run_in_screen(screen: Screen, work: Callable[[_Updates], Report]) -> Report:
                         stage, done, total = updates.queue.get_nowait()
                     except Empty:
                         break
+                    live.update(stage_label(stage), done, total)
                     name, _, side = stage.partition(":")
                     count = m.PROGRESS_COUNT.format(done=done, total=total)
                     if name == "mutation_budget":
                         budgets[side] = m.PROGRESS_BUDGET.format(done=done, total=total)
                         count = ""
                     redraw = True
-                if redraw:
-                    rows = [s for s in (count, budgets.get(stage.partition(":")[2])) if s]
-                    screen.draw(m.LAUNCH_BUSY, stage_label(stage), rows, m.BUSY_HINT)
+                if redraw or time.monotonic() - last_draw >= REDRAW_SECONDS:
+                    rows = live.rows(tick)
+                    if budget := budgets.get(stage.partition(":")[2]):
+                        rows = [*rows, budget]
+                    screen.draw(m.LAUNCH_BUSY, f"{m.LAUNCH_BUSY_TOTAL} {clock(time.monotonic() - started)}", rows, m.BUSY_HINT)
+                    last_draw = time.monotonic()
+                    tick += 1
                 if future.done():
                     return future.result()
                 key = screen.poll_key()

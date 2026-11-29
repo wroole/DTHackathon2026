@@ -13,7 +13,7 @@ from rich.text import Text
 
 from greenline import messages
 from greenline._compat import ALL_CHECKS, Finding, Report
-from greenline.render.evidence import render_evidence_item
+from greenline.render.evidence import code_block, render_evidence_item
 from greenline.render.filters import RenderOptions, apply_filters
 from greenline.render.overview import exit_code, has_measurements, incomplete, overview
 from greenline.render.style import (
@@ -198,7 +198,9 @@ def render_finding_card(finding: Finding) -> Panel:
 
     body.append(Text(finding.why, style="bold"))
 
-    if finding.snippet:
+    if finding.context:
+        body.append(code_block(finding.context, finding.lines))
+    elif finding.snippet:  # reports saved before v3 have no context
         body.append(Syntax(finding.snippet, "python", word_wrap=True))
 
     for ev in finding.evidence:

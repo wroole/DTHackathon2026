@@ -135,3 +135,25 @@ def test_clamped_first_parent_history_and_unknown_prefix(tiny_repo, tmp_path):
     assert g.resolve_revision(local, "patch~10").available_steps == 0
     with pytest.raises(GreenlineError, match="bad_ref"):
         g.resolve_revision(tiny_repo, "absent~9999")
+
+def test_copy_works_on_a_read_only_repo_and_writes_nothing(tiny_repo: Path):
+    # greenline must never write into the analyzed repo, so it even works when the repo is read-only.
+    import hashlib
+    import stat
+
+    def fingerprint() -> str:
+        files = sorted(p for p in tiny_repo.rglob("*") if p.is_file())
+        return hashlib.sha256(b"".join(p.as_posix().encode() + p.read_bytes() for p in files)).hexdigest()
+
+    before = fingerprint()
+    every = [tiny_repo, *tiny_repo.rglob("*")]
+    for p in every:
+        p.chmod(p.stat().st_mode & ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH))
+    try:
+        with g.worktree(tiny_repo, g.resolve_ref(tiny_repo, "patch")) as copy:
+            assert "def ship" in (copy / "calc.py").read_text()
+            assert (copy / "tests" / "test_calc.py").is_file() and not (copy / ".git").exists()
+    finally:
+        for p in every:
+            p.chmod(p.stat().st_mode | stat.S_IWUSR)
+    assert fingerprint() == before

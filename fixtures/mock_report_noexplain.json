@@ -1,5 +1,5 @@
 {
-  "schema_version": "2",
+  "schema_version": "3",
   "tool_version": "0.1.0",
   "command": "compare",
   "request": {
@@ -141,6 +141,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -159,6 +160,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": "if order.total >= 100:\n    return \"courier\"",
+      "context": null,
       "evidence": [
         {
           "kind": "related",
@@ -167,7 +169,8 @@
             40,
             48
           ],
-          "snippet": "if order.total >= 100:\n    return \"courier\""
+          "snippet": "if order.total >= 100:\n    return \"courier\"",
+          "context": null
         },
         {
           "kind": "related",
@@ -176,7 +179,8 @@
             7,
             12
           ],
-          "snippet": null
+          "snippet": null,
+          "context": null
         }
       ],
       "explanation": null
@@ -196,6 +200,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [
         {
           "kind": "counterexample",
@@ -226,6 +231,18 @@
       "tool": null,
       "rule_id": null,
       "snippet": "if order.total >= 100:",
+      "context": {
+        "start": 12,
+        "lines": [
+          "def create(order):",
+          "    \"\"\"Pick the delivery for a new order.\"\"\"",
+          "    log.info(\"routing %s\", order.id)",
+          "    if order.total >= 100:",
+          "        return \"courier\"",
+          "    return \"post\"",
+          ""
+        ]
+      },
       "evidence": [
         {
           "kind": "mutant",
@@ -258,6 +275,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": "def handle(order):",
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -276,6 +294,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [
         {
           "kind": "mutant",
@@ -307,6 +326,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [],
       "explanation": null
     },
@@ -325,6 +345,7 @@
       "tool": null,
       "rule_id": null,
       "snippet": null,
+      "context": null,
       "evidence": [
         {
           "kind": "related",
@@ -333,7 +354,8 @@
             14,
             22
           ],
-          "snippet": null
+          "snippet": null,
+          "context": null
         }
       ],
       "explanation": null
@@ -353,11 +375,12 @@
       "tool": null,
       "rule_id": null,
       "snippet": "def test_handle():\n    result = handle(order)\n    assert result is not None",
+      "context": null,
       "evidence": [],
       "explanation": null
     },
     {
-      "id": "ext-2b6918db",
+      "id": "ext-3371624c",
       "patch": "B",
       "check": "external",
       "severity": "low",
@@ -371,11 +394,12 @@
       "tool": "ruff",
       "rule_id": "B006",
       "snippet": "def handle(order, opts={}):",
+      "context": null,
       "evidence": [],
       "explanation": null
     }
   ],
-  "hash": "8cc62f6a23d5c119beadd46813d6cfcf8ab7c9cd4288b2c6edc703f7b3b14b24",
+  "hash": "d4b5f69dd64b43f4bd2760779056032ed3521b1e8e4aefb4a4bc908c03948e0e",
   "meta": {
     "duration_s": {
       "worktree": 0.4,

@@ -55,7 +55,7 @@ greenline show report.json --interactive
 - `--project-dir PATH` — select the entire project in this repo-relative folder, e.g. `fastapi_app`; its tests run from there.
 - `--seed N` — deterministic seed for mutant sampling and Hypothesis input generation.
 - `--max-mutants N` — set a manual limit per version (`1..1000`). The default **Auto** computes a common cap after coverage from the number of tests covering eligible candidates. In the workspace, select **Mutation budget → Manual** to enter `N`.
-- `--import-sarif PATH` — repeatable; the CLI validates input files, but the backend importer is not implemented yet.
+- `--import-sarif PATH` — repeatable; import findings from other tools into the selected full-project snapshots. External findings never affect the score.
 
 ### Display & CI flags (never alter the score or report hash)
 - `--format text|json|md|sarif`
@@ -75,6 +75,18 @@ greenline show report.json --interactive
 - **Empty Tests:** `+5` per empty/trivial test, capped at `15`
 - **No Coverage:** `+3` per function with reported untested statements, capped at `15`
 - **CRAP Score:** `+4` per function with `CRAP > 30` (`+8` if `> 60`), capped at `15`
+
+## GitHub Actions
+
+On pull requests, the GitHub Action adds code-scanning annotations, a job summary, a PR comment and an
+optional score gate. See the usage example at the top of `action.yml`:
+
+```yaml
+- uses: actions/checkout@v7
+  with: { fetch-depth: 0 }
+- uses: wroole/DTHackathon2026@main
+  with: { fail-above: "60" }
+```
 
 ## Running it on your own project
 
@@ -98,6 +110,5 @@ Independent static checks can still return findings. A static-only selection doe
 - Mutation testing samples covered production code across the selected project; test files are never mutated.
 - Native Windows and Ubuntu/WSL have been exercised locally. macOS is included in the CI matrix; see [HANDOFF.md](HANDOFF.md) for actual platform results.
 - The comparison displays measurements and evidence for each version. Cross-version matching of moved or renamed findings is pending.
-- `--import-sarif` is accepted, but merging other tools' findings into the report is not implemented yet.
 - The scoring weights are heuristics; no benchmark correlation is available yet.
 - AI explanations are labeled "AI, not verified" and never change findings, scores or exit codes.

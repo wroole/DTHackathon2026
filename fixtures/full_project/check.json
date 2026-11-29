@@ -1,5 +1,5 @@
 {
-  "schema_version": "2",
+  "schema_version": "3",
   "tool_version": "0.1.0",
   "command": "check",
   "request": {
@@ -54,11 +54,12 @@
       "tool": null,
       "rule_id": null,
       "snippet": "def test_total():\n    pass",
+      "context": null,
       "evidence": [],
       "explanation": null
     }
   ],
-  "hash": "398c212b47094e4e5284b7785cb67f96a7769488175fa0e6c340cbf02c4e447b",
+  "hash": "a77b8e5af6ae742d0348c5812e17a27bcaff406a1402b4d2020edfb9ed609190",
   "meta": {
     "stub": true,
     "stubbed": [],

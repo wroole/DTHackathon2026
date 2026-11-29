@@ -7,7 +7,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
-SCHEMA_VERSION = "2"
+SCHEMA_VERSION = "3"
 Severity = Literal["low", "medium", "high"]
 Lines = tuple[int, int]                     # 1-based, inclusive, repo-relative file paths
 CheckName = Literal["mutation", "duplication", "scattering", "change_sim",
@@ -33,11 +33,17 @@ class AnalysisRequest(BaseModel):
 
 
 # ---------- evidence (tagged union) ----------
+class CodeContext(BaseModel):                    # added in v3: the code around a flagged place
+    start: int                                   # line number of lines[0] (1-based)
+    lines: list[str]                             # a few lines before, the flagged lines, a few after
+
+
 class RelatedEv(BaseModel):
     kind: Literal["related"] = "related"
     file: str
     lines: Lines
     snippet: str | None = None
+    context: CodeContext | None = None           # added in v3
 
 
 class MutantEv(BaseModel):
@@ -80,6 +86,7 @@ class Finding(BaseModel):
     tool: str | None = None                      # external tool name (e.g. "ruff") when source == "external"
     rule_id: str | None = None                   # external rule id (e.g. "B006")
     snippet: str | None = None
+    context: CodeContext | None = None           # added in v3: the flagged lines with code around them
     evidence: list[Evidence] = []
     explanation: Explanation | None = None       # NOT hashed
 

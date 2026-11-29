@@ -168,3 +168,20 @@ def test_bad_project_dir(monorepo: Path, tmp_path: Path, bad: str):
     with pytest.raises(GreenlineError) as e:
         api.analyze(req(monorepo, tmp_path, project_dir=Path(bad)))
     assert e.value.code == "bad_request" and e.value.detail["field"] == "project_dir"
+
+
+def test_explain_progress_moves_after_every_finding(tiny_repo: Path, tmp_path: Path, monkeypatch):
+    monkeypatch.setattr("greenline.mutator.operators.generate", _fake_generate)
+    calls = []
+
+    def explain_one_by_one(findings, ctx):
+        calls.append(len(findings))
+        return _fake_explain(findings, ctx)
+
+    monkeypatch.setattr("greenline.llm.explain.explain_findings", explain_one_by_one)
+    events = []
+    rep = api.analyze(req(tiny_repo, tmp_path, explain=True, offline=True),
+                      on_progress=lambda s, d, t: events.append((d, t)) if s == "explain" else None)
+    n = len(rep.findings)
+    assert n >= 2 and calls == [1] * n  # handed over one finding at a time
+    assert events == [(i, n) for i in range(n + 1)]  # 0/n, 1/n, ... n/n

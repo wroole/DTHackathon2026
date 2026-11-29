@@ -8,6 +8,7 @@ from pathlib import Path
 from greenline.models import (
     ALL_CHECKS,
     AnalysisRequest,
+    CodeContext,
     CounterexampleEv,
     Explanation,
     Finding,
@@ -72,6 +73,10 @@ def mock_findings() -> list[Finding]:
                change="100 -> 200 in routes.py:15 only")]),
         _f("B", "mutation", "high", "dispatch/routes.py", (15, 15),
            "Survived mutant: '>=' -> '>' and every test still passes", "if order.total >= 100:",
+           context=CodeContext(start=12, lines=[  # the flagged line 15 with 3 lines before and after
+               "def create(order):", '    """Pick the delivery for a new order."""',
+               "    log.info(\"routing %s\", order.id)", "    if order.total >= 100:",
+               '        return "courier"', '    return "post"', ""]),
            evidence=[MutantEv(
                mutant_id="m-0007",
                diff="--- a/dispatch/routes.py\n+++ b/dispatch/routes.py\n@@ -15 +15 @@\n"

@@ -200,3 +200,45 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
 ## 2026-11-29: simplify workspace settings (frontend, OpenCode)
 - Removed Offline and Cache directory from the check/compare form at the user's request. Workspace requests use the existing defaults; the CLI still accepts `--offline` and `--cache-dir`.
 - Verified: 36 launcher and CLI tests passed on Windows. Contract: none.
+
+## 2026-11-29 03:00: backend (Claude Code)
+- Done (branch `backend/sarif`): `greenline/importers/sarif.py` imports SARIF 2.1.0 results (BACKEND_AGENT_GUIDE §6.1): tool, rule, level (error→high, warning→medium, note→low), message and location; `file://` and absolute paths become repo-relative; paths outside the repo, non-file links and malformed results are skipped and counted in `report.meta["sarif"]`; files over 20 MB or not valid JSON are counted, never fatal. Only results on changed lines are kept, once per patch. Never scored.
+- `report.finding_id` for imported findings now includes the patch, so A and B can both have the same tool result. Fixtures regenerated.
+- Test sample: `fixtures/sarif/ruff_demo_patch_b.sarif`, a real Ruff run on the demo's patch B with the checkout path replaced by `__REPO__`.
+
+## 2026-11-29 03:40: backend (Claude Code)
+- Done (branch `backend/sarif`), the rest of the Backend plan:
+  - `git.worktree()` no longer uses `git worktree add`: a private temporary index + `checkout-index` copy each ref, so nothing is written into the analyzed repo (it can be mounted read-only), no hooks run, and files marked export-ignore are kept.
+  - Security: untrusted text can no longer drive the terminal. SARIF text is cleaned and capped on import, and `make_console` returns a console that turns control characters inside printed text into spaces (repo code, paths, test output, AI text).
+  - `Dockerfile` + `.dockerignore`: python:3.12-slim with git, non-root user, project at `/repo:ro`. Verified on the demo with `--network none --memory 2g --cpus 2`: B 95/100 vs A 11/100, repo unchanged.
+  - `action.yml`: composite GitHub Action (one analysis; SARIF upload with codeql-action v4, job summary, PR comment that updates itself, optional score gate). Inputs reach scripts only through environment variables. Scripts were run locally against the demo.
+  - `.github/workflows/ci.yml`: runs `pytest` on every push and pull request.
+- Not run: the Action on a real GitHub pull request.
+
+## 2026-11-29 04:00: backend (Claude Code)
+- Decision (the human): **no Docker image.** `Dockerfile` and `.dockerignore` removed, README/AGENTS updated. Users run greenline directly (Linux or WSL), with nothing extra to install. The read-only copy of each ref (private git index) stays: it keeps greenline from writing into the analyzed repo, Docker or not.
+
+## 2026-11-29 04:30: backend (Claude Code), frontend files on the human's request
+- Done (branch `ui/error-page`): in the start screen, a failed run now opens a "Run failed" page with the whole error, wrapped to the screen and scrollable: the message, failing tests, summary, hint and the end of the test output (`messages.format_error_details`). Before, only a cut-off first line was shown above the settings. Esc goes back to the settings with a short reminder; Q quits. Test: `test_a_long_error_is_shown_in_full_on_its_own_page`.
+
+## 2026-11-29 05:00: backend (Claude Code), frontend files on the human's request
+- Done (branch `ui/error-page`): the start screen's progress page now matches the command-line mode: one line per step with a spinner (✓ when done), a bar, the count and a timer, plus a total "Running for" time. New `greenline/render/progress_view.py` (`LiveProgress`): the analysis stays in the main thread (Ctrl+C still cleans up); a background thread only redraws 5 times a second and is the only thing drawing during a run. Before, the page redrew only when a step reported, so a long test run looked frozen.
+- Verified on a real 64 s run of a sub-project: the coverage step's timer kept counting from 0:00:01 to 0:00:29 while the tests reported nothing. Tests: `tests/cli/test_progress_view.py`.
+
+## 2026-11-29 05:20: backend (Claude Code)
+- Fixed: "Generating AI explanations" stayed at 0 until the end. `explain_findings` already makes one AI call per finding, but Backend handed it all findings at once and reported only 0/N and N/N. `api._explain` now hands them over one at a time and reports after each answer. Same calls, same cache, same results and hash. Test: `test_explain_progress_moves_after_every_finding`.
+
+## 2026-11-29 05:50: backend (Claude Code), also frontend files on the human's request
+- Done (branch `backend/code-context`): **contract v3**, `SCHEMA_VERSION = "3"`. New optional `CodeContext {start, lines}` as `Finding.context` and `RelatedEv.context`: the flagged lines plus 3 lines before and after (1 for related places), lines capped at 300 characters, at most 30 flagged lines. Filled by `greenline/context.py` (`add_context`, called in `api.analyze`) from greenline's copy of each patch, so saved reports show it without the repo. Old reports still load and show the old snippet.
+- Cards (text view and the full-screen detail view) show the context with dim line numbers and syntax colours; the flagged lines get only a background highlight (`style.CODE_HIGHLIGHT`), no arrow or marker. Markdown output still shows the plain snippet.
+- Needs: frontend: review when back. aiml: nothing; `context` is extra data, scoring and ids are unchanged.
+
+
+## 2026-11-29: reconcile wroole with main for publication (Codex)
+- User requested pushing all current work directly to main. Merged origin/main into wroole without force or new branches. Kept full-project snapshots, Auto budgets, native runners and cancellable UI, plus upstream SARIF/action/CI, terminal-safe output, error pages, live step timers, per-finding explanation progress and source context.
+- Upstream already introduced schema v3 for optional code context. Retained that existing contract and regenerated canonical/full-project fixtures; older v2-only planning statements describe the pre-merge contract and must not cause removal of upstream context. No additional schema redesign or dependencies in this merge.
+- Integrated context population with full-project/same-revision results. Progress uses upstream timer rendering on the UI thread while analysis remains cancellable. Preserved both sides of Git tests and handoff histories.
+- Windows fixes: SARIF resolves native absolute paths and standard file URIs; SARIF test fixtures use Path.as_uri. Color tests explicitly select modern terminal/color capability independent of NO_COLOR. Updated progress assertions to the current snapshot/coverage labels. Targeted merged checks: 18 passed. Full-suite result follows before publication.
+- Action integration: updated the composite action from removed `check --base` syntax to direct `compare A B`; the score output/gate uses candidate B, preserving the base/ref inputs.
+- Final native Windows validation: **264 passed, 18 skipped, 0 failed**. git diff --check and tracked-file credential scan passed. Windows-only startup/cleanup and full-project checks ran; POSIX-only and legacy POSIX-guarded tests remain skipped.
+- User explicitly prioritized wroole files during conflict resolution. runner.py, git.py, render/launcher.py and PLAN.md are unchanged from local 2ec98b8; integrated compatible upstream additions around that implementation.

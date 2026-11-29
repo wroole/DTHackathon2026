@@ -22,6 +22,7 @@ from typing import Any
 import typer
 
 from greenline import git, runner
+from greenline.context import add_context
 from greenline.coverage_map import coverage_totals, measure
 from greenline.detectors import get_detector, load_optional, stub
 from greenline.errors import GreenlineError
@@ -341,9 +342,13 @@ def _scores(ctx: Context, findings: list[Finding], results: list[MutantResult],
 
 def _explain(findings: list[Finding], ctx: Context, progress: ProgressFn) -> list[Finding]:
     explain = load_optional("greenline.llm.explain", "explain_findings", _missing_explain)
+    # One finding at a time, so the progress moves after every AI answer instead of jumping from
+    # 0 to done at the end. Each finding gets its own AI call either way, so the result is the same.
     progress("explain", 0, len(findings))
-    explained = explain(findings, ctx)
-    progress("explain", len(findings), len(findings))
+    explained: list[Finding] = []
+    for done, finding in enumerate(findings, start=1):
+        explained.extend(explain([finding], ctx))
+        progress("explain", done, len(findings))
     if len(explained) != len(findings) or any(f.explanation is None for f in explained):
         raise GreenlineError("explain_failed", {"reason": "some findings have no explanation"})
     strip = [f.model_copy(update={"explanation": None}) for f in explained]
@@ -368,6 +373,8 @@ def analyze(request: AnalysisRequest, on_progress: ProgressFn | None = None) -> 
         meta["duration_s"] = {"setup": round(time.monotonic() - start, 2)}
         _mutation_budget(ctx, sides, request, meta, progress)
         _checks(ctx, sides, progress, meta)
+        for side in sides:
+            side.findings = add_context(side.findings, ctx)
         scores = {}
         for side in sides:
             info = side.info
@@ -391,6 +398,7 @@ def analyze(request: AnalysisRequest, on_progress: ProgressFn | None = None) -> 
         external, tools, counters = import_sarif(request.import_sarif, ctx) if request.import_sarif else ([], [], {})
         if counters:
             meta["sarif"] = counters
+        external = add_context(external, ctx)
         findings = [f for side in sides for f in side.findings] + external
         if request.explain and findings:
             if meta["analysis"]["same_revision"]:
