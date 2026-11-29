@@ -144,15 +144,16 @@ def _workspace(screen: Screen) -> int:
             continue
         notice, code = "", _compute_exit_code(report, setup.fail_above)
         opts = setup.options()
+        unsaved = setup.action != "show"  # a saved report can simply be opened again
         if setup.view == INTERACTIVE_VIEW and live is not None and live.active:
             try:
-                quit_ui = browse_report(screen, report, opts, live)
+                quit_ui = browse_report(screen, report, opts, live, confirm_leave=unsaved)
             finally:
                 if not live.state()[1]:  # still running: say why leaving may take a moment
                     screen.draw(messages.LAUNCH_BUSY, messages.LIVE_EXPLAIN_STOPPING, [], "")
                 live.stop()
         elif setup.view == INTERACTIVE_VIEW:
-            quit_ui = browse_report(screen, report, opts)
+            quit_ui = browse_report(screen, report, opts, confirm_leave=unsaved)
         else:
             def content(width: int) -> Text:
                 if setup.view != "text":
@@ -161,7 +162,7 @@ def _workspace(screen: Screen) -> int:
                 render_text(report, make_console(no_color=True, width=width, file=stream), opts, fail_above=setup.fail_above)
                 return Text(stream.getvalue())
 
-            quit_ui = page(screen, report_title(setup.view, report), report.hash, content)
+            quit_ui = page(screen, report_title(setup.view, report), report.hash, content, confirm_leave=unsaved)
         if quit_ui:
             break
     return code
@@ -284,13 +285,14 @@ def _emit_report(
     interactive: bool,
     opts: RenderOptions,
     fail_above: int | None,
+    confirm_leave: bool = False,
 ) -> int:
     console = make_console(no_color=opts.no_color)
 
     if fmt != "text":
         sys.stdout.write(_serialize_report(report, fmt, opts) + "\n")
     elif interactive:
-        render_interactive(report, console, opts, fail_above=fail_above)
+        render_interactive(report, console, opts, fail_above=fail_above, confirm_leave=confirm_leave)
     else:
         render_text(report, console, opts, fail_above=fail_above)
 
@@ -484,6 +486,7 @@ def _execute_analysis(
             interactive=interactive,
             opts=opts,
             fail_above=fail_above,
+            confirm_leave=True,  # a fresh run: leaving the full-screen view loses it
         )
         raise typer.Exit(code=exit_code)
 

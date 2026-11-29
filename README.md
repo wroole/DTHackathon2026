@@ -68,6 +68,7 @@ greenline show report.json --interactive
 - Text output prints a **By check** line (how many findings each check produced, by severity).
 - `--source mechanical|llm|external` (proven / AI, not verified / imported SARIF), `--patch A|B|head`.
 - Full-screen findings list: a **search bar** stays at the top while the list scrolls. Press `/`, or `↑` on the first finding, to type in it; the list filters as you type (←→ move the cursor, `↓`/Enter back to the list, Esc clears, then leaves). Its lower border shows the filters and their keys: `C` check, `F` severity, `D` file, `S` source, `P` patch (compare only). Each opens a menu with counts per value and severity. `X` clears search and filters.
+- Leaving fresh results (Esc/← back to the settings, or Q) asks first, with **Stay** preselected, so pressing Esc or Enter repeatedly never discards a finished run. Saved reports (`show`) leave without asking.
 - `--fail-above N` — exit `1` when the completed check or candidate B exceeds `N`. An incomplete analysis exits `2` and can still be saved as JSON. `show` uses the same gate; reports predating full-project metadata keep their original any-patch gate.
 
 ## Scoring formula (`0–100`)

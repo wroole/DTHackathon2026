@@ -317,3 +317,8 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
 - New in-view filters next to C check and F severity: D file, S source (proven / AI / imported), P patch (compare only). Each menu shows counts, with the severity split; counts use every other active filter. `X` clears all.
 - New display flags `--source` and `--patch` (check/compare/show), `RenderOptions.source/patch`, and "Finding source" in the start menu's display options. Display-only; hash, scores, exit codes unchanged.
 - The in-view hint is shorter (filter keys moved into the bar). The PTY test still waits for "F Severity", which the bar shows.
+
+## 2026-11-29: frontend (Claude Code), confirm before leaving unsaved results
+- Branch `ui/finding-filters-and-progress`. Leaving a fresh run's results (workspace findings list, text/json/md/sarif page, and `check|compare -i`) with Esc/← or Q now opens "Leave these results?" / "Quit greenline?". "Stay" is first and preselected and Esc means stay, so spamming Esc or Enter never discards results; leaving needs ↓ then Enter. Q from a finding card or the measurements page asks too.
+- Not asked for saved reports (`show`, or Saved report in the workspace). Ctrl+C and signals still exit at once.
+- `browse_report(..., confirm_leave=)`, `page(..., confirm_leave=)`, `render_interactive(..., confirm_leave=)`, `interactive.leave_results`. Launcher tests now confirm the leave (↓, Enter).

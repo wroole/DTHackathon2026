@@ -12,7 +12,7 @@ from greenline.render.screen import Screen
 MOCK = Path(__file__).resolve().parents[2] / "fixtures" / "mock_report.json"
 
 
-def _frames(keys: list[str], height: int = 30) -> list[str]:
+def _frames(keys: list[str], height: int = 30, confirm_leave: bool = False, result: list | None = None) -> list[str]:
     console = Console(width=120, height=height, file=StringIO(), color_system=None, legacy_windows=False)
     frames: list[str] = []
 
@@ -23,8 +23,10 @@ def _frames(keys: list[str], height: int = 30) -> list[str]:
 
     console.update_screen = draw
     events = iter(keys)
-    browse_report(Screen(console, lambda timeout: next(events)), Report.model_validate_json(
-        MOCK.read_text(encoding="utf-8")), RenderOptions())
+    quit_ui = browse_report(Screen(console, lambda timeout: next(events)), Report.model_validate_json(
+        MOCK.read_text(encoding="utf-8")), RenderOptions(), confirm_leave=confirm_leave)
+    if result is not None:
+        result.append(quit_ui)
     return frames
 
 
@@ -131,3 +133,28 @@ def test_search_bar_stays_on_screen_while_the_list_scrolls():
     assert "of 10" in frames[-1].splitlines()[0]  # the frame shows "x–y of 10": a scrolled list
     assert "No test executes" in frames[-1] or "argument defaults" in frames[-1]
     assert len(_bar(frames[-1])) == 3 and "Search" in _bar(frames[-1])[0]
+
+
+def test_spamming_esc_or_enter_never_leaves_unsaved_results():
+    # Esc asks; Esc or Enter on the prompt means "stay". Only ↓ then Enter leaves.
+    result = []
+    frames = _frames(["esc", "esc", "esc", "enter", "esc", "esc", "q", "esc", "q", "down", "enter"],
+                     confirm_leave=True, result=result)
+    assert result == [True]
+    assert "Leave these results?" in frames[1] and "› Stay on the results" in frames[1]
+    assert "Not saved" in frames[1]
+    assert "Findings" in frames[2] and "Findings" in frames[4]  # stayed both times
+    assert "Quit greenline?" in frames[-1] and "› Discard the results and quit" in frames[-1]
+
+
+def test_confirmed_leave_goes_back_or_quits():
+    back, quit_ui = [], []
+    _frames(["esc", "down", "enter"], confirm_leave=True, result=back)
+    _frames(["q", "down", "enter"], confirm_leave=True, result=quit_ui)
+    assert back == [False] and quit_ui == [True]
+
+
+def test_saved_reports_leave_without_asking():
+    result = []
+    frames = _frames(["esc"], result=result)
+    assert result == [False] and not any("Leave these results?" in f for f in frames)

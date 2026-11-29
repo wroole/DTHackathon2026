@@ -24,9 +24,22 @@ def report_title(title: str, report: Report) -> str:
     return f"{messages.PARTIAL_BADGE} · {title}" if incomplete(report) or report.meta.get("stubbed") else title
 
 
-def page(screen: Screen, title: str, subtitle: str, content: Callable[[int], RenderableType]) -> bool:
-    """Scroll *inside* the viewport. True = quit the application, False = go back."""
-    return _page_action(screen, title, subtitle, content) == "quit"
+def page(screen: Screen, title: str, subtitle: str, content: Callable[[int], RenderableType], *,
+         confirm_leave: bool = False) -> bool:
+    """Scroll *inside* the viewport. True = quit the application, False = go back.
+    With `confirm_leave`, leaving asks first (the page shows results that are not saved)."""
+    while True:
+        action = _page_action(screen, title, subtitle, content)
+        if not confirm_leave or leave_results(screen, quit_ui=action == "quit"):
+            return action == "quit"
+
+
+def leave_results(screen: Screen, *, quit_ui: bool) -> bool:
+    """Ask before unsaved results are discarded. True = leave. "Stay" is first and preselected, and
+    Esc means stay, so pressing Esc or Enter again and again never discards anything."""
+    title = messages.LEAVE_QUIT_TITLE if quit_ui else messages.LEAVE_BACK_TITLE
+    choices = [messages.LEAVE_STAY, messages.LEAVE_QUIT if quit_ui else messages.LEAVE_BACK]
+    return screen.select(title, messages.LEAVE_HELP, choices, 0) == 1
 
 
 def _next_key(screen: Screen, live: LiveExplanations | None) -> str:
@@ -94,10 +107,11 @@ def finding_table(findings: list[Finding], *, show_patch: bool) -> tuple[Text, l
 
 
 def browse_report(screen: Screen, report: Report, opts: RenderOptions,
-                  live: LiveExplanations | None = None) -> bool:
+                  live: LiveExplanations | None = None, *, confirm_leave: bool = False) -> bool:
     """Opens straight on the findings list, as before full-project analysis; M shows the measurements.
-    With `live`, AI explanations are still loading and appear as they arrive."""
-    return _browse_findings(screen, report, opts, live)
+    With `live`, AI explanations are still loading and appear as they arrive. With `confirm_leave`
+    (a fresh run that is not saved anywhere), going back or quitting asks first."""
+    return _browse_findings(screen, report, opts, live, confirm_leave)
 
 
 def _show_measurements(screen: Screen, report: Report) -> bool:
@@ -208,7 +222,11 @@ def _edit_query(key: str, query: str, cursor: int) -> tuple[str, int] | None:
     return None
 
 
-def _browse_findings(screen: Screen, report: Report, opts: RenderOptions, live: LiveExplanations | None = None) -> bool:
+def _browse_findings(screen: Screen, report: Report, opts: RenderOptions, live: LiveExplanations | None = None,
+                     confirm_leave: bool = False) -> bool:
+    def leave(quit_ui: bool) -> bool:
+        return not confirm_leave or leave_results(screen, quit_ui=quit_ui)
+
     index = 0
     verdict, _ = _compute_verdict(report)
     # In-view filters, exact matches; opts.min_severity (a start option) stays a minimum.
@@ -267,13 +285,17 @@ def _browse_findings(screen: Screen, report: Report, opts: RenderOptions, live: 
                     continue
                 break
             if key.lower() == "q":
-                return True
-            if key.lower() == "m" and has_measurements(report):
-                if _show_measurements(screen, report):
+                if leave(quit_ui=True):
                     return True
-                continue
+                break
+            if key.lower() == "m" and has_measurements(report):
+                if _show_measurements(screen, report) and leave(quit_ui=True):
+                    return True
+                break
             if key in ("esc", "left"):
-                return False
+                if leave(quit_ui=False):
+                    return False
+                break
             if key == "/" or (key == "up" and index == 0):
                 typing, cursor = True, len(query)
                 break
@@ -296,19 +318,20 @@ def _browse_findings(screen: Screen, report: Report, opts: RenderOptions, live: 
                     live.want(finding.id)  # opened: explain this one next
                     card = lambda width: render_finding_card(live.fill(finding), live.note(finding))
                 if _page_action(screen, report_title(f"{finding.file}:{finding.lines[0]}", report), finding.why,
-                                card, live=live) == "quit":
+                                card, live=live) == "quit" and leave(quit_ui=True):
                     return True
                 break  # back on the list: show the current explanation count
             else:
                 index = move(key, index, len(findings), page_rows)
 
 
-def render_interactive(report: Report, console: Console, opts: RenderOptions, *, fail_above: int | None = None) -> None:
+def render_interactive(report: Report, console: Console, opts: RenderOptions, *, fail_above: int | None = None,
+                       confirm_leave: bool = False) -> None:
     """Direct -i also gets an alternate screen; pipelines keep their text output."""
     if console.is_terminal and sys.stdin.isatty():
         try:
             with open_screen(console) as screen:
-                browse_report(screen, report, opts)
+                browse_report(screen, report, opts, confirm_leave=confirm_leave)
             return
         except (EOFError, KeyboardInterrupt):
             return
