@@ -114,9 +114,9 @@ def test_same_revision_runs_tests_and_mutation_only_once(tiny_repo, monkeypatch)
     original = api.measure
     calls = []
 
-    def measured(*args):
+    def measured(*args, **kwargs):
         calls.append(args[3])
-        return original(*args)
+        return original(*args, **kwargs)
 
     monkeypatch.setattr(api, "measure", measured)
     rep = api.analyze(request(tiny_repo, ["patch", git(tiny_repo, "rev-parse", "patch")],

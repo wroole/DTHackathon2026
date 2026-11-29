@@ -8,8 +8,10 @@ import os
 import re
 import sys
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Event, Thread
 from typing import Any
 
 from coverage import CoverageData
@@ -83,12 +85,34 @@ class CoverageRun:
     error: GreenlineError | None = None  # diagnostics for strict callers, never serialized as test output
 
 
+PROGRESS_POLL_S = 0.25
+
+
+def _watch_progress(path: Path, on_tests: Callable[[int, int], None], stop: Event) -> None:
+    """Pass the plugin's "finished total" on while the tests run (the file comes from the tests'
+    process, so it is checked before use)."""
+    seen = None
+    while not stop.wait(PROGRESS_POLL_S):
+        try:
+            done, total = (int(x) for x in path.read_text(encoding="ascii").split())
+        except (OSError, UnicodeError, ValueError):
+            continue
+        if 0 <= done <= total and (done, total) != seen:
+            seen = (done, total)
+            try:
+                on_tests(done, total)
+            except Exception:
+                return  # e.g. the analysis was cancelled; the test process is stopped elsewhere
+
+
 def measure(worktree: Path, files: list[str], timeout_s: float, label: str = "head",
-            project_dir: Path | None = None) -> CoverageRun:
-    """One pytest invocation; no-tests, measurement failure and genuinely uncovered lines are distinct."""
+            project_dir: Path | None = None,
+            on_tests: Callable[[int, int], None] | None = None) -> CoverageRun:
+    """One pytest invocation; no-tests, measurement failure and genuinely uncovered lines are distinct.
+    `on_tests(finished, total)` reports the tests as they run, for a progress bar."""
     with tempfile.TemporaryDirectory(prefix="greenline-cov-") as tmp:
         rc, data_file = Path(tmp) / "coveragerc", Path(tmp) / "coverage.data"
-        summary = Path(tmp) / "tests.json"
+        summary, progress_file = Path(tmp) / "tests.json", Path(tmp) / "progress"
         rc.write_text("[run]\nbranch = True\n")
         argv = [sys.executable, "-m", "coverage", "run", f"--rcfile={rc}", f"--data-file={data_file}",
                 "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "greenline._pytest_ctx"]
@@ -96,12 +120,22 @@ def measure(worktree: Path, files: list[str], timeout_s: float, label: str = "he
         # File paths in the result still start at the repo root.
         cwd = worktree / project_dir if project_dir else worktree
         counts = {"collected": None, "executed": None}
+        env = {**runner.project_env(cwd), "GREENLINE_PYTEST_SUMMARY": str(summary),
+               "GREENLINE_PYTEST_PROGRESS": str(progress_file)}
+        stop = Event()
+        watcher = Thread(target=_watch_progress, args=(progress_file, on_tests, stop), daemon=True) if on_tests else None
         try:
-            res = runner.run(argv, cwd, timeout_s, {**runner.project_env(cwd), "GREENLINE_PYTEST_SUMMARY": str(summary)})
+            if watcher:
+                watcher.start()
+            res = runner.run(argv, cwd, timeout_s, env)
         except OSError:
             reason = "The test process could not be started or supervised"
             return CoverageRun({}, {"status": "environment_error", "reason": reason, **counts},
                                GreenlineError("tests_fail_on_base", {"patch": label, "reason": reason}))
+        finally:
+            stop.set()
+            if watcher:
+                watcher.join()
         if summary.is_file() and summary.stat().st_size < 1024:
             try:
                 values = json.loads(summary.read_bytes())
