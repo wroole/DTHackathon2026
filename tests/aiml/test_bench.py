@@ -38,7 +38,7 @@ def test_frontend_tasks_are_supported():
     assert "1.4x" in tasks[3].change and " or " not in tasks[3].change
 
 
-def test_five_generation_styles_withhold_change_request_and_replay_offline(tmp_path):
+def test_five_generation_styles_withhold_change_request_and_replay_from_cache(tmp_path):
     tasks = tmp_path / "tasks.md"
     tasks.write_text(TASK, encoding="utf-8")
     prompts = []
@@ -53,12 +53,12 @@ def test_five_generation_styles_withhold_change_request_and_replay_offline(tmp_p
     paths = generate_dataset(tasks, output, client)
     assert len(paths) == len(set(prompts)) == 5
     assert all("Tighten to three" not in prompt for prompt in prompts)
-    assert paths == generate_dataset(tasks, output, JsonClient(cache, offline=True))
+    assert paths == generate_dataset(tasks, output, JsonClient(cache, transport=lambda *a: pytest.fail("network")))
     assert not valid_variant({"files": {**FILES, "../outside.py": "pass"}})
     assert not valid_variant({"files": {**FILES, "solution.py": "a = ("}})
     (paths[0] / "solution.py").write_text("# user edit", encoding="utf-8")
     with pytest.raises(FileExistsError):
-        generate_dataset(tasks, output, JsonClient(cache, offline=True))
+        generate_dataset(tasks, output, JsonClient(cache, transport=lambda *a: pytest.fail("network")))
 
 
 @pytest.mark.skipif(not hasattr(os, "killpg"), reason="Backend runner needs POSIX process groups")
@@ -75,7 +75,7 @@ def test_passing_hidden_cases_do_not_make_an_empty_visible_suite_green(tmp_path)
         task,
         variant,
         0,
-        JsonClient(tmp_path / "cache", offline=True),
+        JsonClient(tmp_path / "cache", transport=lambda *a: pytest.fail("network")),
         lambda *args: pytest.fail("a variant with no original tests reached scoring"),
         run_tests,
     )

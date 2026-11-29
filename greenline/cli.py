@@ -97,6 +97,16 @@ def launch(ctx: typer.Context) -> None:
     raise typer.Exit(code=code)
 
 
+def _project_dir_arg(project_dir: Path | None) -> Path | None:
+    """--project-dir is read like any shell path: relative to the current folder when it exists there
+    (e.g. ../fastapi_app from a neighbouring folder); otherwise it is taken as relative to the repo."""
+    if project_dir is not None and not project_dir.expanduser().is_absolute():
+        here = Path.cwd() / project_dir
+        if here.is_dir():
+            return here.resolve()
+    return project_dir
+
+
 def _workspace(screen: Screen) -> int:
     setup = Setup()
     notice, code = "", 0
@@ -296,10 +306,9 @@ def _run_with_progress(
     tasks: dict[str, TaskID] = {}
 
     def on_progress(stage: str, done: int, total: int) -> None:
-        label = stage_label(stage)
-        if stage.partition(":")[0] == "mutation_budget":
-            progress.console.print(Text(f"{label}: " + messages.PROGRESS_BUDGET.format(done=done, total=total)))
+        if stage.partition(":")[0] in messages.HIDDEN_STAGES:  # bookkeeping, not a step worth a bar
             return
+        label = stage_label(stage)
         safe_total = max(0, total)
         if stage not in tasks:
             tasks[stage] = progress.add_task(label, total=safe_total)
@@ -318,7 +327,6 @@ def _execute_analysis(
     explain: bool,
     seed: int,
     max_mutants: int | None,
-    offline: bool,
     cache_dir: Path | None,
     import_sarif: list[Path] | None,
     project_dir: Path | None,
@@ -367,10 +375,9 @@ def _execute_analysis(
             explain=explain,
             seed=seed,
             max_mutants=0 if max_mutants is None else max_mutants,
-            offline=offline,
             cache_dir=cache_dir,
             import_sarif=list(import_sarif or []),
-            project_dir=project_dir,
+            project_dir=_project_dir_arg(project_dir),
         )
 
         console = make_console(no_color=no_color)
@@ -408,7 +415,6 @@ def check(
     explain: bool = typer.Option(False, "--explain", help=messages.HELP_EXPLAIN),
     seed: int = typer.Option(0, "--seed", help=messages.HELP_SEED),
     max_mutants: Optional[int] = typer.Option(None, "--max-mutants", help=messages.HELP_MAX_MUTANTS),
-    offline: bool = typer.Option(False, "--offline", help=messages.HELP_OFFLINE),
     cache_dir: Optional[Path] = typer.Option(None, "--cache-dir", help=messages.HELP_CACHE_DIR),
     import_sarif: Optional[list[Path]] = typer.Option(None, "--import-sarif", help=messages.HELP_IMPORT_SARIF),
     project_dir: Optional[Path] = typer.Option(None, "--project-dir", help=messages.HELP_PROJECT_DIR),
@@ -434,7 +440,6 @@ def check(
         explain=explain,
         seed=seed,
         max_mutants=max_mutants,
-        offline=offline,
         cache_dir=cache_dir,
         import_sarif=import_sarif,
         project_dir=project_dir,
@@ -464,7 +469,6 @@ def compare(
     explain: bool = typer.Option(False, "--explain", help=messages.HELP_EXPLAIN),
     seed: int = typer.Option(0, "--seed", help=messages.HELP_SEED),
     max_mutants: Optional[int] = typer.Option(None, "--max-mutants", help=messages.HELP_MAX_MUTANTS),
-    offline: bool = typer.Option(False, "--offline", help=messages.HELP_OFFLINE),
     cache_dir: Optional[Path] = typer.Option(None, "--cache-dir", help=messages.HELP_CACHE_DIR),
     import_sarif: Optional[list[Path]] = typer.Option(None, "--import-sarif", help=messages.HELP_IMPORT_SARIF),
     project_dir: Optional[Path] = typer.Option(None, "--project-dir", help=messages.HELP_PROJECT_DIR),
@@ -490,7 +494,6 @@ def compare(
         explain=explain,
         seed=seed,
         max_mutants=max_mutants,
-        offline=offline,
         cache_dir=cache_dir,
         import_sarif=import_sarif,
         project_dir=project_dir,
@@ -591,7 +594,7 @@ def llm_variance(
             raise _CliValidationError("bad_runs")
         fmt = _aux_format(fmt)
         req = AnalysisRequest(repo=repo, base=base, refs=[ref], seed=seed, cache_dir=cache_dir,
-                              project_dir=project_dir)
+                              project_dir=_project_dir_arg(project_dir))
         result: VarianceReport = api_llm_variance(req, runs=runs)
 
         if fmt == "json":

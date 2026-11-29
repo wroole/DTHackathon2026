@@ -1,5 +1,5 @@
 {
-  "schema_version": "4",
+  "schema_version": "5",
   "tool_version": "0.1.0",
   "command": "check",
   "request": {
@@ -13,7 +13,6 @@
     "mutation_generator": "rule",
     "seed": 0,
     "max_mutants": 60,
-    "offline": false,
     "cache_dir": null,
     "import_sarif": [],
     "project_dir": null
@@ -82,7 +81,7 @@
     }
   },
   "findings": [],
-  "hash": "75b659a310d9fc42ce699b6eda7757be0d1624c8b1ffffa899ebbd5dee50c079",
+  "hash": "e9a7eff4b59d462e227b5a157147472849765c15d1ed3f0c1872e3a25749a84a",
   "meta": {
     "note": "no .py changes in the diff"
   }

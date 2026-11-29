@@ -52,7 +52,7 @@ def explain_records(findings: list[dict], worktrees: dict[str, Path], client: Js
                 accept=lambda data: citation.search(data["text"]) is not None,
             )
         except LLMError as error:
-            if error.code in {"no_api_key", "perun_config", "offline_cache_miss", "network", "cache_error"}:
+            if error.code in {"no_api_key", "perun_config", "network", "cache_error"}:
                 raise
             raise LLMError("explain_failed") from None
         explanation = {
@@ -66,7 +66,7 @@ def explain_records(findings: list[dict], worktrees: dict[str, Path], client: Js
 def explain_findings(findings: list[Finding], ctx: Context, on_done=None) -> list[Finding]:
     worktrees = {patch.name: patch.worktree for patch in ctx.patches}
     try:
-        client = JsonClient(ctx.cache_dir, offline=ctx.offline)
+        client = JsonClient(ctx.cache_dir)
         records = explain_records([f.model_dump(mode="json") for f in findings], worktrees, client, on_done)
     except LLMError as error:
         raise GreenlineError(error.code) from None

@@ -157,7 +157,7 @@ def validate_proposals(answer: dict, permitted: list[Target]) -> list[MutantSpec
 def generate(ctx: Context, seed: int, budget: int, on_progress=None,
              *, eligible: list[Target] | None = None, client: JsonClient | None = None) -> tuple[list[MutantSpec], dict]:
     eligible = targets(ctx) if eligible is None else eligible
-    client = client or JsonClient(ctx.cache_dir, offline=ctx.offline)
+    client = client or JsonClient(ctx.cache_dir)
     # Seed-rank functions/files in round-robin order before bounded prompt planning.
     groups = defaultdict(list)
     for target in eligible:

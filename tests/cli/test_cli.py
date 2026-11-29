@@ -41,7 +41,6 @@ def test_check_builds_expected_analysis_request(tmp_path: Path) -> None:
                 "42",
                 "--max-mutants",
                 "25",
-                "--offline",
                 "--cache-dir",
                 str(tmp_path / "cache"),
                 "--import-sarif",
@@ -59,7 +58,6 @@ def test_check_builds_expected_analysis_request(tmp_path: Path) -> None:
     assert req.explain is True
     assert req.seed == 42
     assert req.max_mutants == 25
-    assert req.offline is True
     assert req.cache_dir == tmp_path / "cache"
     assert req.import_sarif == [sarif_file]
 

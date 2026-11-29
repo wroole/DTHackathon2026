@@ -93,7 +93,7 @@ def test_interrupted_batch_does_not_process_the_queue(tmp_path, monkeypatch):
     second_started = Event()
     started = []
 
-    def work(s, wt, tests, proj, cancel):
+    def work(s, wt, tests, proj, cancel, copies):  # copies: the shared pool of reusable project copies
         started.append(s.id)
         if s.id == "0":
             assert second_started.wait(5)
@@ -110,3 +110,40 @@ def test_interrupted_batch_does_not_process_the_queue(tmp_path, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         engine.execute([spec(str(i), 2, 0, 1, "a", "b") for i in range(100)], ctx, interrupt, max_workers=2)
     assert sorted(started) == ["0", "1"]
+
+
+def _project(tmp_path: Path, test_body: str) -> tuple[Context, list[MutantSpec]]:
+    """A one-file project with one test, and three mutants of `a + b` that no test can notice."""
+    (tmp_path / "calc.py").write_text("def add(a, b):\n    total = a + b\n    return total\n")
+    (tmp_path / "test_calc.py").write_text("import os\nfrom calc import add\n\n\ndef test_add():\n" + test_body)
+    ctx = Context(repo_root=tmp_path, base_ref="b", cache_dir=tmp_path, checks=["mutation"], seed=0,
+                  coverage={"B": {"calc.py": {2: ["test_calc.py::test_add"]}}},
+                  patches=[PatchCtx(name="B", ref="b", worktree=tmp_path, changed={"calc.py": [2]})])
+    specs = [spec(f"m{i}", 2, 12, 17, "a + b", replacement) for i, replacement in
+             enumerate(["b + a", "(a + b)", "a + (b)"])]
+    return ctx, specs
+
+
+def test_a_copy_is_reused_only_while_the_tests_leave_it_unchanged(tmp_path, monkeypatch):
+    copies = []
+    real_copytree = engine.shutil.copytree
+    monkeypatch.setattr(engine.shutil, "copytree", lambda *a, **k: copies.append(1) or real_copytree(*a, **k))
+    ctx, specs = _project(tmp_path, "    assert add(1, 2) == 3\n")
+    results = engine.execute(specs, ctx, max_workers=1)
+    assert [r.status for r in results] == ["survived"] * 3
+    assert len(copies) == 1  # one copy for all three mutants: the tests changed nothing
+
+
+def test_a_test_that_leaves_a_file_behind_never_affects_the_next_mutant(tmp_path):
+    # This test fails if the marker exists and then creates it. Reusing a dirty copy would make
+    # the second mutant "killed" for the wrong reason; every mutant must start from a clean copy.
+    ctx, specs = _project(tmp_path, "    assert not os.path.exists('marker')\n"
+                                    "    open('marker', 'w').close()\n    assert add(1, 2) == 3\n")
+    results = engine.execute(specs, ctx, max_workers=1)
+    assert [r.status for r in results] == ["survived"] * 3
+    assert not (tmp_path / "marker").exists()  # nothing ever reaches the snapshot itself
+
+
+def test_default_workers_is_between_one_and_the_core_count():
+    import os
+    assert 1 <= engine.default_workers() <= (os.cpu_count() or 1)

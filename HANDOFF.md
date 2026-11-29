@@ -243,6 +243,37 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
 - Final native Windows validation: **264 passed, 18 skipped, 0 failed**. git diff --check and tracked-file credential scan passed. Windows-only startup/cleanup and full-project checks ran; POSIX-only and legacy POSIX-guarded tests remain skipped.
 - User explicitly prioritized wroole files during conflict resolution. runner.py, git.py, render/launcher.py and PLAN.md are unchanged from local 2ec98b8; integrated compatible upstream additions around that implementation.
 
+## 2026-11-29 07:00: backend (Claude Code)
+- Done (branch `backend/faster-mutation`): mutation runs faster again, with the same "every mutant starts clean" guarantee.
+  - A worker reuses its project copy, restoring the mutated file with `copy2`, and checks a fingerprint (type, size, mtime of every file and folder) after each mutant. Any leftover, deleted or changed file makes it discard that copy and start from a fresh one. Before, every mutant copied the whole project.
+  - Workers: one per CPU core, at most one per GB of memory (`engine.default_workers`); 4 when memory can't be read (e.g. Windows). Before, a fixed 4.
+  - Also fixed: the path check now resolves the copy folder too, so mutants are no longer all rejected on macOS (temp folders sit behind /var -> /private/var).
+- Measured, same 40 mutants: code_battles/fastapi_app mutation 66 s -> 32 s (about 95 s -> 63 s total); demo 0.11 -> 0.08 s per mutant with an identical report hash.
+- Known, not new: projects whose tests are not safe to run in parallel (shared database or Redis, real timers) give different survivor counts from run to run, in every version (seen with 4 workers too). A per-run option for fewer workers would help them.
+
+## 2026-11-29 08:00: backend (Claude Code), frontend files on the human's request
+- Done (branch `backend/faster-mutation`): the human asked for the look from before the full-project update, keeping the new analysis. Restored (looks only):
+  - Start menu: the old fields and names. "Ref to check" (default "working tree", ←→ for HEAD and other refs) replaces Source + Revision; "Max mutants" (default "auto", any change key -> a fixed number, Delete -> auto) replaces Mutation budget; Offline and Cache directory are back; "First ref (A)" / "Second ref (B)"; plain check / compare / show. Base ref is NOT restored: the backend always analyzes the whole project, so it would do nothing.
+  - Progress: the old step names (the first is now "Preparing a copy of the code"), no rows for the internal `candidates` and `mutation_budget` stages, no "Selected N mutants" line (also not in the normal CLI progress), label column sized to the longest name. Esc Cancel stays.
+  - Results: the full-screen view opens on the findings list; M opens the measurement table. Text output has the old "greenline" header (verdict, measurement warnings, revisions); the measurement table is shown with --verbose, or always when the run is incomplete. The table uses the thin SIMPLE_HEAD style; its columns keep "Baseline (A)" / "Candidate (B)" (`messages.COLUMN_A/B`).
+  - Frontend tests that walked the new menu were updated to the restored field order; the same behaviour is checked.
+- Needs: frontend: review when back.
+
+## 2026-11-29 08:30: backend (Claude Code)
+- Fixed: `greenline check --project-dir <full path>` was refused ("must be a folder inside the repo") although the folder was inside the repo; shells produce full paths with Tab completion or ~. `api._project_dir` now accepts a full path inside the repo and turns it into the repo-relative form (outside the repo is still refused). The CLI reads a relative `--project-dir` from the current folder when it exists there (e.g. `../fastapi_app`), else as repo-relative (`cli._project_dir_arg`).
+- The report now stores the normalized repo-relative `project_dir` (`api._echo`), so it never contains a home folder and the hash is identical for `fastapi_app`, `./fastapi_app/` and a full path.
+
+## 2026-11-29 09:00: backend (Claude Code), across all roles on the human's request
+- Removed the **Offline mode** entirely (human request): the start-screen checkbox, the `--offline` flag of check/compare/llm-variance, the `offline_cache_miss` error, and `JsonClient(offline=)` in the AI/ML client. AI answers are still cached and reused automatically, so a repeated run makes no new AI calls.
+- **Contract v4**, `SCHEMA_VERSION = "4"`: `AnalysisRequest.offline` and `Context.offline` removed. Saved v1–v3 reports still load (pydantic ignores the old field). Fixtures regenerated.
+- Tests that used `offline=True` only as "never reach the AI service" now use a stand-in connection that fails the test if it is called; tests of the Offline feature itself were removed. README, INSTALL and AGENTS updated.
+- Needs: frontend, aiml: nothing to do; review when back.
+
+## 2026-11-29: publish the minimal LLM restoration to main (Codex)
+- User explicitly requested committing and pushing the restored implementation directly to main. Remain on local wroole, with no new branches/worktrees and no force-push.
+- Full native Windows pytest before commit: **296 passed, 18 skipped, 0 failed** (248.16 s). git diff --check and credential scan of all 31 changed/new files passed; .env stays ignored. Only render/launcher.py changes the UI, adding Mutations variants; no history/welcome/progress-screen or CLI command changes.
+- Publish schema v4 request/context generator selection and regenerated fixtures in the same commit, with the required Agent and Contract-Change trailers. Linux/macOS CI results are not claimed from this local Windows run.
+
 ## 2026-11-29: restore LLM mutations and parallel Perun, minimal UI (Codex)
 - User explicitly requested restoring LLM mutation generation and parallel Perun after pulling, with only one UI addition: Mutations variants. Working in wroole; origin/main was already current. No history/welcome/layout/progress-rendering changes, CLI command changes, new dependencies, branches, commit or push.
 - Restored the previous implementation from this chat's successful patches, selecting only backend/AI-ML files and their regression tests. Rule-based remains default; the sole new form control selects Rule-based / LLM-generated and sends mutation_generator independently of explain. It is hidden when mutation is disabled.
@@ -252,7 +283,9 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
 - Generation uses the existing candidates progress stage, preserving current progress UI. The only changed render module is render/launcher.py; cli.py and other render modules remain unchanged. Validation result follows below.
 - Validation: affected API/full-project/engine/generator/CLI/render run had 178 passed and 5 POSIX skips; its sole failure was a partial-cache test assuming cold parallel completion order. Made that test publish its valid cache entry before checking preservation after a failure. Final focused generator/cache/concurrency/contract/fixtures/CLI/form run: **87 passed**, no failures. The production backend was unchanged between these runs. Real-runner tests exercised both generators with/without explanations, warm offline hashes and mixed/equal-SHA A/B queues. git diff --check passed. Tests used disposable directories outside this checkout.
 
-## 2026-11-29: publish the minimal LLM restoration to main (Codex)
-- User explicitly requested committing and pushing the restored implementation directly to main. Remain on local wroole, with no new branches/worktrees and no force-push.
-- Full native Windows pytest before commit: **296 passed, 18 skipped, 0 failed** (248.16 s). git diff --check and credential scan of all 31 changed/new files passed; .env stays ignored. Only render/launcher.py changes the UI, adding Mutations variants; no history/welcome/progress-screen or CLI command changes.
-- Publish schema v4 request/context generator selection and regenerated fixtures in the same commit, with the required Agent and Contract-Change trailers. Linux/macOS CI results are not claimed from this local Windows run.
+## 2026-11-29 09:40: backend (Claude Code), merge of origin/main into backend/faster-mutation
+- Merged Dmytro's "restore LLM mutations and parallel Perun requests" with this branch (faster mutation, old look, --project-dir paths, Offline removed). 317 tests pass on Linux.
+- **Contract v5**: both sides had made a "v4" (theirs added `mutation_generator`, this branch removed `offline`). v5 = `mutation_generator` kept on AnalysisRequest and Context, `offline` removed. Fixtures regenerated.
+- Kept from both: their parallel explanations with `on_done` progress (replaces the one-at-a-time loop), AI mutant proposals (`llm/mutants.py`), the Mutations variants selector (added to the restored menu after Import SARIF), configurable `GREENLINE_MUTATION_WORKERS`; this branch's reusable checked copies and default of one worker per core (capped by memory). `perun.mutation_workers(default)` now returns the default when the setting is absent; `.env.example` has the line commented out.
+- Removed the offline paths their new code still had (`JsonClient(offline=)` in `llm/mutants.py`, a cache-miss check in `client.complete_json`); their tests now use a stand-in connection that fails the test if called, or count AI calls on a repeated run.
+- Not done: the rule/AI mutant choice has no command-line flag; only the menu sets it.

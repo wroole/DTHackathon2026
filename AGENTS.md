@@ -55,7 +55,6 @@ class AnalysisRequest(BaseModel):          # built by Frontend, consumed by Back
     explain: bool = False                  # adds Finding.explanation everywhere
     seed: int = 0
     max_mutants: int = 60                  # new CLI/UI send 0 for Auto; explicit 60 is manual
-    offline: bool = False                  # LLM from cache only
     cache_dir: Path | None = None          # None = app dir (get_app_dir("greenline"))
     import_sarif: list[Path] = []          # external SARIF reports (Ruff, Semgrep, Sonar…) to merge in
     project_dir: Path | None = None        # v2: folder inside the repo to run the tests from (repos with several projects)
@@ -127,11 +126,11 @@ greenline compare <ref_a> <ref_b> ... same flags
 greenline show <report.json>             # re-render a saved Report, no analysis
 greenline llm-variance <ref> --runs N
 greenline bench <dir>
-Common: --format text|json|md|sarif, --fail-above N, --offline, --cache-dir PATH, --max-mutants N,
+Common: --format text|json|md|sarif, --fail-above N, --cache-dir PATH, --max-mutants N,
         --import-sarif PATH (repeatable: merge findings from Ruff/Semgrep/Sonar/…),
         --project-dir PATH (repos with several projects: check the entire folder and run its tests there)
 ```
-- Default `--checks` is all checks. `--explain` is off by default, because it needs `PERUN_API_KEY` or a warm cache with `--offline`.
+- Default `--checks` is all checks. `--explain` is off by default, because it needs `PERUN_API_KEY` (answers are cached, so a repeated run makes no new AI calls).
 - Display options (filters, collapse/expand, verbosity) are frontend-only. They never change the request, the hash or the exit code.
 
 ## Agreed for later (not in v1, do not build yet)
@@ -169,9 +168,10 @@ Install with `pip install -e ".[dev]"`. Test with `pytest`. Run `greenline compa
 ## Where the project stands (2026-11-29)
 The guides below were written as plans; this is what exists now. If a guide says "stub" or "later"
 for something listed here as done, this list is right.
-- **Contract v3** (`SCHEMA_VERSION = "3"`): v1 plus the optional `AnalysisRequest.project_dir` and
-  `Context.project_dir` (v2), and the optional `context` (the code around a flagged place) on `Finding`
-  and `RelatedEv` (v3). Saved v1 and v2 reports still load.
+- **Contract v4** (`SCHEMA_VERSION = "4"`): v1 plus the optional `AnalysisRequest.project_dir` and
+  `Context.project_dir` (v2), the optional `context` (the code around a flagged place) on `Finding`
+  and `RelatedEv` (v3), and **no `offline` flag** any more (v4: the Offline mode was removed). Saved
+  v1–v3 reports still load; their old `offline` value is ignored.
 - **Done:** the real `api.analyze` pipeline; git worktrees; coverage map with pytest test names; the
   safe test runner; the mutation engine; all seven checks (mutation, duplication, scattering,
   change_sim, empty_tests, crap, no_coverage); the real score; Perun explanations (`--explain`) and

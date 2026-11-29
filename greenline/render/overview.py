@@ -5,6 +5,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
+from rich import box
 from rich.console import Group
 from rich.table import Table
 from rich.text import Text
@@ -64,7 +65,7 @@ class Overview:
     notes: list[str]
 
     def render(self) -> Group:
-        table = Table(expand=True, show_edge=False, padding=(0, 1))
+        table = Table(expand=True, show_edge=False, padding=(0, 1), box=box.SIMPLE_HEAD)
         for i, name in enumerate(self.columns):
             delta = len(self.columns) == 4 and i == 3
             table.add_column(Text(name), ratio=1 if i and not delta else None,
@@ -78,7 +79,7 @@ def overview(report: Report) -> Overview:
     compare = report.command == "compare"
     names = ("A", "B") if compare else ("head",)
     measure, result, change = m.METRIC_COLUMNS
-    columns = (measure, m.LAUNCH_REF_A, m.LAUNCH_REF_B, change) if compare else (measure, result)
+    columns = (measure, m.COLUMN_A, m.COLUMN_B, change) if compare else (measure, result)
     analysis = _dict(report.meta.get("analysis"))
     patches = [_dict(_dict(analysis.get("patches")).get(n)) for n in names]
     rows: list[tuple[str, ...]] = []

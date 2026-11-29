@@ -33,10 +33,10 @@ def test_each_step_gets_a_line_and_finished_steps_are_ticked():
     live.update("coverage", 0, 1)
     now[0] += 12.4  # the test suite runs for a while without reporting anything
     worktree, coverage = (str(row) for row in live.rows(tick=0)[:2])
-    assert worktree.startswith("✓ Preparing snapshot") and worktree.endswith("1/1  0:00:00")
-    assert coverage.startswith("⠋ Running tests and collecting coverage") and coverage.endswith("0/1  0:00:12")
+    assert worktree.startswith("✓ Preparing a copy of the code") and worktree.endswith("1/1  0:00:00")
+    assert coverage.startswith("⠋ Building line coverage map") and coverage.endswith("0/1  0:00:12")
     live.update("checks", 0, 6)  # the next step starting means the coverage step is over
-    assert str(live.rows(tick=0)[1]).startswith("✓ Running tests and collecting coverage")
+    assert str(live.rows(tick=0)[1]).startswith("✓ Building line coverage map")
 
 
 def test_the_screen_keeps_redrawing_while_a_step_is_silent():
@@ -46,7 +46,7 @@ def test_the_screen_keeps_redrawing_while_a_step_is_silent():
         live.update("coverage", 0, 1)
         time.sleep(1.2)  # like a long test run: no progress reports at all
         live.update("coverage", 1, 1)
-    silent = [text for _, text in frames if "Running tests and collecting coverage" in text and "0/1" in text]
+    silent = [text for _, text in frames if "Building line coverage map" in text and "0/1" in text]
     assert len(silent) >= 4  # redrawn several times while nothing was reported
     assert "0:00:01" in silent[-1]  # and the timer moved on during the silence
     count = len(frames)

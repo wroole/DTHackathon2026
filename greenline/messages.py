@@ -58,7 +58,6 @@ HELP_CHECKS = (
 HELP_EXPLAIN = "Explain every finding with Perun / deepseek-v4.1-flash (PERUN_API_KEY in .env or warm cache)."
 HELP_SEED = "Deterministic seed for mutation selection and hypothesis."
 HELP_MAX_MUTANTS = "Manual mutation limit per version (1–1000). Default: Auto, calculated after coverage."
-HELP_OFFLINE = "Use cached LLM responses only; never call the network."
 HELP_CACHE_DIR = "Override LLM/analysis cache directory."
 HELP_IMPORT_SARIF = "Import external SARIF 2.1.0 file (Ruff, Semgrep, Sonar). Repeatable."
 HELP_PROJECT_DIR = "Check this entire repo-relative project folder and run its tests there (default: whole repository)."
@@ -93,15 +92,16 @@ CHECK_LABELS: dict[str, str] = {
     "external": "External SARIF",
 }
 
-STAGE_LABELS: dict[str, str] = {
-    "worktree": "Preparing snapshot",
-    "coverage": "Running tests and collecting coverage",
-    "candidates": "Finding covered mutation candidates",
-    "mutation_budget": "Mutation budget",
-    "mutation": "Running mutations",
-    "checks": "Running checks",
+STAGE_LABELS: dict[str, str] = {  # the step names from before full-project analysis
+    "worktree": "Preparing a copy of the code",
+    "coverage": "Building line coverage map",
+    "candidates": "Finding covered mutation candidates",  # internal; not shown as a step on screen
+    "mutation_budget": "Mutation budget",  # internal; not shown as a step on screen
+    "mutation": "Running mutation tests",
+    "checks": "Running maintainability checks",
     "explain": "Generating AI explanations",
 }
+HIDDEN_STAGES = ("candidates", "mutation_budget")  # bookkeeping steps that finish instantly
 
 MUTATION_VARIANTS = "Mutations variants"
 MUTATION_VARIANT_LABELS = {"rule": "Rule-based", "llm": "LLM-generated"}
@@ -186,9 +186,18 @@ LAUNCH_REPO = "Repository"
 LAUNCH_SOURCE = "Source"
 WORKING_TREE = "Working tree"
 GIT_REVISION = "Git revision"
-LAUNCH_REF = "Revision"
-LAUNCH_REF_A = "Baseline (A)"
-LAUNCH_REF_B = "Candidate (B)"
+LAUNCH_REF = "Ref to check"
+LAUNCH_REF_A = "First ref (A)"  # the start menu uses the names from before full-project analysis
+LAUNCH_REF_B = "Second ref (B)"
+COLUMN_A = "Baseline (A)"  # the measurement table compares a baseline with a candidate
+COLUMN_B = "Candidate (B)"
+LAUNCH_CACHE = "Cache directory"
+LAUNCH_WORKING_TREE = "working tree"  # "Ref to check" value: your files as they are now
+LAUNCH_MUTANTS_AUTO = "auto"  # "Max mutants" value: greenline picks the number
+LAUNCH_CHECK_REF_HELP = ("working tree = your files as they are now, uncommitted changes included. "
+                         "←→ for HEAD and other refs, Space to type a branch or commit.")
+LAUNCH_MAX_MUTANTS_HELP = ("auto = greenline picks how many mutants to run from the number of tests. "
+                           "←→ or Space for a fixed number, Delete for auto.")
 ACTION_LABELS = {"check": "check · Full project", "compare": "compare · A → B", "show": "show · Saved report"}
 LAUNCH_REPORT = "Saved report"
 LAUNCH_CHECKS = "Checks to run"
@@ -210,7 +219,7 @@ LAUNCH_SEED = "Seed"
 LAUNCH_BUDGET = "Mutation budget"
 BUDGET_AUTO = "Auto"
 BUDGET_MANUAL = "Manual"
-LAUNCH_MAX_MUTANTS = "Mutants per version"
+LAUNCH_MAX_MUTANTS = "Max mutants"
 LAUNCH_BUDGET_HELP = "Auto after coverage: max(20, ceil(10 × √covering tests)), capped by candidates."
 LAUNCH_GATE = "Fail above"
 LAUNCH_SARIF = "Import SARIF"
@@ -246,6 +255,7 @@ LAUNCH_NEEDS_TERMINAL = (
 
 INTERACTIVE_HEADER = "Findings"
 INTERACTIVE_HINT = "↑↓ Move   → or Space Inspect   F Severity   Esc Back   Q Quit"
+INTERACTIVE_HINT_MEASUREMENTS = "↑↓ Move   → or Space Inspect   F Severity   M Measurements   Esc Back   Q Quit"
 INTERACTIVE_DETAIL_HINT = "↑↓ Scroll   PgUp/PgDn Page   ← or Esc Back   Q Quit"
 INTERACTIVE_SEVERITY = "Minimum severity"
 
@@ -271,11 +281,10 @@ ERROR_TEMPLATES: dict[str, str] = {
     "tests_fail_on_base": "Tests fail on the unmutated code of patch {patch}: {reason}. greenline needs a passing test suite before it can check anything (no minimum coverage is required).",
     "no_coverage_data": "No Python line coverage data was collected. Ensure pytest runs and covers Python files.",
     "timeout": "Analysis timed out while executing repository tests. Reduce scope with --max-mutants or --checks.",
-    "no_api_key": "Perun API key is missing or rejected. Set PERUN_API_KEY in greenline's .env, use --offline with a warm cache, or select Rule-based without --explain.",
+    "no_api_key": "Perun API key is missing or rejected. Set PERUN_API_KEY in greenline's .env, or choose Rule-based mutants and run without --explain.",
     "perun_config": "Set PERUN_BASE_URL in greenline's .env. GREENLINE_ENV_FILE must be an absolute path.",
-    "offline_cache_miss": "No cached Perun response for this request. Run the selected LLM operation online first with PERUN_API_KEY and PERUN_BASE_URL in greenline's .env.",
     "cache_error": "Cannot read or write the Perun cache. Choose a writable --cache-dir outside the repository.",
-    "network": "Network error calling Perun API. Retry, use --offline with cached responses, or drop --explain.",
+    "network": "Network error calling Perun API. Retry, or drop --explain.",
     "explain_failed": "Failed to generate AI explanations for all findings. Retry or run without --explain.",
     "empty_diff": "No Python changes found between base and target ref. Nothing to analyze.",
     "unknown_check": "Unknown check '{value}'. Valid checks: mutation, duplication, scattering, change_sim, empty_tests, crap, no_coverage.",

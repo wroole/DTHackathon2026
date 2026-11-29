@@ -39,7 +39,7 @@ def test_tool_install_outlives_source(tmp_path, tiny_repo, monkeypatch):
         "print(files('greenline').joinpath('_preview'))"], cwd=tmp_path, text=True).strip()
 
     args = ["greenline", "check", "patch", "--repo", str(tiny_repo),
-            "--checks", "empty_tests", "--offline", "--cache-dir", str(tmp_path / "cache"), "--format", "json"]
+            "--checks", "empty_tests", "--cache-dir", str(tmp_path / "cache"), "--format", "json"]
     report = json.loads(subprocess.check_output(args, cwd=tmp_path, timeout=30))
     head = subprocess.check_output(["git", "-C", str(tiny_repo), "rev-parse", "patch"], text=True).strip()
     assert report["command"] == "check" and report["checks_run"] == ["empty_tests"]

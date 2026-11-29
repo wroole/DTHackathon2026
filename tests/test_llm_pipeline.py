@@ -43,9 +43,10 @@ def test_generator_and_explanations_are_independent(tiny_repo, tmp_path, monkeyp
         mutant = next(f for f in report.findings if f.check == "mutation")
         assert mutant.source == "mechanical" and mutant.evidence[0].origin == "llm"
         assert mutant.evidence[0].tests and "b + a" in mutant.evidence[0].diff
-        # Offline uses exactly the same validated proposal and explanation, with the same hash.
-        warm = api.analyze(request.model_copy(update={"offline": True}))
-        assert warm.hash == report.hash and warm.scores == report.scores
+        # A repeated run reuses exactly the same saved proposal and explanation: no new AI calls.
+        before = len(calls)
+        warm = api.analyze(request)
+        assert len(calls) == before and warm.hash == report.hash and warm.scores == report.scores
 
 
 def test_compare_uses_one_execution_queue_and_equal_shas_reuse_llm(tiny_repo, tmp_path, monkeypatch):

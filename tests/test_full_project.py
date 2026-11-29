@@ -12,7 +12,7 @@ from greenline.mutator import engine
 
 
 def request(repo, refs, checks, **opts):
-    return AnalysisRequest(repo=repo, base="", refs=refs, checks=checks, offline=True,
+    return AnalysisRequest(repo=repo, base="", refs=refs, checks=checks,
                            cache_dir=repo.parent / "cache", max_mutants=opts.pop("max_mutants", 0), **opts)
 
 

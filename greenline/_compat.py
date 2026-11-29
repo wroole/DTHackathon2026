@@ -70,7 +70,6 @@ except ImportError:
         explain: bool = False
         seed: int = 0
         max_mutants: int = 60
-        offline: bool = False
         cache_dir: Path | None = None
         import_sarif: list[Path] = []
 

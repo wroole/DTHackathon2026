@@ -1,5 +1,5 @@
 {
-  "schema_version": "4",
+  "schema_version": "5",
   "tool_version": "0.1.0",
   "command": "compare",
   "request": {
@@ -16,7 +16,6 @@
     "mutation_generator": "rule",
     "seed": 0,
     "max_mutants": 0,
-    "offline": false,
     "cache_dir": null,
     "import_sarif": [],
     "project_dir": "svc"
@@ -64,7 +63,7 @@
       "explanation": null
     }
   ],
-  "hash": "17269200866b078514bfa2ea1596bea5f36098fefb836c0c66475b9a50371926",
+  "hash": "30623c9b8b23056ed57a2d4ac944f5876efa89a6114fb5c1dbbfaaefd1475bc2",
   "meta": {
     "stub": true,
     "stubbed": [],

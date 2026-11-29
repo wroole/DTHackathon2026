@@ -32,12 +32,15 @@ def config_file() -> Path:
     return Path(typer.get_app_dir("greenline")) / ".env"
 
 
-def mutation_workers() -> int:
-    """Read only greenline's configuration, never the analyzed repository's dotenv."""
+def mutation_workers(default: int = 4) -> int:
+    """How many mutants run at once: GREENLINE_MUTATION_WORKERS, else `default`.
+    Read only greenline's configuration, never the analyzed repository's dotenv."""
     try:
         path = config_file()
         values = dotenv_values(path, interpolate=False) if path.is_file() else {}
-        raw = os.environ.get("GREENLINE_MUTATION_WORKERS", values.get("GREENLINE_MUTATION_WORKERS", "4"))
+        raw = os.environ.get("GREENLINE_MUTATION_WORKERS", values.get("GREENLINE_MUTATION_WORKERS"))
+        if raw is None:
+            return default
         value = int(raw)
         if value < 1:
             raise ValueError

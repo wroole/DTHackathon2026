@@ -24,12 +24,10 @@ class JsonClient:
     def __init__(
         self,
         cache_dir: Path,
-        offline: bool = False,
         model: str | None = None,
         transport: Callable[[str, str], str] | None = None,
     ):
         self.directory = cache_dir / "llm"
-        self.offline = offline
         self.model = model or MODEL
         self._config = PerunConfig.read()
         self.transport = transport if transport is not None else self._config.complete
@@ -52,8 +50,6 @@ class JsonClient:
         return answer
 
     def fetch(self, prompt: str, schema: type[BaseModel], accept=None) -> dict:
-        if self.offline:
-            raise LLMError("offline_cache_miss")
         text = self.request_text(prompt, schema)
         cancel = runner.analysis_cancel.get()
         for attempt in range(2):
@@ -80,8 +76,6 @@ class JsonClient:
             pass
         except (OSError, UnicodeError):
             raise LLMError("cache_error") from None
-        if self.offline:
-            raise LLMError("offline_cache_miss")
         key = str(path.resolve())
         with _flight_lock:
             future = _flights.get(key)

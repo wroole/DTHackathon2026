@@ -65,7 +65,7 @@ def test_unknown_target_stale_source_duplicates_equivalence_and_line_cap(tmp_pat
         Proposals.model_validate({"proposals": [proposal(target, "200", file="elsewhere.py")]})
 
 
-def test_warm_cache_selection_is_stable_and_offline_missing_is_explicit(tmp_path):
+def test_warm_cache_selection_is_stable(tmp_path):
     ctx = context(tmp_path)
     calls = []
     def transport(model, prompt):
@@ -77,13 +77,10 @@ def test_warm_cache_selection_is_stable_and_offline_missing_is_explicit(tmp_path
     client = JsonClient(ctx.cache_dir, transport=transport)
     events = []
     first, stats = generate(ctx, 7, 6, lambda *event: events.append(event), client=client)
-    second, again = generate(ctx, 7, 6, client=JsonClient(ctx.cache_dir, offline=True))
+    second, again = generate(ctx, 7, 6, client=JsonClient(ctx.cache_dir, transport=lambda *a: pytest.fail("network")))  # from the cache
     assert first == second and stats == again and len(calls) == 1
     assert stats["generation_shortfall"] > 0
     assert events[0] == ("candidates", 0, 6) and events[-1] == ("candidates", len(first), 6)
-    with pytest.raises(GreenlineError) as error:
-        generate(ctx, 8, 6, client=JsonClient(ctx.cache_dir, offline=True))
-    assert error.value.code == "offline_cache_miss"
 
 
 def test_inactive_mutation_never_calls_llm(tiny_repo, tmp_path, monkeypatch):

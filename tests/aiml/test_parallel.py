@@ -61,7 +61,7 @@ def test_parallel_explanations_bind_by_id_and_keep_progress_and_partial_cache(tm
     assert [item["id"] for item in explained] == [item["id"] for item in records]
     assert all(item["file"] + ":1" in item["explanation"]["text"] for item in explained)
     assert all("explanation" not in item for item in records)
-    assert explain_records(records, {}, JsonClient(tmp_path, offline=True)) == explained
+    assert explain_records(records, {}, JsonClient(tmp_path, transport=lambda *a: pytest.fail("network"))) == explained  # from the cache
 
 
 def test_cancel_does_not_start_remaining_api_tasks(tmp_path):
@@ -104,7 +104,7 @@ def test_one_env_limit_for_mixed_a_b_jobs_and_stable_results(tmp_path, monkeypat
     specs = [MutantSpec(id=str(i), patch="A" if i % 2 else "B", file="calc.py", line=2, col=0,
                        end_line=2, end_col=1, original="a", replacement="b", operator="test", origin="llm") for i in range(10)]
 
-    def work(spec, wt, tests, project_dir, cancel):
+    def work(spec, wt, tests, project_dir, cancel, copies):  # copies: reusable project copies
         nonlocal active, peak
         with lock:
             active += 1
