@@ -89,6 +89,7 @@ def _format_location(finding: Finding) -> Text:
 def _render_summary_header(
     full_report: Report,
     console: Console,
+    verbose: bool = False,
 ) -> None:
     """Render lines 1-3: Verdict + Risk score + Severity/Check summary."""
     verdict_text, headline_score = _compute_verdict(full_report)
@@ -98,13 +99,19 @@ def _render_summary_header(
         header.append(notice + "\n", style="bold")
     header.append(verdict_text, style="yellow" if incomplete(full_report) else score_color(headline_score or 0))
 
+    # The header looks as it did before full-project analysis: the verdict and the analyzed revisions.
+    # Measurement warnings (e.g. a skipped check) stay here; the full measurement table is in --verbose.
+    lines: list[Text] = [header]
     if has_measurements(full_report):
+        lines += [Text(note, style="yellow") for note in overview(full_report).notes]
+    others = {v for k, v in full_report.refs.items() if k != "base"}
+    ref_bits = [f"{k}={v}" for k, v in full_report.refs.items() if not (k == "base" and v in others)]
+    lines.append(Text(" | ".join(ref_bits), style="dim"))
+    console.print(Panel(Group(*lines), title=Text("greenline"), expand=True))
+    # An incomplete run always shows the table: it says exactly what could not be measured.
+    if has_measurements(full_report) and (verbose or incomplete(full_report)):
         title = messages.COMPARE_SUMMARY if full_report.command == "compare" else messages.CHECK_SUMMARY
-        console.print(Panel(Group(header, overview(full_report).render()), title=Text(title), expand=True))
-    else:
-        ref_bits = [f"{k}={v}" for k, v in full_report.refs.items()]
-        sub = Text(" | ".join(ref_bits), style="dim")
-        console.print(Panel(Group(header, sub), title=Text("greenline"), expand=True))
+        console.print(Panel(overview(full_report).render(), title=Text(title), expand=True))
 
     counts = Counter(f.severity for f in full_report.findings if f.source != "external")
     checks_str = ", ".join(messages.CHECK_LABELS.get(c, c) for c in full_report.checks_run)
@@ -312,7 +319,7 @@ def render_text(
         )
         return
 
-    _render_summary_header(report, console)
+    _render_summary_header(report, console, verbose=opts.mode == "verbose")
     if opts.mode == "verbose" and not has_measurements(report):
         console.print(Text(messages.LEGACY_MEASUREMENTS, style="dim"))
 

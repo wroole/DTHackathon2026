@@ -93,15 +93,16 @@ CHECK_LABELS: dict[str, str] = {
     "external": "External SARIF",
 }
 
-STAGE_LABELS: dict[str, str] = {
-    "worktree": "Preparing snapshot",
-    "coverage": "Running tests and collecting coverage",
-    "candidates": "Finding covered mutation candidates",
-    "mutation_budget": "Mutation budget",
-    "mutation": "Running mutations",
-    "checks": "Running checks",
+STAGE_LABELS: dict[str, str] = {  # the step names from before full-project analysis
+    "worktree": "Preparing a copy of the code",
+    "coverage": "Building line coverage map",
+    "candidates": "Finding covered mutation candidates",  # internal; not shown as a step on screen
+    "mutation_budget": "Mutation budget",  # internal; not shown as a step on screen
+    "mutation": "Running mutation tests",
+    "checks": "Running maintainability checks",
     "explain": "Generating AI explanations",
 }
+HIDDEN_STAGES = ("candidates", "mutation_budget")  # bookkeeping steps that finish instantly
 
 # ---------------------------------------------------------------------------
 # Verdicts, Labels & Hints
@@ -182,9 +183,19 @@ LAUNCH_REPO = "Repository"
 LAUNCH_SOURCE = "Source"
 WORKING_TREE = "Working tree"
 GIT_REVISION = "Git revision"
-LAUNCH_REF = "Revision"
-LAUNCH_REF_A = "Baseline (A)"
-LAUNCH_REF_B = "Candidate (B)"
+LAUNCH_REF = "Ref to check"
+LAUNCH_REF_A = "First ref (A)"  # the start menu uses the names from before full-project analysis
+LAUNCH_REF_B = "Second ref (B)"
+COLUMN_A = "Baseline (A)"  # the measurement table compares a baseline with a candidate
+COLUMN_B = "Candidate (B)"
+LAUNCH_OFFLINE = "Offline"
+LAUNCH_CACHE = "Cache directory"
+LAUNCH_WORKING_TREE = "working tree"  # "Ref to check" value: your files as they are now
+LAUNCH_MUTANTS_AUTO = "auto"  # "Max mutants" value: greenline picks the number
+LAUNCH_CHECK_REF_HELP = ("working tree = your files as they are now, uncommitted changes included. "
+                         "←→ for HEAD and other refs, Space to type a branch or commit.")
+LAUNCH_MAX_MUTANTS_HELP = ("auto = greenline picks how many mutants to run from the number of tests. "
+                           "←→ or Space for a fixed number, Delete for auto.")
 ACTION_LABELS = {"check": "check · Full project", "compare": "compare · A → B", "show": "show · Saved report"}
 LAUNCH_REPORT = "Saved report"
 LAUNCH_CHECKS = "Checks to run"
@@ -206,7 +217,7 @@ LAUNCH_SEED = "Seed"
 LAUNCH_BUDGET = "Mutation budget"
 BUDGET_AUTO = "Auto"
 BUDGET_MANUAL = "Manual"
-LAUNCH_MAX_MUTANTS = "Mutants per version"
+LAUNCH_MAX_MUTANTS = "Max mutants"
 LAUNCH_BUDGET_HELP = "Auto after coverage: max(20, ceil(10 × √covering tests)), capped by candidates."
 LAUNCH_GATE = "Fail above"
 LAUNCH_SARIF = "Import SARIF"
@@ -242,6 +253,7 @@ LAUNCH_NEEDS_TERMINAL = (
 
 INTERACTIVE_HEADER = "Findings"
 INTERACTIVE_HINT = "↑↓ Move   → or Space Inspect   F Severity   Esc Back   Q Quit"
+INTERACTIVE_HINT_MEASUREMENTS = "↑↓ Move   → or Space Inspect   F Severity   M Measurements   Esc Back   Q Quit"
 INTERACTIVE_DETAIL_HINT = "↑↓ Scroll   PgUp/PgDn Page   ← or Esc Back   Q Quit"
 INTERACTIVE_SEVERITY = "Minimum severity"
 

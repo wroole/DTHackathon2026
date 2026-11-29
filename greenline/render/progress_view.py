@@ -37,12 +37,12 @@ def clock(seconds: float) -> str:
     return f"{whole // 3600}:{whole // 60 % 60:02d}:{whole % 60:02d}"
 
 
-def step_line(step: _Step, now: float, tick: int) -> Text:
+def step_line(step: _Step, now: float, tick: int, label_width: int = 34) -> Text:
     total = max(1, step.total)
     filled = BAR_WIDTH * min(step.done, total) // total
     mark = "✓" if step.finished is not None else _SPINNER[tick % len(_SPINNER)]
     line = Text(f"{mark} ", style="green" if step.finished is not None else "cyan")
-    line.append(f"{step.label:<34}")
+    line.append(f"{step.label:<{label_width}}")
     line.append("━" * filled, style="green")
     line.append("━" * (BAR_WIDTH - filled), style="grey30")
     line.append(f"  {step.done}/{step.total}  {clock((step.finished or now) - step.started)}")
@@ -77,7 +77,9 @@ class LiveProgress:
     def rows(self, tick: int) -> list[str | Text]:
         with self._lock:
             now = self._now()
-            lines: list[str | Text] = [step_line(s, now, tick) for s in self._steps.values()]
+            # The label column fits the longest name, so no label runs into its progress bar.
+            width = max([34, *(len(s.label) + 2 for s in self._steps.values())])
+            lines: list[str | Text] = [step_line(s, now, tick, width) for s in self._steps.values()]
         if not lines:
             lines = [Text(f"{_SPINNER[tick % len(_SPINNER)]} {messages.LAUNCH_LOADING}", style="cyan")]
         return [*lines, "", messages.LAUNCH_BUSY_WAIT]

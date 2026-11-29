@@ -81,19 +81,18 @@ def finding_table(findings: list[Finding], *, show_patch: bool) -> tuple[Text, l
 
 
 def browse_report(screen: Screen, report: Report, opts: RenderOptions) -> bool:
-    if not has_measurements(report):
-        return _browse_findings(screen, report, opts)
+    """Opens straight on the findings list, as before full-project analysis; M shows the measurements."""
+    return _browse_findings(screen, report, opts)
+
+
+def _show_measurements(screen: Screen, report: Report) -> bool:
+    """The measurement table (tests, coverage, mutation counts). True = quit the application."""
     title = messages.COMPARE_SUMMARY if report.command == "compare" else messages.CHECK_SUMMARY
     summary = overview(report).render()
     notice = messages.report_notice(report.meta)
     body = Group(Text(notice), summary) if notice else summary
     verdict, _ = _compute_verdict(report)
-    while True:
-        action = _page_action(screen, report_title(title, report), verdict, lambda width: body, open_findings=True)
-        if action != "findings":
-            return action == "quit"
-        if _browse_findings(screen, report, opts):
-            return True
+    return page(screen, report_title(title, report), verdict, lambda width: body)
 
 
 def _browse_findings(screen: Screen, report: Report, opts: RenderOptions) -> bool:
@@ -111,11 +110,16 @@ def _browse_findings(screen: Screen, report: Report, opts: RenderOptions) -> boo
         if notice := messages.report_notice(report.meta):
             subtitle = f"{notice}  {subtitle}"
         while True:
-            screen.draw(title, subtitle, rows, messages.INTERACTIVE_HINT, focus=index if findings else None,
+            hint = messages.INTERACTIVE_HINT_MEASUREMENTS if has_measurements(report) else messages.INTERACTIVE_HINT
+            screen.draw(title, subtitle, rows, hint, focus=index if findings else None,
                         header=header if findings else None)
             key = screen.key()
             if key.lower() == "q":
                 return True
+            if key.lower() == "m" and has_measurements(report):
+                if _show_measurements(screen, report):
+                    return True
+                continue
             if key in ("esc", "left"):
                 return False
             if key.lower() == "f":

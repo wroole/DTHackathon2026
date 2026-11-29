@@ -296,10 +296,9 @@ def _run_with_progress(
     tasks: dict[str, TaskID] = {}
 
     def on_progress(stage: str, done: int, total: int) -> None:
-        label = stage_label(stage)
-        if stage.partition(":")[0] == "mutation_budget":
-            progress.console.print(Text(f"{label}: " + messages.PROGRESS_BUDGET.format(done=done, total=total)))
+        if stage.partition(":")[0] in messages.HIDDEN_STAGES:  # bookkeeping, not a step worth a bar
             return
+        label = stage_label(stage)
         safe_total = max(0, total)
         if stage not in tasks:
             tasks[stage] = progress.add_task(label, total=safe_total)

@@ -63,7 +63,8 @@ def test_arrows_configure_repo_and_flags_without_enter(tmp_path, monkeypatch):
             "down", "down", "right",             # skip "Project folder", then compare
             *["down"] * 3, " ", "a", " ", "esc",  # mutation only
             "down", "right",                     # explain
-            "down", "right", "down", "right", "down", "left",  # seed 1, Manual, limit 59
+            "down", "down", "right",             # skip Offline, seed 1
+            "down", "right", "left",             # Max mutants: auto -> 60, then 59
             "down", "right", "r",                # CI gate at 0 and run
             "right", "left", "esc", "q"]           # detail, list, settings, quit
     preview = Report.model_validate_json((FIXTURES / "mock_report.json").read_bytes())
@@ -92,7 +93,8 @@ def test_revision_error_is_correctable_in_same_screen(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     report = Report.model_validate_json((FIXTURES / "mock_report.json").read_bytes())
     with patch("greenline.cli.analyze", side_effect=[GreenlineError("bad_ref", {"ref": "HEAD"}), report]) as analyze:
-        code, frames = launch([*["down"] * 3, "right", "down", "r", "esc", " ", "clear", *"topic~37", "tab", "r", "q"])
+        # "Ref to check" is the 4th field: -> switches it from the working tree to HEAD
+        code, frames = launch([*["down"] * 3, "right", "r", "esc", " ", "clear", *"topic~37", "tab", "r", "q"])
     assert code == 0 and analyze.call_count == 2
     assert analyze.call_args_list[0].args == (AnalysisRequest(repo=tmp_path, base="", refs=["HEAD"], max_mutants=0),)
     assert analyze.call_args_list[1].args[0].refs == ["topic~37"]
@@ -112,7 +114,7 @@ def test_display_filters_do_not_change_the_gate_or_the_request():
         code, frames = launch(["end", "up", "right",           # display options
                                "down", "left",                 # high severity
                                "down", "right", "a", "esc", "esc",  # hide all checks in the view only
-                               *["up"] * 3, "right", "r", "q"])  # gate at zero
+                               *["up"] * 4, "right", "r", "q"])  # gate at zero
     assert code == 1 and analyze.call_count == 1
     assert analyze.call_args.args[0].checks is None
     assert "No findings match" in frames[-1] and "Fixture preview" in frames[-1]
@@ -145,7 +147,7 @@ def test_fixed_size_opening_frame_and_keyboard_focus(width):
     assert not choose_run(screen, Setup(repo=Path("project")))
     first, second = (frame.splitlines() for frame in frames)
     assert len(first) == len(second) == 12
-    assert "greenline · Workspace" in first[0] and "1–7 of 13" in first[0]  # title in the top border
+    assert "greenline · Workspace" in first[0] and "1–7 of 15" in first[0]  # title in the top border
     assert inside(first[1]) == messages.LAUNCH_READY
     assert inside(first[3]) == "› Repository          project"
     assert inside(first[4]) == "Project folder      whole repo"
@@ -153,42 +155,43 @@ def test_fixed_size_opening_frame_and_keyboard_focus(width):
     assert messages.LAUNCH_HINT in first[-1] and messages.LAUNCH_HINT in second[-1]  # hint in the bottom border
 
 
-def test_source_picker_and_compare_fields_follow_the_selected_action():
+def test_the_menu_keeps_its_old_fields_on_top_of_full_project_analysis():
     setup = Setup()
     default = setup.request()
-    assert (default.refs, default.base, default.max_mutants) == ([], "", 0)
-    screen, frames = keyboard([*["down"] * 3, " ", "down", " ", "up", "right", "q"])
+    assert (default.refs, default.base, default.max_mutants) == ([], "", 0)  # working tree, auto budget
+    screen, frames = keyboard([*["down"] * 3, "right", "up", "right", "q"])  # Ref to check -> HEAD, then compare
     assert not choose_run(screen, setup)
-    assert "Working tree" in frames[0] and "Mutation budget" in frames[0] and "Auto" in frames[0]
-    assert all("Offline" not in frame and "Cache directory" not in frame for frame in frames)
-    assert "Base ref" not in frames[0] and "Revision " not in frames[0]
-    assert any("Git revision" in f and "Revision            HEAD" in f for f in frames)
-    assert "Baseline (A)" in frames[-1] and "Candidate (B)" in frames[-1] and "A → B" in frames[-1]
-    assert "Source " not in frames[-1] and setup.request().refs == ["HEAD~1", "HEAD"]
+    assert "Ref to check        working tree" in frames[0] and "Max mutants         auto" in frames[0]
+    assert "Offline" in frames[0] and "Cache directory" in frames[0]
+    assert "Base ref" not in frames[0] and "Source " not in frames[0] and "Mutation budget" not in frames[0]
+    assert any("Ref to check        HEAD" in f for f in frames)
+    assert "First ref (A)" in frames[-1] and "Second ref (B)" in frames[-1]
+    assert setup.request().refs == ["HEAD~1", "HEAD"]
 
 
 def test_custom_compare_refs_and_manual_budget_survive_switches():
     setup = Setup(action="compare", focus="ref_a")
     keys = [" ", "clear", *"release~125", "tab", "down", " ", "clear", *"ab1cd23", "tab", "r"]
     assert choose_run(keyboard(keys)[0], setup)
-    setup.focus = "budget"
-    assert choose_run(keyboard([" ", "down", " ", "r"])[0], setup)
+    setup.focus = "max_mutants"
+    assert choose_run(keyboard([" ", "r"])[0], setup)  # auto -> a fixed 60
     req = setup.request()
     assert (req.refs, req.base, req.max_mutants) == (["release~125", "ab1cd23"], "", 60)
-    assert "max_mutants" in setup.fields()
-    assert choose_run(keyboard(["delete", "r"])[0], setup)
-    assert setup.request().max_mutants == 0 and "max_mutants" not in setup.fields()
+    assert choose_run(keyboard(["delete", "r"])[0], setup)  # Delete: back to auto
+    assert setup.request().max_mutants == 0 and setup.request().refs == ["release~125", "ab1cd23"]
 
 
-def test_full_comparison_summary_opens_findings_and_returns_to_the_same_summary():
+def test_a_run_opens_the_findings_list_and_m_shows_the_measurements():
+    # As before full-project analysis: the findings list opens first; M shows the measurement table.
     report = Report.model_validate_json((FIXTURES / "full_project/compare_partial.json").read_bytes())
     with patch("greenline.cli.analyze", return_value=report) as analyze:
-        code, frames = launch(["down", "down", "right", "r", "right", "right", "left", "esc", "q"])
+        code, frames = launch(["down", "down", "right", "r", "right", "left", "m", "q"])
     assert code == 2 and analyze.call_count == 1
+    first_result = next(f for f in frames if "Location" in f)
+    assert "Findings" in first_result and "M Measurements" in first_result
+    assert any("svc/test_total.py:1" in f and "PgUp/PgDn" in f for f in frames)  # a finding's details
     assert "Project comparison" in frames[-1] and "Comparison incomplete" in frames[-1]
     assert "Baseline (A)" in frames[-1] and "Candidate (B)" in frames[-1]
-    assert any("Findings" in f and "Location" in f for f in frames)
-    assert any("svc/test_total.py:1" in f and "PgUp/PgDn" in f for f in frames)
 
 
 @pytest.mark.parametrize(("keys", "back"), [(["esc", "q"], True), (["q"], False)])
@@ -205,7 +208,8 @@ def test_slow_run_can_be_cancelled_and_joined_from_the_workspace(keys, back):
     with patch("greenline.cli.analyze", side_effect=slow):
         code, frames = launch(["r", *keys])
     assert code == 2 and joined == [True]
-    assert any("Running mutations · B (abcdef123456)" in f and "Selected 4 mutants · budget 20" in f for f in frames)
+    assert any("Running mutation tests · B (abcdef123456)" in f for f in frames)
+    assert not any("Selected 4 mutants" in f for f in frames)  # the internal budget step is not shown
     assert ("Workspace" in frames[-1]) == back
 
 

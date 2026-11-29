@@ -250,3 +250,11 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
   - Also fixed: the path check now resolves the copy folder too, so mutants are no longer all rejected on macOS (temp folders sit behind /var -> /private/var).
 - Measured, same 40 mutants: code_battles/fastapi_app mutation 66 s -> 32 s (about 95 s -> 63 s total); demo 0.11 -> 0.08 s per mutant with an identical report hash.
 - Known, not new: projects whose tests are not safe to run in parallel (shared database or Redis, real timers) give different survivor counts from run to run, in every version (seen with 4 workers too). A per-run option for fewer workers would help them.
+
+## 2026-11-29 08:00: backend (Claude Code), frontend files on the human's request
+- Done (branch `backend/faster-mutation`): the human asked for the look from before the full-project update, keeping the new analysis. Restored (looks only):
+  - Start menu: the old fields and names. "Ref to check" (default "working tree", ←→ for HEAD and other refs) replaces Source + Revision; "Max mutants" (default "auto", any change key -> a fixed number, Delete -> auto) replaces Mutation budget; Offline and Cache directory are back; "First ref (A)" / "Second ref (B)"; plain check / compare / show. Base ref is NOT restored: the backend always analyzes the whole project, so it would do nothing.
+  - Progress: the old step names (the first is now "Preparing a copy of the code"), no rows for the internal `candidates` and `mutation_budget` stages, no "Selected N mutants" line (also not in the normal CLI progress), label column sized to the longest name. Esc Cancel stays.
+  - Results: the full-screen view opens on the findings list; M opens the measurement table. Text output has the old "greenline" header (verdict, measurement warnings, revisions); the measurement table is shown with --verbose, or always when the run is incomplete. The table uses the thin SIMPLE_HEAD style; its columns keep "Baseline (A)" / "Candidate (B)" (`messages.COLUMN_A/B`).
+  - Frontend tests that walked the new menu were updated to the restored field order; the same behaviour is checked.
+- Needs: frontend: review when back.
