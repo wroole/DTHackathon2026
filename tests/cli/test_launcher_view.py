@@ -34,9 +34,9 @@ def _run(keys: list[str]) -> list[str]:
 
 def test_interactive_is_the_default_view_and_opens_the_findings_list():
     assert Setup().view == INTERACTIVE_VIEW == "interactive (-i)"
-    frames = _run(["r", "q"])  # run with the default settings, then quit from the findings list
+    frames = _run(["r", "q", "down", "enter"])  # run with the default settings, then quit (confirmed)
     assert "Show results as" in frames[0] and "interactive (-i)" in frames[0]
-    assert "Findings" in frames[-1] and "Location" in frames[-1]  # the same list `-i` opens
+    assert "Findings" in frames[-3] and "Location" in frames[-3]  # the same list `-i` opens
 
 
 def test_the_view_field_explains_what_interactive_means():
@@ -47,7 +47,7 @@ def test_the_view_field_explains_what_interactive_means():
 def test_project_folder_field_is_sent_with_the_run():
     console = Console(width=110, height=24, file=StringIO(), color_system=None, legacy_windows=False)
     console.update_screen = lambda frame, *, region: None
-    keys = iter([*move("repo", "project_dir"), " ", *"fastapi_app", "enter", "r", "q"])  # type the folder, run, quit
+    keys = iter([*move("repo", "project_dir"), " ", *"fastapi_app", "enter", "r", "q", "down", "enter"])  # type the folder, run, quit
     report = Report.model_validate_json(MOCK.read_text(encoding="utf-8"))
     with patch("greenline.cli._analyze_request", return_value=report) as analyze:
         cli._workspace(Screen(console, lambda timeout: next(keys)))

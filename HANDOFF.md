@@ -324,3 +324,8 @@ The human asked Backend to fix these directly instead of handing them off. Nothi
 ## 2026-11-29 18:10: all roles (Claude Code, user decision), demo repository removed
 - Removed `demo-repo/`, `slides/DEMO_SCRIPT.md`, the tests that used the demo (`tests/aiml/test_demo_snapshots.py`, `tests/render/test_demo_repo.py`, the real-Ruff test in `tests/test_sarif.py`), the `materialized_demo_repo` fixture and `fixtures/sarif/ruff_demo_patch_b.sarif`. The user decided the demo is no longer needed and chose to delete its tests rather than keep them as test data, so the end-to-end detector checks on a two-version project are gone; unit tests on `tiny_repo` remain.
 - Docs: `AGENTS.md` (ownership, run instructions, status), `FRONTEND_AGENT_GUIDE.md` (ownership, section 1.8), `bench/tasks.md`. The role guides' older plan steps still mention `demo-repo/`; `AGENTS.md` says to ignore them.
+
+## 2026-11-29: frontend (Claude Code), confirm before leaving unsaved results
+- Branch `ui/finding-filters-and-progress`. Leaving a fresh run's results (workspace findings list, text/json/md/sarif page, and `check|compare -i`) with Esc/← or Q now opens "Leave these results?" / "Quit greenline?". "Stay" is first and preselected and Esc means stay, so spamming Esc or Enter never discards results; leaving needs ↓ then Enter. Q from a finding card or the measurements page asks too.
+- Not asked for saved reports (`show`, or Saved report in the workspace). Ctrl+C and signals still exit at once.
+- `browse_report(..., confirm_leave=)`, `page(..., confirm_leave=)`, `render_interactive(..., confirm_leave=)`, `interactive.leave_results`. Launcher tests now confirm the leave (↓, Enter).

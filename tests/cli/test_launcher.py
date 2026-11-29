@@ -74,7 +74,7 @@ def test_arrows_configure_repo_and_flags_without_enter(tmp_path, monkeypatch):
             *move("explain", "seed", Setup(action="compare")), "right",                # seed 1
             *move("seed", "max_mutants", Setup(action="compare")), "right", "left",    # Max mutants: auto -> 60, then 59
             *move("max_mutants", "fail_above", Setup(action="compare")), "right", "r", # CI gate at 0 and run
-            "right", "left", "esc", "q"]           # detail, list, settings, quit
+            "right", "left", "esc", "down", "enter", "q"]  # detail, list, confirm leaving, settings, quit
     preview = Report.model_validate_json((FIXTURES / "mock_report.json").read_bytes())
     with patch("greenline.cli.analyze", return_value=preview) as analyze:
         code, frames = launch(keys)
@@ -83,7 +83,7 @@ def test_arrows_configure_repo_and_flags_without_enter(tmp_path, monkeypatch):
     assert analyze.call_args.args == (AnalysisRequest(repo=repo, base="", refs=["HEAD~1", "HEAD"], checks=["mutation"],
                                                      explain=True, seed=1, max_mutants=59),)
     assert callable(analyze.call_args.kwargs["on_progress"])
-    assert "Workspace" in frames[0] and "Fixture preview" in frames[-2]
+    assert "Workspace" in frames[0] and "Fixture preview" in frames[-4]  # before the two "Leave these results?" frames
     assert repo.name in frames[-1] and "[x]" in frames[-1]
 
 
@@ -104,7 +104,7 @@ def test_revision_error_is_correctable_in_same_screen(tmp_path, monkeypatch):
     report = Report.model_validate_json((FIXTURES / "mock_report.json").read_bytes())
     with patch("greenline.cli.analyze", side_effect=[GreenlineError("bad_ref", {"ref": "HEAD"}), report]) as analyze:
         # "Ref to check" is the 4th field: -> switches it from the working tree to HEAD
-        code, frames = launch([*move("repo", "ref"), "right", "r", "esc", " ", "clear", *"topic~37", "tab", "r", "q"])
+        code, frames = launch([*move("repo", "ref"), "right", "r", "esc", " ", "clear", *"topic~37", "tab", "r", "q", "down", "enter"])
     assert code == 0 and analyze.call_count == 2
     assert analyze.call_args_list[0].args == (AnalysisRequest(repo=tmp_path, base="", refs=["HEAD"], max_mutants=0),)
     assert analyze.call_args_list[1].args[0].refs == ["topic~37"]
@@ -113,7 +113,7 @@ def test_revision_error_is_correctable_in_same_screen(tmp_path, monkeypatch):
 
 def test_nothing_selected_does_not_fall_back_to_running_all_checks():
     with patch("greenline.cli.analyze") as analyze:
-        code, frames = launch([*move("repo", "checks"), "right", "a", "esc", "r", "q"])
+        code, frames = launch([*move("repo", "checks"), "right", "a", "esc", "r", "q", "down", "enter"])
     assert code == 0 and messages.LAUNCH_SELECT_CHECK in frames[-1]
     analyze.assert_not_called()
 
@@ -124,10 +124,11 @@ def test_display_filters_do_not_change_the_gate_or_the_request():
         code, frames = launch(["end", *move("run", "display_opts"), "right",  # display options
                                "down", "left",                 # high severity
                                "down", "right", "a", "esc", "esc",  # hide all checks in the view only
-                               *move("display_opts", "fail_above"), "right", "r", "q"])  # gate at zero
+                               *move("display_opts", "fail_above"), "right", "r", "q", "down", "enter"])  # gate at zero
     assert code == 1 and analyze.call_count == 1
     assert analyze.call_args.args[0].checks is None
-    assert "No findings match" in frames[-1] and "Fixture preview" in frames[-1]
+    assert "No findings match" in frames[-3] and "Fixture preview" in frames[-3]  # before the quit prompt
+    assert "Quit greenline?" in frames[-1]
 
 
 @pytest.mark.parametrize("width", [80, 100, 120])
@@ -208,13 +209,13 @@ def test_a_run_opens_the_findings_list_and_m_shows_the_measurements():
     # As before full-project analysis: the findings list opens first; M shows the measurement table.
     report = Report.model_validate_json((FIXTURES / "full_project/compare_partial.json").read_bytes())
     with patch("greenline.cli.analyze", return_value=report) as analyze:
-        code, frames = launch([*move("repo", "action"), "right", "r", "right", "left", "m", "q"])
+        code, frames = launch([*move("repo", "action"), "right", "r", "right", "left", "m", "q", "down", "enter"])
     assert code == 2 and analyze.call_count == 1
     first_result = next(f for f in frames if "Location" in f)
     assert "Findings" in first_result and "M Measurements" in first_result
     assert any("svc/test_total.py:1" in f and "PgUp/PgDn" in f for f in frames)  # a finding's details
-    assert "Project comparison" in frames[-1] and "Comparison incomplete" in frames[-1]
-    assert "Baseline (A)" in frames[-1] and "Candidate (B)" in frames[-1]
+    assert "Project comparison" in frames[-3] and "Comparison incomplete" in frames[-3]  # before the quit prompt
+    assert "Baseline (A)" in frames[-3] and "Candidate (B)" in frames[-3]
 
 
 @pytest.mark.parametrize(("keys", "back"), [(["esc", "q"], True), (["q"], False)])
