@@ -1,4 +1,4 @@
-"""Line -> covering pytest node ids, plus the "tests fail on base" sanity check (BACKEND_AGENT_GUIDE §3.4).
+"""Line -> covering pytest node ids, plus the "tests fail on base" sanity check.
 
 One `coverage run -m pytest` per patch worktree. Our own rcfile is used, so the repo's .coveragerc
 can't interfere, and the data file lives in a temp dir, never in the worktree.

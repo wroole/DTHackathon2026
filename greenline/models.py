@@ -1,6 +1,6 @@
 """The contract between Frontend, Backend and AI/ML. Only Backend edits this file.
 
-Every change updates this file, fixtures/ and SCHEMA_VERSION together, plus a HANDOFF.md entry.
+Every change updates this file, fixtures/ and SCHEMA_VERSION together.
 """
 from pathlib import Path
 from typing import Annotated, Any, Literal

@@ -1,4 +1,4 @@
-"""The single entry point the frontend calls (AGENTS.md "one call in, full data out").
+"""The single entry point the frontend calls ("one call in, full data out").
 
 analyze() validates the request, snapshots whole projects (+ coverage only when a check needs it), runs ONLY the
 requested checks, scores our own findings, merges imported SARIF (not scored), explains if asked, and

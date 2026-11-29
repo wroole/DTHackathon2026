@@ -1,4 +1,4 @@
-"""The only place untrusted code from the analyzed repo runs (BACKEND_AGENT_GUIDE §3.3).
+"""The only place untrusted code from the analyzed repo runs.
 
 No shell, a timeout for the process tree, an allowlisted env, closed stdin and bounded output tails.
 """

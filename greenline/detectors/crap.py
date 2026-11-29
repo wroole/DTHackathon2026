@@ -1,4 +1,4 @@
-"""crap: CRAP = CC^2 * (1 - cov)^3 + CC per changed function (Savoia & Evans 2007; BACKEND_AGENT_GUIDE §6).
+"""crap: CRAP = CC^2 * (1 - cov)^3 + CC per changed function (Savoia & Evans 2007).
 
 CC = cyclomatic complexity (radon), cov = share of the function's statements that some test ran.
 Severity: CRAP > 60 high, > 30 medium, otherwise no finding. Complex code that IS tested is fine.

@@ -135,7 +135,7 @@ Independent static checks can still return findings. A static-only selection doe
 - Mutants come from fixed rules over the code's structure (`ast` + `tokenize`): comparisons, arithmetic,
   logic and constants. LLM-suggested mutants are planned but not built.
 - Mutation testing samples covered production code across the selected project; test files are never mutated.
-- Native Windows and Ubuntu/WSL have been exercised locally. macOS is included in the CI matrix; see [HANDOFF.md](HANDOFF.md) for actual platform results.
+- Native Windows and Ubuntu/WSL have been exercised locally. macOS is included in the CI matrix.
 - The comparison displays measurements and evidence for each version. Cross-version matching of moved or renamed findings is pending.
 - The scoring weights are heuristics; no benchmark correlation is available yet.
 - AI explanations are labeled "AI, not verified" and never change findings, scores or exit codes.

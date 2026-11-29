@@ -1,4 +1,4 @@
-"""Executes MutantSpecs from AI/ML (BACKEND_AGENT_GUIDE §4). Backend doesn't care if they come from rules or LLM.
+"""Executes MutantSpecs from AI/ML. Backend doesn't care if they come from rules or LLM.
 
 - Applied by position: the span text must equal spec.original, else status "error" (stale spec).
   Columns are character offsets (tokenize); ast's UTF-8 byte offsets are accepted as a fallback.
