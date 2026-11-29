@@ -38,14 +38,58 @@ FALLBACK_WORKERS = 4  # when the amount of memory cannot be read (e.g. on Window
 _GIB = 1024 ** 3
 
 
+CGROUP = Path("/sys/fs/cgroup")  # where Linux containers and CI runners publish their limits
+
+
+def _read(path: Path) -> str | None:
+    try:
+        return path.read_text().strip()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def _cgroup_cpus(root: Path = CGROUP) -> int | None:
+    """The CPU quota of this container or CI job (e.g. 2 on a 64-core host), or None if unlimited."""
+    quota, period = ((_read(root / "cpu.max") or "").split() + [None, None])[:2]  # cgroup v2: "200000 100000"
+    if quota in (None, "max"):
+        quota, period = _read(root / "cpu" / "cpu.cfs_quota_us"), _read(root / "cpu" / "cpu.cfs_period_us")  # v1
+    try:
+        q, p = int(quota), int(period)
+    except (TypeError, ValueError):
+        return None
+    return max(1, -(-q // p)) if q > 0 and p > 0 else None
+
+
+def _cgroup_memory(root: Path = CGROUP) -> int | None:
+    """The memory limit of this container or CI job in bytes, or None if unlimited."""
+    for raw in (_read(root / "memory.max"), _read(root / "memory" / "memory.limit_in_bytes")):  # v2, v1
+        if raw and raw.isdigit() and int(raw) < 2 ** 60:  # v1 reports "unlimited" as a huge number
+            return int(raw)
+    return None
+
+
+def usable_cores() -> int:
+    """CPU cores this process may actually use: the ones it is allowed to run on (Linux), and no more
+    than a container's CPU quota. os.cpu_count() alone counts every core of the machine."""
+    try:
+        cores = len(os.sched_getaffinity(0))
+    except (AttributeError, OSError):  # macOS and Windows
+        cores = os.cpu_count() or 1
+    quota = _cgroup_cpus()
+    return max(1, min(cores, quota) if quota else cores)
+
+
 def default_workers() -> int:
-    """One worker per CPU core, but at most one per GB of memory, since every test run may use a lot."""
-    cores = os.cpu_count() or 1
+    """One worker per usable CPU core, but at most one per GB of memory (physical RAM or a container's
+    limit, whichever is smaller), since every test run may use a lot."""
+    cores = usable_cores()
     try:
         memory = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
     except (AttributeError, ValueError, OSError):
         return min(cores, FALLBACK_WORKERS)
-    return max(1, min(cores, memory // _GIB))
+    limit = _cgroup_memory()
+    usable_memory = min(memory, limit) if limit else memory
+    return max(1, min(cores, usable_memory // _GIB))
 
 
 def _fingerprint(root: Path) -> dict[str, tuple[int, int, int]]:
@@ -233,7 +277,7 @@ def execute(specs: list[MutantSpec], ctx: Context,
             raise LLMError("mutation_workers")
     except LLMError as error:
         raise GreenlineError(error.code) from None
-    workers = min(configured, os.cpu_count() or 1, len(jobs))
+    workers = min(configured, usable_cores(), len(jobs))
     parent_cancel = runner.analysis_cancel.get()
     cancel = Event()
     queued = iter(jobs)

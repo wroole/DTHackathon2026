@@ -147,3 +147,35 @@ def test_a_test_that_leaves_a_file_behind_never_affects_the_next_mutant(tmp_path
 def test_default_workers_is_between_one_and_the_core_count():
     import os
     assert 1 <= engine.default_workers() <= (os.cpu_count() or 1)
+
+
+def test_worker_count_follows_the_limits_of_a_container_or_ci_job(tmp_path, monkeypatch):
+    import os
+    v2 = tmp_path / "v2"
+    v2.mkdir()
+    (v2 / "cpu.max").write_text("200000 100000\n")             # a CI job limited to 2 CPUs
+    (v2 / "memory.max").write_text(str(3 * 1024 ** 3) + "\n")  # and 3 GB of memory
+    assert engine._cgroup_cpus(v2) == 2 and engine._cgroup_memory(v2) == 3 * 1024 ** 3
+    v1 = tmp_path / "v1"
+    (v1 / "cpu").mkdir(parents=True)
+    (v1 / "cpu" / "cpu.cfs_quota_us").write_text("150000")    # older cgroup v1: 1.5 CPUs -> 2
+    (v1 / "cpu" / "cpu.cfs_period_us").write_text("100000")
+    assert engine._cgroup_cpus(v1) == 2
+    free = tmp_path / "free"
+    free.mkdir()
+    (free / "cpu.max").write_text("max 100000")                # no CPU quota
+    (free / "memory.max").write_text("max")
+    assert engine._cgroup_cpus(free) is None and engine._cgroup_memory(free) is None
+
+    monkeypatch.setattr(engine, "CGROUP", v2)
+    monkeypatch.setattr(engine._cgroup_cpus, "__defaults__", (v2,))
+    monkeypatch.setattr(engine._cgroup_memory, "__defaults__", (v2,))
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: set(range(64)), raising=False)  # a 64-core host
+    monkeypatch.setattr(os, "sysconf", lambda name: 4096 if name == "SC_PAGE_SIZE" else 64 * 1024 ** 3 // 4096)
+    assert engine.usable_cores() == 2       # the quota, not the host's 64 cores
+    assert engine.default_workers() == 2    # 2 cores, 3 GB: the CPU quota decides
+    (v2 / "cpu.max").write_text("max 100000")
+    assert engine.default_workers() == 3    # 64 cores, but the container's 3 GB (not the host's 64 GB)
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1, 2, 3}, raising=False)
+    (v2 / "memory.max").write_text("max")
+    assert engine.usable_cores() == 4 and engine.default_workers() == 4  # pinned to 4 cores
