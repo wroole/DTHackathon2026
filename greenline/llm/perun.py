@@ -53,7 +53,7 @@ def mutation_workers(default: int = 4) -> int:
 class PerunConfig:
     base_url: str
     api_key: str = field(repr=False)
-    stream: bool = False
+    stream: bool = True  # see read(): long answers need it
 
     @classmethod
     def read(cls) -> "PerunConfig":
@@ -67,8 +67,10 @@ class PerunConfig:
         def setting(name: str) -> str:
             return (os.environ.get(name, values.get(name)) or "").strip()
 
+        # Streaming is on unless turned off: without it, the 30 s network limit applies to the whole
+        # answer, and AI mutant answers for a real project take 30-75 s, so they always timed out.
         return cls(setting("PERUN_BASE_URL"), setting("PERUN_API_KEY"),
-                   setting("PERUN_STREAM").lower() in {"1", "true", "yes", "on"})
+                   setting("PERUN_STREAM").lower() not in {"0", "false", "no", "off"})
 
     def require_credentials(self) -> None:
         if not self.api_key:

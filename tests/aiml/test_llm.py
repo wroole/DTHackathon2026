@@ -152,3 +152,15 @@ def test_the_exact_citation_is_given_and_a_wrong_one_is_asked_again(tmp_path):
     answers = iter(["Wrong: other.py:7.", "Still wrong: other.py:7."])
     with pytest.raises(LLMError, match="explain_failed"):  # two wrong answers are a real failure
         explain_records([finding("b.py", 3, "mechanical")], {}, JsonClient(tmp_path, transport=transport))
+
+
+@pytest.mark.parametrize(("value", "streams"), [(None, True), ("true", True), ("false", False), ("0", False)])
+def test_answers_are_streamed_unless_turned_off(tmp_path, monkeypatch, value, streams):
+    from greenline.llm.perun import PerunConfig
+    empty = tmp_path / "greenline.env"
+    empty.write_text("")
+    monkeypatch.setenv("GREENLINE_ENV_FILE", str(empty))  # not the developer's own settings
+    monkeypatch.delenv("PERUN_STREAM", raising=False)
+    if value is not None:
+        monkeypatch.setenv("PERUN_STREAM", value)
+    assert PerunConfig.read().stream is streams
