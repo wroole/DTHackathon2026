@@ -6,10 +6,13 @@ can't interfere, and the data file lives in a temp dir, never in the worktree.
 import json
 import os
 import re
+import stat
 import sys
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Event, Thread
 from typing import Any
 
 from coverage import CoverageData
@@ -83,12 +86,48 @@ class CoverageRun:
     error: GreenlineError | None = None  # diagnostics for strict callers, never serialized as test output
 
 
+PROGRESS_POLL_S = 0.25
+_PROGRESS_MAX_BYTES = 64
+
+
+def _read_progress(path: Path) -> str:
+    """The tests' process can replace this file: never follow a link, never wait on a pipe, accept only
+    a regular file and read a few bytes, so it can't hang or flood greenline."""
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError("not a regular file")
+        return os.read(fd, _PROGRESS_MAX_BYTES).decode("ascii")
+    finally:
+        os.close(fd)
+
+
+def _watch_progress(path: Path, on_tests: Callable[[int, int], None], stop: Event) -> None:
+    """Pass the plugin's "finished total" on while the tests run (the file comes from the tests'
+    process, so it is checked before use)."""
+    seen = None
+    while not stop.wait(PROGRESS_POLL_S):
+        try:
+            done, total = (int(x) for x in _read_progress(path).split())
+        except (OSError, UnicodeError, ValueError):
+            continue
+        if 0 <= done <= total and (done, total) != seen:
+            seen = (done, total)
+            try:
+                on_tests(done, total)
+            except Exception:
+                return  # e.g. the analysis was cancelled; the test process is stopped elsewhere
+
+
 def measure(worktree: Path, files: list[str], timeout_s: float, label: str = "head",
-            project_dir: Path | None = None) -> CoverageRun:
-    """One pytest invocation; no-tests, measurement failure and genuinely uncovered lines are distinct."""
+            project_dir: Path | None = None,
+            on_tests: Callable[[int, int], None] | None = None) -> CoverageRun:
+    """One pytest invocation; no-tests, measurement failure and genuinely uncovered lines are distinct.
+    `on_tests(finished, total)` reports the tests as they run, for a progress bar."""
     with tempfile.TemporaryDirectory(prefix="greenline-cov-") as tmp:
         rc, data_file = Path(tmp) / "coveragerc", Path(tmp) / "coverage.data"
-        summary = Path(tmp) / "tests.json"
+        summary, progress_file = Path(tmp) / "tests.json", Path(tmp) / "progress"
         rc.write_text("[run]\nbranch = True\n")
         argv = [sys.executable, "-m", "coverage", "run", f"--rcfile={rc}", f"--data-file={data_file}",
                 "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "greenline._pytest_ctx"]
@@ -96,12 +135,22 @@ def measure(worktree: Path, files: list[str], timeout_s: float, label: str = "he
         # File paths in the result still start at the repo root.
         cwd = worktree / project_dir if project_dir else worktree
         counts = {"collected": None, "executed": None}
+        env = {**runner.project_env(cwd), "GREENLINE_PYTEST_SUMMARY": str(summary),
+               "GREENLINE_PYTEST_PROGRESS": str(progress_file)}
+        stop = Event()
+        watcher = Thread(target=_watch_progress, args=(progress_file, on_tests, stop), daemon=True) if on_tests else None
         try:
-            res = runner.run(argv, cwd, timeout_s, {**runner.project_env(cwd), "GREENLINE_PYTEST_SUMMARY": str(summary)})
+            if watcher:
+                watcher.start()
+            res = runner.run(argv, cwd, timeout_s, env)
         except OSError:
             reason = "The test process could not be started or supervised"
             return CoverageRun({}, {"status": "environment_error", "reason": reason, **counts},
                                GreenlineError("tests_fail_on_base", {"patch": label, "reason": reason}))
+        finally:
+            stop.set()
+            if watcher:
+                watcher.join(timeout=2)  # a daemon thread: never let it hold up the analysis
         if summary.is_file() and summary.stat().st_size < 1024:
             try:
                 values = json.loads(summary.read_bytes())
@@ -124,7 +173,8 @@ def measure(worktree: Path, files: list[str], timeout_s: float, label: str = "he
         if counts["executed"] is None:
             return CoverageRun({}, {"status": "environment_error", **counts}, GreenlineError("no_coverage_data", {}))
         tests = {"status": "passed", **counts}
-        if not data_file.exists():
+        # Written by the tests' process: a link (e.g. to a named pipe) could hang the read below.
+        if data_file.is_symlink() or not data_file.is_file():
             return CoverageRun({}, tests, GreenlineError("no_coverage_data", {}))
         try:
             return CoverageRun(_read(data_file, worktree, set(files)), tests)

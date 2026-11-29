@@ -82,3 +82,34 @@ def test_failure_detail_when_test_setup_stops_the_run(tmp_path: Path):
     assert d["reason"] == ("the project's test setup stopped the run: "
                            "Redis is not reachable at redis://127.0.0.1:56381/15")
     assert "service the tests need is not running" in d["hint"]
+
+
+def test_tests_are_counted_while_they_run(tmp_path: Path):
+    from greenline.coverage_map import measure
+
+    tests = "".join(f"def test_{i}():\n    __import__('time').sleep(0.15)\n\n" for i in range(6))
+    write_files(tmp_path, {"calc.py": "def f():\n    return 1\n", "test_calc.py": tests})
+    seen = []
+    run = measure(tmp_path, ["calc.py"], 60, on_tests=lambda done, total: seen.append((done, total)))
+    assert run.tests["status"] == "passed" and run.tests["collected"] == 6
+    assert all(total == 6 for _, total in seen)                 # the real total, known before the tests run
+    assert len(seen) >= 3 and seen == sorted(seen)               # it moved while they ran, never backwards
+
+
+@pytest.mark.skipif(not hasattr(__import__("os"), "mkfifo"), reason="named pipes are POSIX-only")
+def test_a_replaced_progress_file_cannot_hang_or_flood_greenline(tmp_path: Path):
+    import os
+    import time
+
+    from greenline.coverage_map import _read_progress
+
+    pipe, link = tmp_path / "pipe", tmp_path / "link"
+    os.mkfifo(pipe)
+    link.symlink_to("/dev/zero")
+    for path in (pipe, link):
+        started = time.monotonic()
+        with pytest.raises(OSError):
+            _read_progress(path)
+        assert time.monotonic() - started < 1
+    (tmp_path / "big").write_text("1 " + "9" * 10_000)
+    assert len(_read_progress(tmp_path / "big")) == 64  # reads a few bytes, never the whole file

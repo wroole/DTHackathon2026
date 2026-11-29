@@ -216,7 +216,8 @@ def _prepare(request: AnalysisRequest, progress: ProgressFn):
                 with tempfile.TemporaryDirectory(prefix="greenline-baseline-") as tmp:
                     copy = Path(tmp) / "code"
                     shutil.copytree(snap.root, copy)
-                    run = measure(copy, sorted(snap.lines), COVERAGE_TIMEOUT_S, name, project)
+                    run = measure(copy, sorted(snap.lines), COVERAGE_TIMEOUT_S, name, project,
+                                  on_tests=lambda done, total, stage="coverage" + suffix: progress(stage, done, total))
                 info["tests"] = run.tests
                 if run.tests["status"] == "passed" and not run.error:
                     coverage[name] = run.lines
@@ -226,7 +227,8 @@ def _prepare(request: AnalysisRequest, progress: ProgressFn):
                     info["skipped_checks"] = {c: reason for c in checks if c in _COVERAGE_CHECKS}
                     side.error = run.error or GreenlineError("tests_fail_on_base", {"patch": name,
                                       "reason": "No tests collected" if reason == "no_tests_collected" else "No tests executed"})
-                progress("coverage" + suffix, 1, 1)
+                ran = run.tests.get("collected") or 1  # end on "N/N tests", not "1/1"
+                progress("coverage" + suffix, ran, ran)
         ctx = Context(repo_root=root, base_ref=sides[0].patch.ref, patches=[s.patch for s in sides],
                       coverage=coverage, checks=checks, seed=request.seed,
                       mutation_generator=request.mutation_generator,
